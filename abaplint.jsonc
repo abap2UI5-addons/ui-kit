@@ -1,6 +1,9 @@
 {
   "global": {
-    "files": "/src/**/*.*"
+    "files": "/src/**/*.*",
+    // the vendored ajson and S-RTTI copies (src/util/ajs, src/util/srt,
+    // .github/scripts/vendor-mirror.mjs) - never edited here
+    "noIssues": ["/src/util/ajs/", "/src/util/srt/"]
   },
   "dependencies": [
     {
@@ -242,7 +245,9 @@
     "main_file_contents": true,
     "many_parentheses": true,
     "max_one_method_parameter_per_line": true,
-    "max_one_statement": true,
+    "max_one_statement": {
+      "exclude": ["/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
+    },
     "message_exists": true,
     "method_overwrites_builtin": {
       "exclude": [],
@@ -295,7 +300,9 @@
       "severity": "Error"
     },
     "rfc_error_handling": true,
-    "select_single_full_key": true,
+    "select_single_full_key": {
+      "exclude": ["/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
+    },
     "selection_screen_naming": true,
     "sequential_blank": {
       "lines": 4,
@@ -304,7 +311,9 @@
     },
     "short_case": true,
     "sicf_consistency": true,
-    "slow_parameter_passing": true,
+    "slow_parameter_passing": {
+      "exclude": ["/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
+    },
     "sql_escape_host_variables": true,
     "sql_value_conversion": true,
     "strict_sql": true,
@@ -465,9 +474,7 @@
     // where abap2UI5 has none)
     "align_type_expressions": {
       "ignoreExceptions": true,
-      "exclude": [
-        "/src/util/z2ui5_cl_uik_util_context"
-      ]
+      "exclude": ["/src/util/z2ui5_cl_uik_util_context", "/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
     },
     "bdef_check_syntax": true,
     "bdef_parser_error": true,
@@ -540,14 +547,18 @@
       "maxIssuesPerFile": 10,
       "length": 255
     },
-    "loop_target_misuse": true,
+    "loop_target_misuse": {
+      "exclude": ["/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
+    },
     "no_macros": true,
     "no_yoda_conditions": {
       "onlyConstants": true
     },
     "prefer_raise_message": true,
     "selection_screen_texts_missing": true,
-    "sequential_read_sorted": true,
+    "sequential_read_sorted": {
+      "exclude": ["/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
+    },
     "sort_required": true,
     "space_before_colon": true,
     "space_before_dot": true,
@@ -563,10 +574,10 @@
     // their statement, a comment that read as code reworded, a double space,
     // ORDER BY PRIMARY KEY on the table reads
     "alias_never_reassigned": true,
+    // the vendored abap-util copies (src/util, .github/abap-util.json) stay as
+    // abap-util ships them: style rules skip them, sync-check compares them
     "align_pseudo_comments": {
-      "exclude": [
-        "/src/util/z2ui5_cl_uik_util_context"
-      ]
+      "exclude": ["/src/util/z2ui5_cl_uik_util_context", "/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
     },
     "check_comments": {
       "allowEndOfLine": false,
@@ -590,10 +601,8 @@
     },
     "select_add_order_by": {
       "skipForAllEntries": false,
-      "exclude": [
-        "/src/util/z2ui5_cl_uik_util_context",
-        "/src/pop/z2ui5_cl_uik_pop_val_help"
-      ]
+      "exclude": ["/src/util/z2ui5_cl_uik_util_context",
+        "/src/pop/z2ui5_cl_uik_pop_val_help", "/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
     },
     // added 2026-11 with their findings fixed and narrow exceptions:
     "check_subrc": {
@@ -610,11 +619,9 @@
       "find": true,
       "callFunction": true,
       "callMethod": true,
-      "exclude": [
-        "/src/util/z2ui5_cl_uik_util_context",
+      "exclude": ["/src/util/z2ui5_cl_uik_util_context",
         "/src/pop/z2ui5_cl_uik_pop_dtelsrch\\.",
-        "/src/pop/z2ui5_cl_uik_pop_msg_srch\\."
-      ]
+        "/src/pop/z2ui5_cl_uik_pop_msg_srch\\.", "/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."]
     },
     // the layout manager hands out its layout popup (layout_popup( )), and the
     // popup works on a layout manager - the cycle is the API of today's merge
@@ -637,26 +644,22 @@
     // splitting them is a refactoring, not a lint fix. The vendored
     // z2ui5_cl_uik_util_context stays as abap-util ships it (itab_filter_by_val)
     "cyclomatic_complexity": {
-      "exclude": [
-        "/src/util/z2ui5_cl_uik_util_context\\.",
+      "exclude": ["/src/util/z2ui5_cl_uik_util_context\\.",
         "/src/layo/z2ui5_cl_uik_layo_tree\\.",
         "/src/layo/z2ui5_cl_uik_layo_builder\\.",
         "/src/layo/z2ui5_cl_uik_layo_pop\\.",
         "/src/layo/z2ui5_cl_uik_layo_manager\\.",
-        "/src/util/z2ui5_cl_uik_util_context"
-      ],
+        "/src/util/z2ui5_cl_uik_util_context", "/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."],
       "max": 10
     },
     "method_length": {
       "checkFunctionModules": true,
-      "exclude": [
-        "/src/util/z2ui5_cl_uik_util_context\\.",
+      "exclude": ["/src/util/z2ui5_cl_uik_util_context\\.",
         "/src/layo/z2ui5_cl_uik_layo_tree\\.",
         "/src/layo/z2ui5_cl_uik_layo_builder\\.",
         "/src/layo/z2ui5_cl_uik_layo_pop\\.",
         "/src/layo/z2ui5_cl_uik_layo_manager\\.",
-        "/src/util/z2ui5_cl_uik_util_context"
-      ],
+        "/src/util/z2ui5_cl_uik_util_context", "/src/util/z2ui5_cl_uik_util_(context|xlsx|db)\\."],
       "statements": 50,
       "errorWhenEmpty": false,
       "ignoreTestClasses": true,

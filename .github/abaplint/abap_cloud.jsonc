@@ -1,6 +1,9 @@
 {
   "global": {
-    "files": "/../../src/**/*.*"
+    "files": "/../../src/**/*.*",
+    // the vendored ajson and S-RTTI copies (src/util/ajs, src/util/srt,
+    // .github/scripts/vendor-mirror.mjs) - never edited here
+    "noIssues": ["/../../src/util/ajs/", "/../../src/util/srt/"]
   },
   "dependencies": [
     {

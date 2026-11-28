@@ -5,7 +5,7 @@
    <VSEOCLASS>
     <CLSNAME>Z2UI5_CL_UIK_UTIL_CONTEXT</CLSNAME>
     <LANGU>E</LANGU>
-    <DESCRIPT>abap2UI5 - layout-management - context/utility</DESCRIPT>
+    <DESCRIPT>ui-kit - context/utility (abap-util copy)</DESCRIPT>
     <STATE>1</STATE>
     <CLSCCINCL>X</CLSCCINCL>
     <FIXPT>X</FIXPT>

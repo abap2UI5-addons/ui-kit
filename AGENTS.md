@@ -25,7 +25,7 @@ lives in:
 | `pop` | `src/pop/` | the popups (`z2ui5_cl_uik_pop_*`), the result interface `z2ui5_if_uik_pop_result` (every popup implements it) and the embedding interface `z2ui5_if_uik_pop_embed` |
 | `layo` | `src/layo/` | the layouts (`z2ui5_cl_uik_layo_*`), the authorization hook `z2ui5_if_uik_layo_auth`, the layout tables `z2ui5_t_uk1` / `z2ui5_t_uk2` and the cell-control structures `z2ui5_uik_s_*` |
 | `var` | `src/var/` | the select-options (`z2ui5_cl_uik_var_filter`), the selection variants (`z2ui5_cl_uik_var_pop_read`, `_save`, `_db`) and their table `z2ui5_t_uk3` |
-| `util` | `src/util/` | the vendored utility copies `z2ui5_cl_uik_util_context` / `z2ui5_cx_uik_util_error` (see "Utility Access") |
+| `util` | `src/util/` | the vendored abap-util copies `z2ui5_cl_uik_util_context`, `_xlsx`, `_db` (table `z2ui5_t_uk4`), `z2ui5_cx_uik_util_error`, and the mirrors ajson (`src/util/ajs`, `z2ui5_*_uik_ajs*`) and S-RTTI (`src/util/srt`, `z2ui5_c*_uik_srt*`) - see "Utility Access" |
 | - | `src/` | `z2ui5_cl_uik_app_migrate`, the one app of the kit: it copies the saved layouts and variants of the old addons |
 | samples | `src/samples/` | `z2ui5_cl_uik_<area>_smp_<nn>` |
 
@@ -47,16 +47,30 @@ lives in:
 
 ## Utility Access
 
-`z2ui5_cl_uik_util_context` is a **renamed copy** of `zabaputil_cl_util_context`
-from the [abap-util](https://github.com/abap-util/abap-util) master catalog,
-**trimmed to the methods this addon uses** plus the private helpers, types
-and class data those need; `z2ui5_cx_uik_util_error` is
-`zabaputil_cx_util_error`, renamed and copied as-is. It is the convention of
-the other addons and of the core (`z2ui5_cl_ui5_util_context`): abapGit has
-no dependency management, so utilities are vendored, not referenced. It is
-the union of the copies of layout-management and popups (both at the same
-abap-util commit), and its filter methods (`filter_get_sql_where( )`,
-`filter_itab( )`, ...) are public API that the README documents.
+`src/util` holds **renamed copies** from the
+[abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
+has no dependency management, so utilities are vendored, not referenced -
+and ui-kit vendors them **for the addons built on it as well**:
+app-table-cockpit and sql-console call `z2ui5_cl_uik_util_*` instead of
+keeping copies of their own. So the copy holds what ui-kit **and its
+consumers** use, nothing more:
+
+| Object | Copy of | Used by |
+|---|---|---|
+| `z2ui5_cl_uik_util_context` | `zabaputil_cl_util_context`, trimmed to the methods reached plus their helpers | all |
+| `z2ui5_cl_uik_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import) |
+| `z2ui5_cl_uik_util_db` / `z2ui5_t_uk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
+| `z2ui5_cx_uik_util_error` | `zabaputil_cx_util_error`, as-is | all |
+| `src/util/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
+| `src/util/srt` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
+
+A method a consumer needs and the copy has not is taken from the master
+with its helpers, here - not in the consumer. The filter methods
+(`filter_get_sql_where( )`, `filter_itab( )`, ...) are public API that the
+README documents. `.github/scripts/vendor-mirror.mjs` refreshes the mirrors
+(monthly, `vendor-mirror.yaml`); abaplint reports nothing for them, and the
+style rules skip the abap-util copies (`abaplint.jsonc`): they stay as
+abap-util ships them.
 
 1. **Never the legacy `z2ui5_cl_util*` / `z2ui5_cx_util_error`.** They left
    the core with its `src/99/01` for
@@ -68,8 +82,10 @@ abap-util commit), and its filter methods (`filter_get_sql_where( )`,
    already has the method, copy it from there with its private helpers. Keep
    what goes there generic - layout logic stays in the layout classes.
 3. **Periodic AI sync-back** merges what was added or fixed here into
-   abap-util. One deliberate difference to the master today: `ty_t_classes`
-   has `WITH EMPTY KEY` (as in the core's copy), because abaplint's
+   abap-util. The differences to the master today are named in
+   `.github/abap-util.json` (`settled`, `own`): the S-RTTI class allow-list
+   of `xml_srtti_parse_pair( )` (`xml_srtti_check_classes( )`), the table
+   name check `db_get_table_name( )`, and `EMPTY KEY` where abaplint's
    `avoid_use` refuses `DEFAULT KEY`.
 
 `.github/abap-util.json` names the copies and their masters for abap-util's

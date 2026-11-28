@@ -31,7 +31,7 @@ installs next to them and an app switches when it is ready - see
 | `src/pop` | `z2ui5_cl_uik_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. The result interface `z2ui5_if_uik_pop_result`, the embedding interface `z2ui5_if_uik_pop_embed` |
 | `src/layo` | `z2ui5_cl_uik_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_t_uk1`, `z2ui5_t_uk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_uik_layo_auth` |
 | `src/var` | `z2ui5_cl_uik_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_t_uk3`) |
-| `src/util` | `z2ui5_cl_uik_util_*` | The utility class (vendored from abap-util) and its exception |
+| `src/util` | `z2ui5_cl_uik_util_*` | The abap-util classes the addons on ui-kit use - context, xlsx, key/value store (`z2ui5_t_uk4`), exception - with ajson and S-RTTI. An addon on ui-kit calls these instead of vendoring its own copies |
 | `src/` | `z2ui5_cl_uik_app_migrate` | The copy of the saved layouts and variants of the old addons |
 | `src/samples` | `z2ui5_cl_uik_*_smp_*` | A sample for every popup, layout and select-option feature |
 
