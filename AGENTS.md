@@ -17,33 +17,33 @@ documentation must be in English.
 
 ## Naming
 
-Every object is `z2ui5_<type>_gui_<area>_<name>`, the area the package it
+Every object is `z2ui5_<type>_utk_<area>_<name>` (utk - ui-toolkit), the area the package it
 lives in:
 
 | Area | Package | Objects |
 |---|---|---|
-| `pop` | `src/pop/` | the popups (`z2ui5_cl_gui_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no interface |
-| `layo` | `src/layo/` | the layouts (`z2ui5_cl_gui_layo_*`), the authorization hook `z2ui5_if_gui_layo_auth`, the store of list layouts `z2ui5_cl_gui_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_t_uk1` / `z2ui5_t_uk2` and the cell-control structures `z2ui5_uik_s_*` |
-| `var` | `src/var/` | the select-options (`z2ui5_cl_gui_var_filter`), the selection variants (`z2ui5_cl_gui_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_gui_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_t_uk3` |
-| `util` | `src/util/` | the vendored abap-util copies `z2ui5_cl_gui_util_context`, `_xlsx`, `_db` (table `z2ui5_t_uk4`), `z2ui5_cx_gui_util_error`, and the mirrors ajson (`src/util/ajs`, `z2ui5_*_gui_ajs*`) and S-RTTI (`src/util/srt`, `z2ui5_c*_gui_srt*`) - see "Utility Access" |
-| samples | `src/samples/` | `z2ui5_cl_gui_<area>_smp_<nn>` |
+| `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no interface |
+| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_t_uk1` / `z2ui5_t_uk2` and the cell-control structures `z2ui5_utk_s_*` |
+| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_t_uk3` |
+| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_t_uk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/ajs`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/srt`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
+| samples | `src/99/` | `z2ui5_cl_utk_<area>_smp_<nn>` |
 
 - **An app has `_app_` in its name, a popup `_pop_`** - in its area:
-  `z2ui5_cl_gui_layo_pop_sel`, `z2ui5_cl_gui_var_pop_read`; the popups of
+  `z2ui5_cl_utk_layo_pop_sel`, `z2ui5_cl_utk_var_pop_read`; the popups of
   the `pop` area carry it as their area.
 - **25 characters at most** (the namespace rename adds up to five): with
-  `z2ui5_cl_gui_pop_` 8 are left for the name - that is why the popups have
+  `z2ui5_cl_utk_pop_` 8 are left for the name - that is why the popups have
   short names (`confirm`, `val_help`, `dtelsrch`). A transparent table has 11
   (`z2ui5_t_uk1`).
 - **The tables and structures keep their names** once released - saved
   layouts and variants live in them.
 - **Cell controls of the layouts** are found by the end of the structure
-  name (`*_UIK_S_ICON`, ...) in `z2ui5_cl_gui_layo_builder` - a pattern, so a
+  name (`*_UTK_S_ICON`, ...) in `z2ui5_cl_utk_layo_builder` - a pattern, so a
   renamed installation and an app's own structures match too.
 - **abap-cloud-gui builds on the popups and stores**: its report runtime
   opens `pop_decide`, `_confirm`, `_values`, `_inform`, `_select`, `_range`,
   `_file_ul` and `_show_tr` and keeps its variants and ALV layouts in
-  `z2ui5_cl_gui_var_store` and `z2ui5_cl_gui_layo_store` - it pins this
+  `z2ui5_cl_utk_var_store` and `z2ui5_cl_utk_layo_store` - it pins this
   repository by commit and lints these objects one by one. A change of their
   public API breaks it: move the pin there with the change. Rows of these
   stores are told from the others by HANDLE04 `SELSCREEN` (UK3) and CONTROL
@@ -79,22 +79,22 @@ the mirrors); the downported methods then differ from the master in form only.
 
 ## Utility Access
 
-`src/util` holds **renamed copies** from the
+`src/00` holds **renamed copies** from the
 [abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
 and ui-kit vendors them **for the addons built on it as well**:
-app-table-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_gui_util_*` instead of
+app-table-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_utk_util_*` instead of
 keeping copies of their own. So the copy holds what ui-kit **and its
 consumers** use, nothing more:
 
 | Object | Copy of | Used by |
 |---|---|---|
-| `z2ui5_cl_gui_util_context` | `zabaputil_cl_util_context`, trimmed to the methods reached plus their helpers | all |
-| `z2ui5_cl_gui_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
-| `z2ui5_cl_gui_util_db` / `z2ui5_t_uk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
-| `z2ui5_cx_gui_util_error` | `zabaputil_cx_util_error`, as-is | all |
-| `src/util/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
-| `src/util/srt` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
+| `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_context`, trimmed to the methods reached plus their helpers | all |
+| `z2ui5_cl_utk_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
+| `z2ui5_cl_utk_util_db` / `z2ui5_t_uk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
+| `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_error`, as-is | all |
+| `src/00/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
+| `src/00/srt` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
 
 A method a consumer needs and the copy has not is taken from the master
 with its helpers, here - not in the consumer. The filter methods
@@ -108,9 +108,9 @@ abap-util ships them.
    the core with its `src/99/01` for
    [abap2UI5-ext](https://github.com/abap2UI5/abap2UI5-ext); this addon used
    them until 2026-11 and needed abap2UI5-ext installed for it. Every utility
-   call goes through `z2ui5_cl_gui_util_context`, and nothing of abap2UI5-ext is
+   call goes through `z2ui5_cl_utk_util_context`, and nothing of abap2UI5-ext is
    declared in the abaplint configs or cloned by `npm run unit`.
-2. **New methods are added locally** to `z2ui5_cl_gui_util_context`; if abap-util
+2. **New methods are added locally** to `z2ui5_cl_utk_util_context`; if abap-util
    already has the method, copy it from there with its private helpers. Keep
    what goes there generic - layout logic stays in the layout classes.
 3. **Periodic AI sync-back** merges what was added or fixed here into

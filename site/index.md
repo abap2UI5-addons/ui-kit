@@ -29,7 +29,7 @@ features:
 
 ## What it does
 
-ui-kit is the set of building blocks most abap2UI5 apps need. The popups (`z2ui5_cl_gui_pop_*`) confirm, choose, ask for input, upload and download files, show tables, texts, PDFs and messages, and offer value help, search help and the transport request - each reads back through `check_confirmed( )`, `value( )` and `value_string( )`. The layouts (`z2ui5_cl_gui_layo_*`) render an internal table or a structure as a table or a simple form whose columns the user arranges and saves as a variant. The select-options (`z2ui5_cl_gui_var_filter`) build one select-option per field of a table or your data and save the selection as a variant.
+ui-kit is the set of building blocks most abap2UI5 apps need. The popups (`z2ui5_cl_utk_pop_*`) confirm, choose, ask for input, upload and download files, show tables, texts, PDFs and messages, and offer value help, search help and the transport request - each reads back through `check_confirmed( )`, `value( )` and `value_string( )`. The layouts (`z2ui5_cl_utk_layo_*`) render an internal table or a structure as a table or a simple form whose columns the user arranges and saves as a variant. The select-options (`z2ui5_cl_utk_var_filter`) build one select-option per field of a table or your data and save the selection as a variant.
 
 ui-kit is the successor of layout-management, popups and range-filter: every object has a name of its own, so it installs next to them.
 
@@ -45,7 +45,7 @@ With [abapGit](https://abapgit.org), from [the repository](https://github.com/ab
 
 - Install abap2UI5, then this repository from the branch that fits your system
 - Branch main for ABAP Cloud, S/4HANA and NetWeaver 7.50 or higher; branch 702 for NetWeaver 7.02 - 7.40
-- Start a sample like any abap2UI5 app, e.g. ?app_start=z2ui5_cl_gui_pop_smp_05
+- Start a sample like any abap2UI5 app, e.g. ?app_start=z2ui5_cl_utk_pop_smp_05
 
 The [Guide](/guide) has every step.
 
@@ -53,10 +53,10 @@ The [Guide](/guide) has every step.
 
 ```abap
 " a popup - and its result once it returned
-client->nav_app_call( z2ui5_cl_gui_pop_confirm=>factory( i_question_text = `Delete the entry?` ) ).
+client->nav_app_call( z2ui5_cl_utk_pop_confirm=>factory( i_question_text = `Delete the entry?` ) ).
 ...
 IF client->check_on_nav_back( ).
-  IF CAST z2ui5_cl_gui_pop_confirm( client->get_app_prev( ) )->check_confirmed( ) = abap_true.
+  IF CAST z2ui5_cl_utk_pop_confirm( client->get_app_prev( ) )->check_confirmed( ) = abap_true.
     " delete
   ENDIF.
 ENDIF.

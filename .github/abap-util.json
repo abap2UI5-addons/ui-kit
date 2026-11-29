@@ -3,19 +3,19 @@
   "commit": "b8202278caea96530dcaa9e63097b3452bcbb1d9",
   "rename": [
     [
-      "z2ui5_cl_gui_util_context",
+      "z2ui5_cl_utk_util_context",
       "zabaputil_cl_util_context"
     ],
     [
-      "z2ui5_cx_gui_util_error",
+      "z2ui5_cx_utk_util_error",
       "zabaputil_cx_util_error"
     ],
     [
-      "z2ui5_cl_gui_util_xlsx",
+      "z2ui5_cl_utk_util_xlsx",
       "zabaputil_cl_util_xlsx"
     ],
     [
-      "z2ui5_cl_gui_util_db",
+      "z2ui5_cl_utk_util_db",
       "zabaputil_cl_util_db"
     ],
     [
@@ -23,85 +23,85 @@
       "zabaputil_t_91"
     ],
     [
-      "z2ui5_if_gui_ajs_filter",
+      "z2ui5_if_utk_ajs_filter",
       "zabaputil_if_ajson_filter"
     ],
     [
-      "z2ui5_if_gui_ajs_types",
+      "z2ui5_if_utk_ajs_types",
       "zabaputil_if_ajson_types"
     ],
     [
-      "z2ui5_if_gui_ajs_rinit",
+      "z2ui5_if_utk_ajs_rinit",
       "zabaputil_if_ajson_refinit"
     ],
     [
-      "z2ui5_cx_gui_ajs_error",
+      "z2ui5_cx_utk_ajs_error",
       "zabaputil_cx_ajson_error"
     ],
     [
-      "z2ui5_if_gui_ajs_map",
+      "z2ui5_if_utk_ajs_map",
       "zabaputil_if_ajson_mapping"
     ],
     [
-      "z2ui5_cl_gui_ajs",
+      "z2ui5_cl_utk_ajs",
       "zabaputil_cl_ajson"
     ],
     [
-      "z2ui5_if_gui_ajs",
+      "z2ui5_if_utk_ajs",
       "zabaputil_if_ajson"
     ],
     [
-      "z2ui5_cl_gui_srt_complex",
+      "z2ui5_cl_utk_srt_complex",
       "zabaputil_cl_srt_complexdescr"
     ],
     [
-      "z2ui5_cl_gui_srt_struct",
+      "z2ui5_cl_utk_srt_struct",
       "zabaputil_cl_srt_structdescr"
     ],
     [
-      "z2ui5_cl_gui_srt_object",
+      "z2ui5_cl_utk_srt_object",
       "zabaputil_cl_srt_objectdescr"
     ],
     [
-      "z2ui5_cl_gui_srt_table",
+      "z2ui5_cl_utk_srt_table",
       "zabaputil_cl_srt_tabledescr"
     ],
     [
-      "z2ui5_cl_gui_srt_class",
+      "z2ui5_cl_utk_srt_class",
       "zabaputil_cl_srt_classdescr"
     ],
     [
-      "z2ui5_cl_gui_srt_aunit",
+      "z2ui5_cl_utk_srt_aunit",
       "zabaputil_cl_srt_aunit"
     ],
     [
-      "z2ui5_cl_gui_srt_type",
+      "z2ui5_cl_utk_srt_type",
       "zabaputil_cl_srt_typedescr"
     ],
     [
-      "z2ui5_cl_gui_srt_data",
+      "z2ui5_cl_utk_srt_data",
       "zabaputil_cl_srt_datadescr"
     ],
     [
-      "z2ui5_cl_gui_srt_elem",
+      "z2ui5_cl_utk_srt_elem",
       "zabaputil_cl_srt_elemdescr"
     ],
     [
-      "z2ui5_cl_gui_srt_intf",
+      "z2ui5_cl_utk_srt_intf",
       "zabaputil_cl_srt_intfdescr"
     ],
     [
-      "z2ui5_cl_gui_srt_ref",
+      "z2ui5_cl_utk_srt_ref",
       "zabaputil_cl_srt_refdescr"
     ],
     [
-      "z2ui5_cx_gui_srt",
+      "z2ui5_cx_utk_srt",
       "zabaputil_cx_srt"
     ]
   ],
   "copies": [
     {
-      "copy": "src/util/z2ui5_cl_gui_util_context.clas.abap",
+      "copy": "src/00/z2ui5_cl_utk_util_context.clas.abap",
       "master": "src/zabaputil_cl_util_context.clas.abap",
       "trimmed": true,
       "settled": {
@@ -114,16 +114,16 @@
       }
     },
     {
-      "copy": "src/util/z2ui5_cl_gui_util_xlsx.clas.abap",
+      "copy": "src/00/z2ui5_cl_utk_util_xlsx.clas.abap",
       "master": "src/zabaputil_cl_util_xlsx.clas.abap"
     },
     {
-      "copy": "src/util/z2ui5_cl_gui_util_db.clas.abap",
+      "copy": "src/00/z2ui5_cl_utk_util_db.clas.abap",
       "master": "src/zabaputil_cl_util_db.clas.abap",
       "trimmed": true
     },
     {
-      "copy": "src/util/z2ui5_cx_gui_util_error.clas.abap",
+      "copy": "src/00/z2ui5_cx_utk_util_error.clas.abap",
       "master": "src/zabaputil_cx_util_error.clas.abap"
     }
   ]
