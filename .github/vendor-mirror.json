@@ -5,7 +5,7 @@
   "mirrors": [
     {
       "repo": "abap-util/mirror-ajson",
-      "target": "src/00/ajs",
+      "target": "src/00/01",
       "names": {
         "zabaputil_cl_ajson": "z2ui5_cl_utk_ajs",
         "zabaputil_if_ajson": "z2ui5_if_utk_ajs",
@@ -25,7 +25,7 @@
     },
     {
       "repo": "abap-util/mirror-srtti",
-      "target": "src/00/srt",
+      "target": "src/00/02",
       "names": {
         "zabaputil_cl_srt_typedescr": "z2ui5_cl_utk_srt_type",
         "zabaputil_cl_srt_datadescr": "z2ui5_cl_utk_srt_data",

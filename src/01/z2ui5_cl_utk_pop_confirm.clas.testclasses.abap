@@ -12,11 +12,26 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_factory_custom   FOR TESTING RAISING cx_static_check.
     METHODS test_result_initial   FOR TESTING RAISING cx_static_check.
     METHODS test_constants        FOR TESTING RAISING cx_static_check.
+    METHODS test_data_loss        FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
 
 CLASS ltcl_test IMPLEMENTATION.
+
+  METHOD test_data_loss.
+
+    DATA lo_pop TYPE REF TO z2ui5_cl_utk_pop_confirm.
+    lo_pop = z2ui5_cl_utk_pop_confirm=>factory_data_loss( ).
+    cl_abap_unit_assert=>assert_equals( exp = `Discard`
+                                        act = lo_pop->button_text_confirm ).
+    cl_abap_unit_assert=>assert_equals( exp = `sap-icon://message-warning`
+                                        act = lo_pop->icon ).
+    cl_abap_unit_assert=>assert_char_cp( act = lo_pop->question_text
+                                         exp = `*lost*` ).
+    cl_abap_unit_assert=>assert_false( lo_pop->check_confirmed( ) ).
+
+  ENDMETHOD.
 
   METHOD test_factory.
 

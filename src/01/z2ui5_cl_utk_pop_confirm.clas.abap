@@ -40,6 +40,16 @@ CLASS z2ui5_cl_utk_pop_confirm DEFINITION PUBLIC.
       RETURNING
         VALUE(r_result)       TYPE REF TO z2ui5_cl_utk_pop_confirm.
 
+    "! the question before unsaved changes are dropped - leaving a page,
+    "! loading other data, cancelling an edit: a warning, Discard confirms
+    "! (check_confirmed( ) abap_true means: go on and lose the changes)
+    CLASS-METHODS factory_data_loss
+      IMPORTING
+        i_question_text TYPE string DEFAULT `Your changes have not been saved and will be lost. Do you want to continue?`
+        i_title         TYPE string DEFAULT `Unsaved Changes`
+      RETURNING
+        VALUE(r_result) TYPE REF TO z2ui5_cl_utk_pop_confirm.
+
     METHODS result
       RETURNING
         VALUE(result) TYPE abap_bool.
@@ -81,6 +91,16 @@ CLASS z2ui5_cl_utk_pop_confirm IMPLEMENTATION.
     r_result->button_text_cancel  = i_button_text_cancel.
     r_result->event_confirm       = i_event_confirm.
     r_result->event_canceled      = i_event_cancel.
+
+  ENDMETHOD.
+
+  METHOD factory_data_loss.
+
+    r_result = factory( i_question_text       = i_question_text
+                        i_title               = i_title
+                        i_icon                = `sap-icon://message-warning`
+                        i_button_text_confirm = `Discard`
+                        i_button_text_cancel  = `Cancel` ).
 
   ENDMETHOD.
 

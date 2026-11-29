@@ -6,9 +6,9 @@
   // .github/scripts/check-702.sh, published as the branch 702)
   "global": {
     "files": "/src/**/*.*",
-    // the vendored ajson and S-RTTI copies (src/00/ajs, src/00/srt,
+    // the vendored ajson and S-RTTI copies (src/00/01, src/00/02,
     // .github/scripts/vendor-mirror.mjs) - never edited here
-    "noIssues": ["/src/00/ajs/", "/src/00/srt/"]
+    "noIssues": ["/src/00/01/", "/src/00/02/"]
   },
   "dependencies": [
     {
@@ -34,7 +34,11 @@
     "check_include": true,
     "check_syntax": true,
     "global_class": true,
-    "definitions_top": true,
+    // a style rule: the abap-util copies stay as abap-util ships them
+    // (AGENTS.md, Utility Access) - the master declares inline
+    "definitions_top": {
+      "exclude": ["/src/00/z2ui5_cl_utk_util_", "/src/00/z2ui5_cx_utk_util_"]
+    },
     "implement_methods": true,
     "method_implemented_twice": true,
     "parser_error": true,
