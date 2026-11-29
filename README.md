@@ -781,6 +781,29 @@ ENDIF.
 | `z2ui5_cl_utk_var_pop_read`, `z2ui5_cl_utk_var_pop_save` | popups to load (and delete) and save a variant |
 | `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_utk1` (CONTROL `VARIANT`) |
 | `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_utk1` (CONTROL `VARIANT`, HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
+
+A variant also selects data without a screen - a central variant, maintained
+once and read by its name:
+
+```abap
+DATA(store)   = z2ui5_cl_utk_var_store=>factory( ).
+" the dynamic dates resolved: TODAY-7, MONTH_START, PREV_MONTH_END, YEAR-1, ...
+DATA(variant) = store->read( app  = `ZMY_APP`
+                             name = `OPEN_TASKS` ).
+" one filter per field - block 0, or a further filter block of the variant
+DATA(filter)  = z2ui5_cl_utk_var_store=>filter_of_values( variant-values ).
+DATA(where)   = z2ui5_cl_utk_util_context=>filter_get_sql_where( filter ).
+
+" a central variant moved with the customizing
+store->transport( app       = `ZMY_APP`
+                  name      = `OPEN_TASKS`
+                  transport = transport ).
+```
+
+`dynamic_value( )` gives a single dynamic date (`cs_dynamic`), `resolve( )`
+fills low and high of a variant's values. A list layout of
+`z2ui5_cl_utk_layo_store` keeps the filter of the list next to its columns
+(`ty_s_saved-filter`) and is transported the same way (`transport( )`).
 | `z2ui5_cl_utk_util_context` | the helpers: `filter_get_sql_where( )`, `filter_itab( )`, RTTI |
 
 The select-options are a building block for an app you build yourself. For

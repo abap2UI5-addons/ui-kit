@@ -29,10 +29,15 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
         option       TYPE string,
         low          TYPE string,
         high         TYPE string,
-        " a dynamic date (TODAY, TODAY-3, MONTH_START, ...) - resolved into
-        " low and high by the app whenever the variant is loaded
+        " a dynamic date (cs_dynamic: TODAY, TODAY-3, MONTH_START, YEAR-1,
+        " ...) - resolved into low and high whenever the variant is loaded,
+        " by the app or by resolve( )
         dynamic      TYPE string,
         dynamic_high TYPE string,
+        " a further filter of the variant next to the main one (0) - the
+        " filter blocks of a central selection variant; filter_of_values( )
+        " reads one block
+        block        TYPE i,
       END OF ty_s_value.
     TYPES ty_t_value TYPE STANDARD TABLE OF ty_s_value WITH DEFAULT KEY.
 
@@ -52,6 +57,73 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
         hide      TYPE string_table,
       END OF ty_s_variant.
     TYPES ty_t_variant TYPE STANDARD TABLE OF ty_s_variant WITH DEFAULT KEY.
+
+    CONSTANTS:
+      "! the dynamic dates of a variant - TODAY also with an offset in days
+      "! (TODAY-1, TODAY+7), YEAR the year (YYYY) also with an offset in
+      "! years (YEAR-1)
+      BEGIN OF cs_dynamic,
+        today            TYPE string VALUE `TODAY`,
+        month_start      TYPE string VALUE `MONTH_START`,
+        month_end        TYPE string VALUE `MONTH_END`,
+        prev_month_start TYPE string VALUE `PREV_MONTH_START`,
+        prev_month_end   TYPE string VALUE `PREV_MONTH_END`,
+        year_start       TYPE string VALUE `YEAR_START`,
+        year_end         TYPE string VALUE `YEAR_END`,
+        year             TYPE string VALUE `YEAR`,
+      END OF cs_dynamic.
+
+    "! the value a dynamic date stands for on today (the system date when
+    "! initial): a date YYYYMMDD, for YEAR a year YYYY - initial for one it
+    "! does not know
+    CLASS-METHODS dynamic_value
+      IMPORTING
+        dynamic       TYPE clike
+        today         TYPE d OPTIONAL
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! values with their dynamic dates resolved into low and high
+    CLASS-METHODS resolve
+      IMPORTING
+        !values       TYPE ty_t_value
+        today         TYPE d OPTIONAL
+      RETURNING
+        VALUE(result) TYPE ty_t_value.
+
+    "! the values of one block of a variant as a filter - one entry per
+    "! field with its lines as a range (a parameter one EQ line); a field
+    "! without a line (only the line without sign) is left out. With
+    "! z2ui5_cl_utk_util_context=>filter_get_sql_where( ) or filter_itab( )
+    "! a variant selects data without a selection screen
+    CLASS-METHODS filter_of_values
+      IMPORTING
+        !values       TYPE ty_t_value
+        block         TYPE i DEFAULT 0
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+
+    "! the variant name of app as the current user sees it, its dynamic
+    "! dates resolved - initial when there is none. A central variant read
+    "! by name, for a selection that runs without a screen
+    METHODS read
+      IMPORTING
+        app           TYPE clike
+        name          TYPE clike
+        today         TYPE d OPTIONAL
+      RETURNING
+        VALUE(result) TYPE ty_s_variant.
+
+    "! the variant name of app into the transport request - for central
+    "! variants maintained in one system and moved with the customizing
+    METHODS transport
+      IMPORTING
+        app       TYPE clike
+        name      TYPE clike
+        transport TYPE z2ui5_cl_utk_util_context=>ty_s_transport
+        iv_commit TYPE abap_bool DEFAULT abap_true
+      RAISING
+        z2ui5_cx_utk_util_error.
 
     "! the variants of app the current user sees - the own ones and the
     "! shared ones of the other users, by name
@@ -140,6 +212,13 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
         VALUE(result) TYPE string.
 
   PRIVATE SECTION.
+    "! the offset behind TODAY or YEAR - valid abap_false when val is none
+    CLASS-METHODS offset_of
+      IMPORTING
+        val    TYPE string
+      EXPORTING
+        offset TYPE i
+        valid  TYPE abap_bool.
 ENDCLASS.
 
 
@@ -338,6 +417,180 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
     z2ui5_cl_utk_layo_db=>delete( ls_old-uuid ).
     COMMIT WORK.
+
+  ENDMETHOD.
+
+  METHOD dynamic_value.
+
+    DATA lv_today   TYPE d.
+    DATA lv_date    TYPE d.
+    DATA lv_dynamic TYPE string.
+    DATA lv_offset  TYPE i.
+    DATA lv_rest    TYPE string.
+    DATA lv_year    TYPE i.
+    DATA lv_valid   TYPE abap_bool.
+
+    lv_today = today.
+    IF lv_today IS INITIAL.
+      lv_today = sy-datum.
+    ENDIF.
+    lv_dynamic = to_upper( condense( val = dynamic del = ` ` ) ).
+    IF lv_dynamic IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    CASE lv_dynamic.
+      WHEN cs_dynamic-month_start.
+        result = |{ lv_today(6) }01|.
+        RETURN.
+      WHEN cs_dynamic-month_end.
+        lv_date = |{ lv_today(6) }01|.
+        lv_date = lv_date + 31.
+        lv_date = |{ lv_date(6) }01|.
+        lv_date = lv_date - 1.
+        result = lv_date.
+        RETURN.
+      WHEN cs_dynamic-prev_month_start.
+        lv_date = |{ lv_today(6) }01|.
+        lv_date = lv_date - 1.
+        result = |{ lv_date(6) }01|.
+        RETURN.
+      WHEN cs_dynamic-prev_month_end.
+        lv_date = |{ lv_today(6) }01|.
+        lv_date = lv_date - 1.
+        result = lv_date.
+        RETURN.
+      WHEN cs_dynamic-year_start.
+        result = |{ lv_today(4) }0101|.
+        RETURN.
+      WHEN cs_dynamic-year_end.
+        result = |{ lv_today(4) }1231|.
+        RETURN.
+    ENDCASE.
+
+    " TODAY and YEAR, also with an offset: TODAY-3, TODAY+7, YEAR-1
+    IF strlen( lv_dynamic ) >= strlen( cs_dynamic-today )
+        AND substring( val = lv_dynamic len = strlen( cs_dynamic-today ) ) = cs_dynamic-today.
+      lv_rest = substring( val = lv_dynamic off = strlen( cs_dynamic-today ) ).
+      offset_of( EXPORTING val    = lv_rest
+                 IMPORTING offset = lv_offset
+                           valid  = lv_valid ).
+      IF lv_valid = abap_false.
+        RETURN.
+      ENDIF.
+      lv_date = lv_today + lv_offset.
+      result = lv_date.
+    ELSEIF strlen( lv_dynamic ) >= strlen( cs_dynamic-year )
+        AND substring( val = lv_dynamic len = strlen( cs_dynamic-year ) ) = cs_dynamic-year.
+      lv_rest = substring( val = lv_dynamic off = strlen( cs_dynamic-year ) ).
+      offset_of( EXPORTING val    = lv_rest
+                 IMPORTING offset = lv_offset
+                           valid  = lv_valid ).
+      IF lv_valid = abap_false.
+        RETURN.
+      ENDIF.
+      lv_year = lv_today(4).
+      lv_year = lv_year + lv_offset.
+      result = |{ lv_year }|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD offset_of.
+
+    " nothing, or a sign and digits: an offset; anything else is no dynamic
+    " date
+    CLEAR offset.
+    CLEAR valid.
+    IF val IS INITIAL.
+      valid = abap_true.
+      RETURN.
+    ENDIF.
+    IF strlen( val ) < 2 OR val(1) CN `+-` OR substring( val = val off = 1 ) CN `0123456789`.
+      RETURN.
+    ENDIF.
+    offset = substring( val = val off = 1 ).
+    IF val(1) = `-`.
+      offset = 0 - offset.
+    ENDIF.
+    valid = abap_true.
+
+  ENDMETHOD.
+
+  METHOD resolve.
+
+    DATA lr_value TYPE REF TO ty_s_value.
+
+    result = values.
+    LOOP AT result REFERENCE INTO lr_value.
+      IF lr_value->dynamic IS NOT INITIAL.
+        lr_value->low = dynamic_value( dynamic = lr_value->dynamic
+                                       today   = today ).
+      ENDIF.
+      IF lr_value->dynamic_high IS NOT INITIAL.
+        lr_value->high = dynamic_value( dynamic = lr_value->dynamic_high
+                                        today   = today ).
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD filter_of_values.
+
+    DATA ls_value  TYPE ty_s_value.
+    DATA ls_filter TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+    DATA ls_range  TYPE z2ui5_cl_utk_util_context=>ty_s_range.
+    DATA lr_filter TYPE REF TO z2ui5_cl_utk_util_context=>ty_s_filter_multi.
+
+    LOOP AT values INTO ls_value WHERE block = block AND sign IS NOT INITIAL.
+      CLEAR ls_range.
+      ls_range-sign   = to_upper( ls_value-sign ).
+      ls_range-option = to_upper( ls_value-option ).
+      IF ls_range-option IS INITIAL.
+        ls_range-option = `EQ`.
+      ENDIF.
+      ls_range-low  = ls_value-low.
+      ls_range-high = ls_value-high.
+
+      READ TABLE result REFERENCE INTO lr_filter WITH KEY name = ls_value-name.
+      IF sy-subrc <> 0.
+        CLEAR ls_filter.
+        ls_filter-name = ls_value-name.
+        INSERT ls_filter INTO TABLE result REFERENCE INTO lr_filter.
+      ENDIF.
+      INSERT ls_range INTO TABLE lr_filter->t_range.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD read.
+
+    DATA lt_variant TYPE ty_t_variant.
+
+    lt_variant = load( app ).
+    READ TABLE lt_variant INTO result WITH KEY name = name.
+    IF sy-subrc <> 0.
+      RETURN.
+    ENDIF.
+    result-values = resolve( values = result-values
+                             today  = today ).
+
+  ENDMETHOD.
+
+  METHOD transport.
+
+    DATA ls_old TYPE z2ui5_utk_s_var_head.
+
+    ls_old = row_read( app  = app
+                       name = name ).
+    IF ls_old IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = |Variant { name } not found|.
+    ENDIF.
+    z2ui5_cl_utk_layo_db=>add_to_transport( guid      = ls_old-uuid
+                                            transport = transport
+                                            iv_commit = iv_commit ).
 
   ENDMETHOD.
 

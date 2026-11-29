@@ -46,6 +46,9 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
         shared     TYPE abap_bool,
         protected  TYPE abap_bool,
         owner      TYPE string,
+        " the filter criteria of the list - one entry per column with its
+        " range, as an ALV variant keeps them next to the columns
+        filter     TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi,
       END OF ty_s_saved.
     TYPES ty_t_saved TYPE STANDARD TABLE OF ty_s_saved WITH DEFAULT KEY.
 
@@ -76,6 +79,18 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
         app    TYPE clike
         handle TYPE clike
         name   TYPE clike
+      RAISING
+        z2ui5_cx_utk_util_error.
+
+    "! the layout name of list handle of app into the transport request - a
+    "! central layout moved with the customizing
+    METHODS transport
+      IMPORTING
+        app       TYPE clike
+        handle    TYPE clike
+        name      TYPE clike
+        transport TYPE z2ui5_cl_utk_util_context=>ty_s_transport
+        iv_commit TYPE abap_bool DEFAULT abap_true
       RAISING
         z2ui5_cx_utk_util_error.
 
@@ -279,6 +294,7 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
       ls_saved-shared    = boolc( ls_head-uname IS INITIAL ).
       ls_saved-protected = ls_head-protected.
       ls_saved-layout    = columns_of_positions( z2ui5_cl_utk_layo_db=>positions( ls_head ) ).
+      ls_saved-filter    = z2ui5_cl_utk_layo_db=>filter( ls_head ).
       IF ls_head-owner = lv_user.
         ls_saved-is_default = ls_head-def.
         INSERT ls_saved INTO TABLE result.
@@ -344,8 +360,9 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
     ENDIF.
     GET TIME STAMP FIELD ls_head-changed_at.
     ls_head-data = z2ui5_cl_utk_layo_db=>data_of_positions(
-                       positions_of_columns( guid    = ls_head-guid
-                                             columns = layout-layout ) ).
+                       positions = positions_of_columns( guid    = ls_head-guid
+                                                         columns = layout-layout )
+                       filter    = layout-filter ).
 
     " one default layout per user
     IF ls_head-owner = lv_user.
@@ -385,6 +402,24 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
     z2ui5_cl_utk_layo_db=>delete( ls_old-guid ).
     COMMIT WORK.
+
+  ENDMETHOD.
+
+  METHOD transport.
+
+    DATA ls_old TYPE z2ui5_utk1.
+
+    ls_old = head_read( app    = app
+                        handle = handle
+                        name   = name ).
+    IF ls_old IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = |Layout { name } not found|.
+    ENDIF.
+    z2ui5_cl_utk_layo_db=>add_to_transport( guid      = ls_old-guid
+                                            transport = transport
+                                            iv_commit = iv_commit ).
 
   ENDMETHOD.
 
