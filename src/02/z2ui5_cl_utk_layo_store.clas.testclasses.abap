@@ -30,6 +30,7 @@ CLASS ltcl_test DEFINITION FINAL FOR TESTING
     METHODS one_default_per_user FOR TESTING RAISING z2ui5_cx_utk_util_error.
     METHODS other_users_layouts FOR TESTING.
     METHODS handles_apart FOR TESTING RAISING z2ui5_cx_utk_util_error.
+    METHODS filter_kept FOR TESTING RAISING z2ui5_cx_utk_util_error.
 
 ENDCLASS.
 
@@ -334,6 +335,43 @@ CLASS ltcl_test IMPLEMENTATION.
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
     cl_abap_unit_assert=>assert_equals( act = lv_owner
                                         exp = `ZZ_OTHER` ).
+
+  ENDMETHOD.
+
+  METHOD filter_kept.
+
+    DATA ls_layout TYPE z2ui5_cl_utk_layo_store=>ty_s_saved.
+    DATA ls_filter LIKE LINE OF ls_layout-filter.
+    DATA ls_range  LIKE LINE OF ls_filter-t_range.
+    DATA lt_saved  TYPE z2ui5_cl_utk_layo_store=>ty_t_saved.
+    DATA ls_saved  LIKE LINE OF lt_saved.
+
+    ls_layout-name   = `FILTERED`.
+    ls_layout-layout = layout( ).
+    ls_filter-name   = `CARRID`.
+    ls_range-sign    = `I`.
+    ls_range-option  = `EQ`.
+    ls_range-low     = `LH`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE ls_layout-filter.
+    mo_store->save( app    = cv_app
+                    handle = cv_handle
+                    layout = ls_layout ).
+
+    lt_saved = mo_store->load( app    = cv_app
+                               handle = cv_handle ).
+    READ TABLE lt_saved INTO ls_saved WITH KEY name = `FILTERED`.
+    cl_abap_unit_assert=>assert_subrc( ).
+    " the columns and the filter, both out of the one row
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( ls_saved-layout ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( ls_saved-filter ) ).
+    READ TABLE ls_saved-filter INTO ls_filter INDEX 1.
+    cl_abap_unit_assert=>assert_equals( exp = `CARRID`
+                                        act = ls_filter-name ).
+    cl_abap_unit_assert=>assert_equals( exp = `LH`
+                                        act = ls_filter-t_range[ 1 ]-low ).
 
   ENDMETHOD.
 

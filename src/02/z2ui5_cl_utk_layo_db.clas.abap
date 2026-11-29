@@ -70,12 +70,31 @@ CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
       RETURNING
         VALUE(result) TYPE ty_t_position.
 
-    "! the columns of a layout as its DATA
+    "! the columns of a layout as its DATA - with the filter of a list
+    "! layout (the filter criteria an ALV variant keeps next to its columns)
     CLASS-METHODS data_of_positions
       IMPORTING
         positions     TYPE ty_t_position
+        filter        TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi OPTIONAL
       RETURNING
         VALUE(result) TYPE string.
+
+    "! the filter of a list layout, from its DATA
+    CLASS-METHODS filter
+      IMPORTING
+        head          TYPE ty_s_head
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+
+    "! the row guid into the transport request - a central layout or
+    "! variant moved with the customizing
+    CLASS-METHODS add_to_transport
+      IMPORTING
+        guid      TYPE clike
+        transport TYPE z2ui5_cl_utk_util_context=>ty_s_transport
+        iv_commit TYPE abap_bool DEFAULT abap_true
+      RAISING
+        z2ui5_cx_utk_util_error.
 
     "! inserts or replaces the row - raises when the database refuses it
     CLASS-METHODS save
@@ -220,7 +239,47 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
       CLEAR lr_position->guid.
     ENDLOOP.
 
-    CALL TRANSFORMATION id SOURCE positions = lt_positions RESULT XML result.
+    CALL TRANSFORMATION id SOURCE positions = lt_positions
+                                  filter    = filter
+                           RESULT XML result.
+
+  ENDMETHOD.
+
+  METHOD filter.
+
+    IF head-data IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        CALL TRANSFORMATION id SOURCE XML head-data RESULT filter = result.
+      CATCH cx_root.
+        CLEAR result.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD add_to_transport.
+
+    DATA lt_head TYPE ty_t_head.
+    DATA ls_head TYPE ty_s_head.
+    DATA lo_type TYPE REF TO cl_abap_typedescr.
+
+    ls_head = read( guid ).
+    IF ls_head IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = |Row { guid } not found|.
+    ENDIF.
+    INSERT ls_head INTO TABLE lt_head.
+
+    " the table by the type of its row - a renamed installation has another
+    " name for it
+    lo_type = cl_abap_typedescr=>describe_by_data( ls_head ).
+    z2ui5_cl_utk_pop_show_tr=>add_data_to_tranport( ir_data      = REF #( lt_head )
+                                                    iv_tabname   = lo_type->get_relative_name( )
+                                                    is_transport = transport
+                                                    iv_commit    = iv_commit ).
 
   ENDMETHOD.
 

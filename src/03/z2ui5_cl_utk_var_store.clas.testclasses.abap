@@ -30,6 +30,7 @@ CLASS ltcl_test DEFINITION FINAL FOR TESTING
     METHODS save_load_delete FOR TESTING RAISING z2ui5_cx_utk_util_error.
     METHODS other_users_variants FOR TESTING RAISING z2ui5_cx_utk_util_error.
     METHODS long_name_and_payload FOR TESTING RAISING z2ui5_cx_utk_util_error.
+    METHODS read_resolves_dynamic FOR TESTING RAISING z2ui5_cx_utk_util_error.
 
 ENDCLASS.
 
@@ -182,6 +183,39 @@ CLASS ltcl_test IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD read_resolves_dynamic.
+
+    DATA ls_variant TYPE z2ui5_cl_utk_var_store=>ty_s_variant.
+    DATA ls_value   LIKE LINE OF ls_variant-values.
+    DATA ls_read    TYPE z2ui5_cl_utk_var_store=>ty_s_variant.
+
+    ls_variant = variant( `DYN` ).
+    ls_value-name         = `S_DAY`.
+    ls_value-kind         = z2ui5_cl_utk_var_store=>cs_kind-select_option.
+    ls_value-sign         = `I`.
+    ls_value-option       = `BT`.
+    ls_value-dynamic      = `TODAY-7`.
+    ls_value-dynamic_high = z2ui5_cl_utk_var_store=>cs_dynamic-today.
+    INSERT ls_value INTO TABLE ls_variant-values.
+    mo_store->save( app     = cv_app
+                    variant = ls_variant ).
+
+    ls_read = mo_store->read( app   = cv_app
+                              name  = `DYN`
+                              today = '20260215' ).
+    READ TABLE ls_read-values INTO ls_value WITH KEY name = `S_DAY`.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260208`
+                                        act = ls_value-low ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260215`
+                                        act = ls_value-high ).
+
+    ls_read = mo_store->read( app  = cv_app
+                              name = `NONE` ).
+    cl_abap_unit_assert=>assert_initial( ls_read ).
+
+  ENDMETHOD.
+
   METHOD long_name_and_payload.
 
     " a name of 40 characters, the payload as the store writes it
@@ -316,6 +350,124 @@ DATA END OF ls_saved.
     cl_abap_unit_assert=>assert_equals( act = ls_saved-owner
                                         exp = `ZZ_OTHER` ).
     cl_abap_unit_assert=>assert_initial( ls_saved-uname ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+CLASS ltcl_dynamic DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS dates FOR TESTING.
+    METHODS unknown FOR TESTING.
+    METHODS filter_by_field_and_block FOR TESTING.
+
+ENDCLASS.
+
+
+CLASS ltcl_dynamic IMPLEMENTATION.
+
+  METHOD dates.
+
+    DATA lv_today TYPE d VALUE '20260215'.
+
+    cl_abap_unit_assert=>assert_equals( exp = `20260215`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `TODAY` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260212`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `today-3` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260222`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `TODAY+7` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260201`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `MONTH_START` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260228`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `MONTH_END` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260101`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `PREV_MONTH_START` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260131`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `PREV_MONTH_END` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20260101`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `YEAR_START` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20261231`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `YEAR_END` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `2026`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `YEAR` today = lv_today ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `2025`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `YEAR-1` today = lv_today ) ).
+    " the month end of December and the start of the month before January
+    cl_abap_unit_assert=>assert_equals( exp = `20261231`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `MONTH_END` today = '20261210' ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `20251201`
+                                        act = z2ui5_cl_utk_var_store=>dynamic_value( dynamic = `PREV_MONTH_START` today = '20260110' ) ).
+
+  ENDMETHOD.
+
+  METHOD unknown.
+
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_var_store=>dynamic_value( `TOMORROW` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_var_store=>dynamic_value( `TODAY*2` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_var_store=>dynamic_value( `TODAY-X` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_utk_var_store=>dynamic_value( `` ) ).
+
+  ENDMETHOD.
+
+  METHOD filter_by_field_and_block.
+
+    DATA lt_value  TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA ls_value  LIKE LINE OF lt_value.
+    DATA lt_filter TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA ls_filter LIKE LINE OF lt_filter.
+
+    ls_value-name = `P_LGNUM`.
+    ls_value-kind = z2ui5_cl_utk_var_store=>cs_kind-parameter.
+    ls_value-sign = `I`.
+    ls_value-low  = `E001`.
+    INSERT ls_value INTO TABLE lt_value.
+    CLEAR ls_value.
+    ls_value-name   = `S_LGTYP`.
+    ls_value-kind   = z2ui5_cl_utk_var_store=>cs_kind-select_option.
+    ls_value-sign   = `I`.
+    ls_value-option = `EQ`.
+    ls_value-low    = `0010`.
+    INSERT ls_value INTO TABLE lt_value.
+    ls_value-sign   = `E`.
+    ls_value-option = `EQ`.
+    ls_value-low    = `0020`.
+    INSERT ls_value INTO TABLE lt_value.
+    " an empty select-option: only the line without sign
+    CLEAR ls_value.
+    ls_value-name = `S_MATNR`.
+    ls_value-kind = z2ui5_cl_utk_var_store=>cs_kind-select_option.
+    INSERT ls_value INTO TABLE lt_value.
+    " a further block
+    CLEAR ls_value.
+    ls_value-name   = `S_LGTYP`.
+    ls_value-sign   = `I`.
+    ls_value-option = `EQ`.
+    ls_value-low    = `0900`.
+    ls_value-block  = 1.
+    INSERT ls_value INTO TABLE lt_value.
+
+    lt_filter = z2ui5_cl_utk_var_store=>filter_of_values( lt_value ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( lt_filter ) ).
+    READ TABLE lt_filter INTO ls_filter WITH KEY name = `P_LGNUM`.
+    cl_abap_unit_assert=>assert_subrc( ).
+    cl_abap_unit_assert=>assert_equals( exp = `EQ`
+                                        act = ls_filter-t_range[ 1 ]-option ).
+    READ TABLE lt_filter INTO ls_filter WITH KEY name = `S_LGTYP`.
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( ls_filter-t_range ) ).
+
+    lt_filter = z2ui5_cl_utk_var_store=>filter_of_values( values = lt_value
+                                                          block  = 1 ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lt_filter ) ).
+    READ TABLE lt_filter INTO ls_filter INDEX 1.
+    cl_abap_unit_assert=>assert_equals( exp = `0900`
+                                        act = ls_filter-t_range[ 1 ]-low ).
 
   ENDMETHOD.
 
