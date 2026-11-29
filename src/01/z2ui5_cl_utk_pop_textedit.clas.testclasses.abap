@@ -1,3 +1,24 @@
+CLASS ltcl_ai_answer DEFINITION FINAL.
+
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_utk_pop_chat.
+    DATA mt_received TYPE z2ui5_cl_utk_util_ai=>ty_t_message.
+
+ENDCLASS.
+
+
+CLASS ltcl_ai_answer IMPLEMENTATION.
+
+  METHOD z2ui5_if_utk_pop_chat~answer.
+
+    mt_received = messages.
+    result = `Better text`.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
 
 CLASS ltcl_test DEFINITION FINAL
   FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
@@ -320,6 +341,116 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     li_result = temp6.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+
+CLASS ltcl_ai DEFINITION DEFERRED.
+CLASS z2ui5_cl_utk_pop_textedit DEFINITION LOCAL FRIENDS ltcl_ai.
+CLASS ltcl_ai DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+    DATA mo_answer TYPE REF TO ltcl_ai_answer.
+
+    METHODS setup.
+    METHODS teardown.
+    METHODS create
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_cl_utk_pop_textedit.
+
+    METHODS off_without_config  FOR TESTING RAISING cx_static_check.
+    METHODS off_when_read_only  FOR TESTING RAISING cx_static_check.
+    METHODS improve_and_undo    FOR TESTING RAISING cx_static_check.
+    METHODS translate_language  FOR TESTING RAISING cx_static_check.
+    METHODS no_text             FOR TESTING RAISING cx_static_check.
+
+ENDCLASS.
+
+
+CLASS ltcl_ai IMPLEMENTATION.
+
+  METHOD setup.
+
+    CREATE OBJECT mo_answer.
+    z2ui5_cl_utk_pop_textedit=>gi_answer_test = mo_answer.
+
+  ENDMETHOD.
+
+  METHOD teardown.
+
+    CLEAR z2ui5_cl_utk_pop_textedit=>gi_answer_test.
+
+  ENDMETHOD.
+
+  METHOD create.
+
+    result = z2ui5_cl_utk_pop_textedit=>factory( i_textarea       = `My text`
+                                                 i_check_editable = abap_true
+                                                 i_answer_class   = `zcl_any`
+                                                 i_ai_language    = `German` ).
+
+  ENDMETHOD.
+
+  METHOD off_without_config.
+
+    " without a model and without an answer class the popup is as before
+    DATA(lo_pop) = z2ui5_cl_utk_pop_textedit=>factory( i_textarea       = `My text`
+                                                       i_check_editable = abap_true ).
+    cl_abap_unit_assert=>assert_false( lo_pop->mv_ai_active ).
+    lo_pop->on_ai( z2ui5_cl_utk_pop_textedit=>cs_event-improve ).
+    cl_abap_unit_assert=>assert_equals( exp = `My text`
+                                        act = lo_pop->ms_result-text ).
+    cl_abap_unit_assert=>assert_initial( mo_answer->mt_received ).
+
+  ENDMETHOD.
+
+  METHOD off_when_read_only.
+
+    DATA(lo_pop) = z2ui5_cl_utk_pop_textedit=>factory( i_textarea     = `My text`
+                                                       i_answer_class = `zcl_any` ).
+    cl_abap_unit_assert=>assert_false( lo_pop->mv_ai_active ).
+
+  ENDMETHOD.
+
+  METHOD improve_and_undo.
+
+    DATA(lo_pop) = create( ).
+    cl_abap_unit_assert=>assert_true( lo_pop->mv_ai_active ).
+    lo_pop->on_ai( z2ui5_cl_utk_pop_textedit=>cs_event-improve ).
+    cl_abap_unit_assert=>assert_equals( exp = `Better text`
+                                        act = lo_pop->ms_result-text ).
+    cl_abap_unit_assert=>assert_equals( exp = `My text`
+                                        act = mo_answer->mt_received[ 2 ]-content ).
+    cl_abap_unit_assert=>assert_equals( exp = `system`
+                                        act = mo_answer->mt_received[ 1 ]-role ).
+
+    lo_pop->on_ai( z2ui5_cl_utk_pop_textedit=>cs_event-undo ).
+    cl_abap_unit_assert=>assert_equals( exp = `My text`
+                                        act = lo_pop->ms_result-text ).
+    cl_abap_unit_assert=>assert_initial( lo_pop->mv_text_before ).
+
+  ENDMETHOD.
+
+  METHOD translate_language.
+
+    DATA(lo_pop) = create( ).
+    lo_pop->on_ai( z2ui5_cl_utk_pop_textedit=>cs_event-translate ).
+    cl_abap_unit_assert=>assert_char_cp( act = mo_answer->mt_received[ 1 ]-content
+                                         exp = `*into German*` ).
+
+  ENDMETHOD.
+
+  METHOD no_text.
+
+    DATA(lo_pop) = create( ).
+    CLEAR lo_pop->ms_result-text.
+    lo_pop->on_ai( z2ui5_cl_utk_pop_textedit=>cs_event-shorten ).
+    cl_abap_unit_assert=>assert_not_initial( lo_pop->mv_ai_info ).
+    cl_abap_unit_assert=>assert_initial( mo_answer->mt_received ).
 
   ENDMETHOD.
 
