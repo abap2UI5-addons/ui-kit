@@ -33,7 +33,7 @@ CLASS z2ui5_cl_utk_util_db DEFINITION
       EXPORTING
         VALUE(result) TYPE any.
 
-    TYPES ty_s_db TYPE z2ui5_t_uk4.
+    TYPES ty_s_db TYPE z2ui5_utk4.
     TYPES ty_t_db TYPE STANDARD TABLE OF ty_s_db WITH DEFAULT KEY.
 
     " only supplied parameters filter the selection, initial values of
@@ -64,7 +64,7 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
 
   METHOD delete_by_handle.
 
-    DELETE FROM z2ui5_t_uk4
+    DELETE FROM z2ui5_utk4
         WHERE
            uname = uname
             AND handle = handle
@@ -80,9 +80,9 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
 
   METHOD load_by_handle.
 
-    DATA lv_data TYPE z2ui5_t_uk4-data.
+    DATA lv_data TYPE z2ui5_utk4-data.
     SELECT SINGLE data
-      FROM z2ui5_t_uk4 INTO lv_data
+      FROM z2ui5_utk4 INTO lv_data
        WHERE
         uname = uname
         AND handle = handle
@@ -106,10 +106,10 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
 
   METHOD load_multi_by_handle.
 
-    DATA lr_uname   TYPE RANGE OF z2ui5_t_uk4-uname.
-    DATA lr_handle  TYPE RANGE OF z2ui5_t_uk4-handle.
-    DATA lr_handle2 TYPE RANGE OF z2ui5_t_uk4-handle2.
-    DATA lr_handle3 TYPE RANGE OF z2ui5_t_uk4-handle3.
+    DATA lr_uname   TYPE RANGE OF z2ui5_utk4-uname.
+    DATA lr_handle  TYPE RANGE OF z2ui5_utk4-handle.
+    DATA lr_handle2 TYPE RANGE OF z2ui5_utk4-handle2.
+    DATA lr_handle3 TYPE RANGE OF z2ui5_utk4-handle3.
       DATA temp1 LIKE lr_uname.
       DATA temp2 LIKE LINE OF temp1.
       DATA temp3 LIKE lr_handle.
@@ -160,7 +160,7 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
       lr_handle3 = temp7.
     ENDIF.
 
-    SELECT * FROM z2ui5_t_uk4 INTO CORRESPONDING FIELDS OF TABLE result
+    SELECT * FROM z2ui5_utk4 INTO CORRESPONDING FIELDS OF TABLE result
 
       WHERE uname   IN lr_uname
         AND handle  IN lr_handle
@@ -173,12 +173,12 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
 
   METHOD save.
 
-    DATA lv_id TYPE z2ui5_t_uk4-id.
-    DATA temp9 TYPE z2ui5_t_uk4.
+    DATA lv_id TYPE z2ui5_utk4-id.
+    DATA temp9 TYPE z2ui5_utk4.
     DATA ls_db LIKE temp9.
         DATA x TYPE REF TO cx_transformation_error.
     SELECT SINGLE id
-      FROM z2ui5_t_uk4 INTO lv_id
+      FROM z2ui5_utk4 INTO lv_id
        WHERE
         uname = uname
         AND handle = handle
@@ -217,7 +217,7 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
       ls_db-id = get_id_by_handle( ls_db ).
     ENDIF.
 
-    MODIFY z2ui5_t_uk4 FROM ls_db.
+    MODIFY z2ui5_utk4 FROM ls_db.
     IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
         EXPORTING

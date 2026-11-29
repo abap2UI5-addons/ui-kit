@@ -1,4 +1,4 @@
-"! Selection variants on the server - kept in table Z2UI5_T_UK3, one
+"! Selection variants on the server - kept in table Z2UI5_UTK3, one
 "! namespace per app as in the classic variant maintenance (HANDLE01 the
 "! app, HANDLE04 cv_kind). A variant belongs to the user who saved it
 "! first; shared it is seen by every user, protected only its owner changes
@@ -84,7 +84,7 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    "! the variants of this store among the rows of Z2UI5_T_UK3 (HANDLE04)
+    "! the variants of this store among the rows of Z2UI5_UTK3 (HANDLE04)
     CONSTANTS cv_kind TYPE string VALUE `SELSCREEN`.
 
     TYPES:
@@ -129,7 +129,7 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
         app           TYPE clike
         name          TYPE clike
       RETURNING
-        VALUE(result) TYPE z2ui5_t_uk3.
+        VALUE(result) TYPE z2ui5_utk3.
 
     METHODS refusal
       IMPORTING
@@ -192,11 +192,11 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
   METHOD row_read.
 
-    DATA temp16 TYPE z2ui5_t_uk3-handle01.
+    DATA temp16 TYPE z2ui5_utk3-handle01.
     DATA lv_app LIKE temp16.
-    DATA temp17 TYPE z2ui5_t_uk3-handle04.
+    DATA temp17 TYPE z2ui5_utk3-handle04.
     DATA lv_kind LIKE temp17.
-    DATA temp18 TYPE z2ui5_t_uk3-name.
+    DATA temp18 TYPE z2ui5_utk3-name.
     DATA lv_name LIKE temp18.
     temp16 = to_upper( app ).
 
@@ -210,7 +210,7 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
     lv_name = temp18.
 
-    SELECT SINGLE * FROM z2ui5_t_uk3 INTO result
+    SELECT SINGLE * FROM z2ui5_utk3 INTO result
       WHERE handle01 = lv_app
         AND handle04 = lv_kind
         AND name     = lv_name
@@ -238,13 +238,13 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
     DATA ls_variant TYPE z2ui5_cl_utk_var_store=>ty_s_variant.
 
-    DATA temp19 TYPE z2ui5_t_uk3-handle01.
+    DATA temp19 TYPE z2ui5_utk3-handle01.
     DATA lv_app LIKE temp19.
-    DATA temp20 TYPE z2ui5_t_uk3-handle04.
+    DATA temp20 TYPE z2ui5_utk3-handle04.
     DATA lv_kind LIKE temp20.
-    DATA temp21 TYPE z2ui5_t_uk3-owner.
+    DATA temp21 TYPE z2ui5_utk3-owner.
     DATA lv_user LIKE temp21.
-    TYPES temp1 TYPE STANDARD TABLE OF z2ui5_t_uk3 WITH DEFAULT KEY.
+    TYPES temp1 TYPE STANDARD TABLE OF z2ui5_utk3 WITH DEFAULT KEY.
 DATA lt_db TYPE temp1.
     DATA temp23 LIKE LINE OF lt_db.
     DATA lr_db LIKE REF TO temp23.
@@ -263,7 +263,7 @@ DATA lt_db TYPE temp1.
 
 
 
-    SELECT * FROM z2ui5_t_uk3 INTO TABLE lt_db
+    SELECT * FROM z2ui5_utk3 INTO TABLE lt_db
       WHERE handle01 = lv_app
         AND handle04 = lv_kind
         AND ( owner = lv_user OR uname = space )
@@ -290,11 +290,11 @@ DATA lt_db TYPE temp1.
 
   METHOD save.
 
-    DATA ls_db TYPE z2ui5_t_uk3.
+    DATA ls_db TYPE z2ui5_utk3.
     DATA lv_shared TYPE abap_bool.
 
     DATA lv_user TYPE string.
-    DATA ls_old TYPE z2ui5_t_uk3.
+    DATA ls_old TYPE z2ui5_utk3.
       DATA temp3 TYPE xsdboolean.
     DATA temp4 TYPE xsdboolean.
     lv_user = user( ).
@@ -350,7 +350,7 @@ DATA lt_db TYPE temp1.
     GET TIME STAMP FIELD ls_db-changed_at.
     ls_db-data = data_of_variant( variant ).
 
-    MODIFY z2ui5_t_uk3 FROM ls_db.
+    MODIFY z2ui5_utk3 FROM ls_db.
     " abap2UI5 rolls back what an app leaves open after its main( )
     COMMIT WORK.
 
@@ -358,7 +358,7 @@ DATA lt_db TYPE temp1.
 
   METHOD delete.
 
-    DATA ls_old TYPE z2ui5_t_uk3.
+    DATA ls_old TYPE z2ui5_utk3.
     ls_old = row_read( app  = app
                              name = name ).
     " another user's private variant is none of this user's business
@@ -373,7 +373,7 @@ DATA lt_db TYPE temp1.
                          owner = ls_old-owner ).
     ENDIF.
 
-    DELETE FROM z2ui5_t_uk3 WHERE uuid = ls_old-uuid.
+    DELETE FROM z2ui5_utk3 WHERE uuid = ls_old-uuid.
     COMMIT WORK.
 
   ENDMETHOD.

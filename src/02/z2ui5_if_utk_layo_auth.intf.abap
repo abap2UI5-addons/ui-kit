@@ -33,7 +33,7 @@ INTERFACE z2ui5_if_utk_layo_auth
   METHODS check_authorized
     IMPORTING
       !action       TYPE string
-      head          TYPE z2ui5_t_uk1
+      head          TYPE z2ui5_utk1
     RETURNING
       VALUE(result) TYPE abap_bool.
 

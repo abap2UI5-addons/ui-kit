@@ -29,10 +29,10 @@ installs next to them and an app switches when it is ready - see
 | Package | Prefix | What |
 |---|---|---|
 | `src/01` | `z2ui5_cl_utk_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. Every popup has `check_confirmed( )`, `value( )` and `value_string( )` |
-| `src/02` | `z2ui5_cl_utk_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_t_uk1`, `z2ui5_t_uk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_utk_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_utk_layo_store` |
-| `src/03` | `z2ui5_cl_utk_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_t_uk3`); the store of the selection variants of an app's selection screen `z2ui5_cl_utk_var_store` |
-| `src/00` | `z2ui5_cl_utk_util_*` | The abap-util classes the addons on ui-kit use - context, xlsx, key/value store (`z2ui5_t_uk4`), exception - with ajson and S-RTTI. An addon on ui-kit calls these instead of vendoring its own copies |
-| `src/99` | `z2ui5_cl_utk_*_smp_*` | A sample for every popup, layout and select-option feature |
+| `src/02` | `z2ui5_cl_utk_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_utk1`, `z2ui5_utk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_utk_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_utk_layo_store` |
+| `src/03` | `z2ui5_cl_utk_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_utk3`); the store of the selection variants of an app's selection screen `z2ui5_cl_utk_var_store` |
+| `src/00` | `z2ui5_cl_utk_util_*` | The abap-util classes the addons on ui-kit use - context, xlsx, key/value store (`z2ui5_utk4`), exception - with ajson and S-RTTI. An addon on ui-kit calls these instead of vendoring its own copies |
+| `src/99` | `z2ui5_cl_utk_app_smp_*` | A sample for every popup, layout and select-option feature |
 
 ## Installation
 
@@ -53,8 +53,8 @@ repository - branch `main`, or `cloud` on ABAP Cloud.
 itself now. A system on `702` switches its abapGit repository to `main`.
 
 **Start** - run a sample like any abap2UI5 app, e.g.
-`?app_start=z2ui5_cl_utk_pop_smp_05` (confirm) or
-`?app_start=z2ui5_cl_utk_layo_smp_01` (a table with a layout).
+`?app_start=z2ui5_cl_utk_app_smp_105` (confirm) or
+`?app_start=z2ui5_cl_utk_app_smp_201` (a table with a layout).
 
 ### Switching from layout-management, popups or range-filter
 
@@ -93,9 +93,9 @@ Differences beyond the names:
 | `z2ui5_cl_sel_var_db` (range-filter) | `z2ui5_cl_utk_var_db` |
 | `z2ui5_cl_sel_context` (range-filter) | `z2ui5_cl_utk_util_context` |
 | `z2ui5_cx_sel_error` (range-filter) | `z2ui5_cx_utk_util_error` |
-| `z2ui5_cl_sel_sample_01` (range-filter) | `z2ui5_cl_utk_var_smp_01` |
-| `z2ui5_cl_sel_sample_02` (range-filter) | `z2ui5_cl_utk_var_smp_02` |
-| `z2ui5_t_13` (range-filter) | `z2ui5_t_uk3` |
+| `z2ui5_cl_sel_sample_01` (range-filter) | `z2ui5_cl_utk_app_smp_301` |
+| `z2ui5_cl_sel_sample_02` (range-filter) | `z2ui5_cl_utk_app_smp_302` |
+| `z2ui5_t_13` (range-filter) | `z2ui5_utk3` |
 | `z2ui5_cl_popup_get_range` (popups) | `z2ui5_cl_utk_pop_range` |
 | `z2ui5_cl_popup_get_ranges` (popups) | `z2ui5_cl_utk_pop_filter` |
 | `z2ui5_cl_layo_auth` | `z2ui5_cl_utk_layo_auth` |
@@ -103,13 +103,13 @@ Differences beyond the names:
 | `z2ui5_cl_layo_manager` | `z2ui5_cl_utk_layo_manager` |
 | `z2ui5_cl_layo_pop` | `z2ui5_cl_utk_layo_pop` |
 | `z2ui5_cl_layo_pop_w_sel` | `z2ui5_cl_utk_layo_pop_sel` |
-| `z2ui5_cl_layo_sample_01` | `z2ui5_cl_utk_layo_smp_01` |
-| `z2ui5_cl_layo_sample_02` | `z2ui5_cl_utk_layo_smp_02` |
-| `z2ui5_cl_layo_sample_03` | `z2ui5_cl_utk_layo_smp_03` |
-| `z2ui5_cl_layo_sample_04` | `z2ui5_cl_utk_layo_smp_04` |
-| `z2ui5_cl_layo_sample_05` | `z2ui5_cl_utk_layo_smp_05` |
-| `z2ui5_cl_layo_sample_06` | `z2ui5_cl_utk_layo_smp_06` |
-| `z2ui5_cl_layo_sample_07` | `z2ui5_cl_utk_layo_smp_07` |
+| `z2ui5_cl_layo_sample_01` | `z2ui5_cl_utk_app_smp_201` |
+| `z2ui5_cl_layo_sample_02` | `z2ui5_cl_utk_app_smp_202` |
+| `z2ui5_cl_layo_sample_03` | `z2ui5_cl_utk_app_smp_203` |
+| `z2ui5_cl_layo_sample_04` | `z2ui5_cl_utk_app_smp_204` |
+| `z2ui5_cl_layo_sample_05` | `z2ui5_cl_utk_app_smp_205` |
+| `z2ui5_cl_layo_sample_06` | `z2ui5_cl_utk_app_smp_206` |
+| `z2ui5_cl_layo_sample_07` | `z2ui5_cl_utk_app_smp_207` |
 | `z2ui5_cl_layo_xml_tree` | `z2ui5_cl_utk_layo_tree` |
 | `z2ui5_cl_popup_calculator` | `z2ui5_cl_utk_pop_calc` |
 | `z2ui5_cl_popup_to_confirm` | `z2ui5_cl_utk_pop_confirm` |
@@ -132,29 +132,29 @@ Differences beyond the names:
 | `z2ui5_cl_popup_to_select` | `z2ui5_cl_utk_pop_select` |
 | `z2ui5_cl_popup_shlp` | `z2ui5_cl_utk_pop_shlp` |
 | `z2ui5_cl_popup_show_tr` | `z2ui5_cl_utk_pop_show_tr` |
-| `z2ui5_cl_popup_sample_01` | `z2ui5_cl_utk_pop_smp_01` |
-| `z2ui5_cl_popup_sample_02` | `z2ui5_cl_utk_pop_smp_02` |
-| `z2ui5_cl_popup_sample_03` | `z2ui5_cl_utk_pop_smp_03` |
-| `z2ui5_cl_popup_sample_04` | `z2ui5_cl_utk_pop_smp_04` |
-| `z2ui5_cl_popup_sample_05` | `z2ui5_cl_utk_pop_smp_05` |
-| `z2ui5_cl_popup_sample_06` | `z2ui5_cl_utk_pop_smp_06` |
-| `z2ui5_cl_popup_sample_07` | `z2ui5_cl_utk_pop_smp_07` |
-| `z2ui5_cl_popup_sample_08` | `z2ui5_cl_utk_pop_smp_08` |
-| `z2ui5_cl_popup_sample_09` | `z2ui5_cl_utk_pop_smp_09` |
-| `z2ui5_cl_popup_sample_10` | `z2ui5_cl_utk_pop_smp_10` |
-| `z2ui5_cl_popup_sample_11` | `z2ui5_cl_utk_pop_smp_11` |
-| `z2ui5_cl_popup_sample_12` | `z2ui5_cl_utk_pop_smp_12` |
-| `z2ui5_cl_popup_sample_13` | `z2ui5_cl_utk_pop_smp_13` |
-| `z2ui5_cl_popup_sample_15` | `z2ui5_cl_utk_pop_smp_15` |
-| `z2ui5_cl_popup_sample_16` | `z2ui5_cl_utk_pop_smp_16` |
-| `z2ui5_cl_popup_sample_17` | `z2ui5_cl_utk_pop_smp_17` |
-| `z2ui5_cl_popup_sample_18` | `z2ui5_cl_utk_pop_smp_18` |
-| `z2ui5_cl_popup_sample_20` | `z2ui5_cl_utk_pop_smp_20` |
-| `z2ui5_cl_popup_sample_21` | `z2ui5_cl_utk_pop_smp_21` |
-| `z2ui5_cl_popup_sample_22` | `z2ui5_cl_utk_pop_smp_22` |
-| `z2ui5_cl_popup_sample_23` | `z2ui5_cl_utk_pop_smp_23` |
-| `z2ui5_cl_popup_sample_24` | `z2ui5_cl_utk_pop_smp_24` |
-| `z2ui5_cl_popup_sample_25` | `z2ui5_cl_utk_pop_smp_25` |
+| `z2ui5_cl_popup_sample_01` | `z2ui5_cl_utk_app_smp_101` |
+| `z2ui5_cl_popup_sample_02` | `z2ui5_cl_utk_app_smp_102` |
+| `z2ui5_cl_popup_sample_03` | `z2ui5_cl_utk_app_smp_103` |
+| `z2ui5_cl_popup_sample_04` | `z2ui5_cl_utk_app_smp_104` |
+| `z2ui5_cl_popup_sample_05` | `z2ui5_cl_utk_app_smp_105` |
+| `z2ui5_cl_popup_sample_06` | `z2ui5_cl_utk_app_smp_106` |
+| `z2ui5_cl_popup_sample_07` | `z2ui5_cl_utk_app_smp_107` |
+| `z2ui5_cl_popup_sample_08` | `z2ui5_cl_utk_app_smp_108` |
+| `z2ui5_cl_popup_sample_09` | `z2ui5_cl_utk_app_smp_109` |
+| `z2ui5_cl_popup_sample_10` | `z2ui5_cl_utk_app_smp_110` |
+| `z2ui5_cl_popup_sample_11` | `z2ui5_cl_utk_app_smp_111` |
+| `z2ui5_cl_popup_sample_12` | `z2ui5_cl_utk_app_smp_112` |
+| `z2ui5_cl_popup_sample_13` | `z2ui5_cl_utk_app_smp_113` |
+| `z2ui5_cl_popup_sample_15` | `z2ui5_cl_utk_app_smp_115` |
+| `z2ui5_cl_popup_sample_16` | `z2ui5_cl_utk_app_smp_116` |
+| `z2ui5_cl_popup_sample_17` | `z2ui5_cl_utk_app_smp_117` |
+| `z2ui5_cl_popup_sample_18` | `z2ui5_cl_utk_app_smp_118` |
+| `z2ui5_cl_popup_sample_20` | `z2ui5_cl_utk_app_smp_120` |
+| `z2ui5_cl_popup_sample_21` | `z2ui5_cl_utk_app_smp_121` |
+| `z2ui5_cl_popup_sample_22` | `z2ui5_cl_utk_app_smp_122` |
+| `z2ui5_cl_popup_sample_23` | `z2ui5_cl_utk_app_smp_123` |
+| `z2ui5_cl_popup_sample_24` | `z2ui5_cl_utk_app_smp_124` |
+| `z2ui5_cl_popup_sample_25` | `z2ui5_cl_utk_app_smp_125` |
 | `z2ui5_cl_popup_table` | `z2ui5_cl_utk_pop_table` |
 | `z2ui5_cl_popup_textedit` | `z2ui5_cl_utk_pop_textedit` |
 | `z2ui5_cl_popup_value_help` | `z2ui5_cl_utk_pop_val_help` |
@@ -166,8 +166,8 @@ Differences beyond the names:
 | `z2ui5_if_layo_auth` | `z2ui5_if_utk_layo_auth` |
 | `z2ui5_if_popup_embed` | - (the attributes `mo_parent_view`, `mv_view_display` of the two searches) |
 | `z2ui5_if_popup_result` | - (`check_confirmed( )`, `value( )`, `value_string( )` of every popup) |
-| `z2ui5_t_11` | `z2ui5_t_uk1` |
-| `z2ui5_t_12` | `z2ui5_t_uk2` |
+| `z2ui5_t_11` | `z2ui5_utk1` |
+| `z2ui5_t_12` | `z2ui5_utk2` |
 | `z2ui5_xml_s_button` | `z2ui5_utk_s_button` |
 | `z2ui5_xml_s_generictag` | `z2ui5_utk_s_generictag` |
 | `z2ui5_xml_s_icon` | `z2ui5_utk_s_icon` |
@@ -412,7 +412,7 @@ ENDMETHOD.
   restored draft); otherwise the changed model alone shows the change
   (samples 02 to 05).
 
-The samples below are complete apps, `z2ui5_cl_utk_layo_smp_03` is the table
+The samples below are complete apps, `z2ui5_cl_utk_app_smp_203` is the table
 above with the namespaces of the view.
 
 ### The table after a roundtrip
@@ -588,7 +588,7 @@ client->view_display( z2ui5_cl_utk_layo_builder=>xml_apply_layout( i_xml    = vi
 - `register_by_xml( xml = ... prefix = ... )` registers every control of a
   view whose id starts with the prefix, with the label the view carries.
 - Navigation back from the popup, events and variants work as for a table
-  (`z2ui5_cl_utk_layo_smp_06`). The tables and forms of the other modes are
+  (`z2ui5_cl_utk_app_smp_206`). The tables and forms of the other modes are
   unchanged and can sit in the same view.
 
 The XML handling is `z2ui5_cl_utk_layo_tree` - no dependency on the framework
@@ -688,7 +688,7 @@ z2ui5_cl_utk_layo_manager=>copy_layouts( t_copy     = VALUE #( FOR h IN heads
 ## Select-options and selection variants
 
 Select-options for every field of a database table, inline in your page
-(condensed from `z2ui5_cl_utk_var_smp_01`):
+(condensed from `z2ui5_cl_utk_app_smp_301`):
 
 ```abap
 " DATA mo_multiselect TYPE REF TO z2ui5_cl_utk_var_filter.
@@ -739,7 +739,7 @@ ENDMETHOD.
 The select-options are bound to the view, so `ms_result-t_filter` - field
 names included - comes back from the browser. Keep only the names that are
 fields of your table before they go into the dynamic `WHERE`, as above and as
-`z2ui5_cl_utk_var_smp_01` does. `filter_get_sql_where` itself already drops
+`z2ui5_cl_utk_app_smp_301` does. `filter_get_sql_where` itself already drops
 every name that is not a plain identifier, so a forged name cannot add a
 condition or a subquery; but a name that is no column of your table makes the
 `SELECT` raise a `CX_SY_DYNAMIC_OSQL_*` exception - a short dump unless you
@@ -747,7 +747,7 @@ catch it - and any other column of the table could be filtered on, not only
 the ones you offer.
 
 As a filter popup over an internal table (condensed from
-`z2ui5_cl_utk_var_smp_02`):
+`z2ui5_cl_utk_app_smp_302`):
 
 ```abap
 " on init
@@ -773,8 +773,8 @@ ENDIF.
 | `z2ui5_cl_utk_pop_filter` | the same as a popup app; returns the filter with `result( )` |
 | `z2ui5_cl_utk_pop_range` | the multiple selection of one field - the lines of a range, F4 on a line (`setting-value_help`, the popup leaves with `result( )-f4`), values pasted from the clipboard, a date or time picker, NO INTERVALS, a check of every value against the range; `rows_to_range( )` and its other helpers are public (opened by the two above as well) |
 | `z2ui5_cl_utk_var_pop_read`, `z2ui5_cl_utk_var_pop_save` | popups to load (and delete) and save a variant |
-| `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_t_uk3` |
-| `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_t_uk3` (HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
+| `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_utk3` |
+| `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_utk3` (HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
 | `z2ui5_cl_utk_util_context` | the helpers: `filter_get_sql_where( )`, `filter_itab( )`, RTTI |
 
 The select-options are a building block for an app you build yourself. For
@@ -826,35 +826,35 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 
 | Sample | Shows |
 |---|---|
-| `z2ui5_cl_utk_pop_smp_01` | Value-Help (`z2ui5_cl_utk_pop_val_help`) |
-| `z2ui5_cl_utk_pop_smp_02` | Search-Help (`z2ui5_cl_utk_pop_shlp`) |
-| `z2ui5_cl_utk_pop_smp_03` | Image editor (`z2ui5_cl_utk_pop_img_edit`) |
-| `z2ui5_cl_utk_pop_smp_04` | HTML (`z2ui5_cl_utk_pop_html`) |
-| `z2ui5_cl_utk_pop_smp_05` | Confirm (`z2ui5_cl_utk_pop_confirm`) |
-| `z2ui5_cl_utk_pop_smp_06` | Inform (`z2ui5_cl_utk_pop_inform`) |
-| `z2ui5_cl_utk_pop_smp_07`, `_17` | Select from a list (`z2ui5_cl_utk_pop_select`) |
-| `z2ui5_cl_utk_pop_smp_08` | Messages and errors (`z2ui5_cl_utk_pop_messages`, `z2ui5_cl_utk_pop_error`) |
-| `z2ui5_cl_utk_pop_smp_09` | Text editor (`z2ui5_cl_utk_pop_textedit`) |
-| `z2ui5_cl_utk_pop_smp_10` | Input value (`z2ui5_cl_utk_pop_input`) |
-| `z2ui5_cl_utk_pop_smp_11` | File upload (`z2ui5_cl_utk_pop_file_ul`) |
-| `z2ui5_cl_utk_pop_smp_12`, `_13` | PDF (`z2ui5_cl_utk_pop_pdf`) |
-| `z2ui5_cl_utk_pop_smp_15` | Table (`z2ui5_cl_utk_pop_table`) |
-| `z2ui5_cl_utk_pop_smp_16` | File download (`z2ui5_cl_utk_pop_file_dl`) |
-| `z2ui5_cl_utk_pop_smp_18` | `CL_DEMO_OUTPUT` (`z2ui5_cl_utk_pop_demo_out`) |
-| `z2ui5_cl_utk_pop_smp_20` | Search-Help by name, prefilled (`z2ui5_cl_utk_pop_shlp`) |
-| `z2ui5_cl_utk_pop_smp_22` | Calculator (`z2ui5_cl_utk_pop_calc`) |
-| `z2ui5_cl_utk_pop_smp_23` | Data element search (`z2ui5_cl_utk_pop_dtelsrch`) |
-| `z2ui5_cl_utk_pop_smp_24` | Message search (`z2ui5_cl_utk_pop_msg_srch`) |
-| `z2ui5_cl_utk_pop_smp_25` | Message popover by a button, and in the app's own view (`z2ui5_cl_utk_pop_popover`) |
-| `z2ui5_cl_utk_layo_smp_01` | Table with icons, tags, progress indicators, radial charts and status indicators, sorted by a click on a column header |
-| `z2ui5_cl_utk_layo_smp_02` | Simple form with the same field types |
-| `z2ui5_cl_utk_layo_smp_03` | Table from a database table |
-| `z2ui5_cl_utk_layo_smp_04` | Simple form from a database record |
-| `z2ui5_cl_utk_layo_smp_05` | Table and form with two layouts on one page |
-| `z2ui5_cl_utk_layo_smp_06` | Generic mode: a page with a panel of inputs, a toolbar and a list, personalized by control id |
-| `z2ui5_cl_utk_layo_smp_07` | Popup to select several rows of a table, with a layout the user arranges and saves |
-| `z2ui5_cl_utk_var_smp_01` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` |
-| `z2ui5_cl_utk_var_smp_02` | Filter popup over an internal table |
+| `z2ui5_cl_utk_app_smp_101` | Value-Help (`z2ui5_cl_utk_pop_val_help`) |
+| `z2ui5_cl_utk_app_smp_102` | Search-Help (`z2ui5_cl_utk_pop_shlp`) |
+| `z2ui5_cl_utk_app_smp_103` | Image editor (`z2ui5_cl_utk_pop_img_edit`) |
+| `z2ui5_cl_utk_app_smp_104` | HTML (`z2ui5_cl_utk_pop_html`) |
+| `z2ui5_cl_utk_app_smp_105` | Confirm (`z2ui5_cl_utk_pop_confirm`) |
+| `z2ui5_cl_utk_app_smp_106` | Inform (`z2ui5_cl_utk_pop_inform`) |
+| `z2ui5_cl_utk_app_smp_107`, `_17` | Select from a list (`z2ui5_cl_utk_pop_select`) |
+| `z2ui5_cl_utk_app_smp_108` | Messages and errors (`z2ui5_cl_utk_pop_messages`, `z2ui5_cl_utk_pop_error`) |
+| `z2ui5_cl_utk_app_smp_109` | Text editor (`z2ui5_cl_utk_pop_textedit`) |
+| `z2ui5_cl_utk_app_smp_110` | Input value (`z2ui5_cl_utk_pop_input`) |
+| `z2ui5_cl_utk_app_smp_111` | File upload (`z2ui5_cl_utk_pop_file_ul`) |
+| `z2ui5_cl_utk_app_smp_112`, `_13` | PDF (`z2ui5_cl_utk_pop_pdf`) |
+| `z2ui5_cl_utk_app_smp_115` | Table (`z2ui5_cl_utk_pop_table`) |
+| `z2ui5_cl_utk_app_smp_116` | File download (`z2ui5_cl_utk_pop_file_dl`) |
+| `z2ui5_cl_utk_app_smp_118` | `CL_DEMO_OUTPUT` (`z2ui5_cl_utk_pop_demo_out`) |
+| `z2ui5_cl_utk_app_smp_120` | Search-Help by name, prefilled (`z2ui5_cl_utk_pop_shlp`) |
+| `z2ui5_cl_utk_app_smp_122` | Calculator (`z2ui5_cl_utk_pop_calc`) |
+| `z2ui5_cl_utk_app_smp_123` | Data element search (`z2ui5_cl_utk_pop_dtelsrch`) |
+| `z2ui5_cl_utk_app_smp_124` | Message search (`z2ui5_cl_utk_pop_msg_srch`) |
+| `z2ui5_cl_utk_app_smp_125` | Message popover by a button, and in the app's own view (`z2ui5_cl_utk_pop_popover`) |
+| `z2ui5_cl_utk_app_smp_201` | Table with icons, tags, progress indicators, radial charts and status indicators, sorted by a click on a column header |
+| `z2ui5_cl_utk_app_smp_202` | Simple form with the same field types |
+| `z2ui5_cl_utk_app_smp_203` | Table from a database table |
+| `z2ui5_cl_utk_app_smp_204` | Simple form from a database record |
+| `z2ui5_cl_utk_app_smp_205` | Table and form with two layouts on one page |
+| `z2ui5_cl_utk_app_smp_206` | Generic mode: a page with a panel of inputs, a toolbar and a list, personalized by control id |
+| `z2ui5_cl_utk_app_smp_207` | Popup to select several rows of a table, with a layout the user arranges and saves |
+| `z2ui5_cl_utk_app_smp_301` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` |
+| `z2ui5_cl_utk_app_smp_302` | Filter popup over an internal table |
 
 ## Demo
 
@@ -1012,9 +1012,9 @@ ENDCLASS.
 ```
 
 Shared layouts written before an implementation existed, or by another tool,
-stay in table `z2ui5_t_uk1` (positions in `z2ui5_t_uk2`).
+stay in table `z2ui5_utk1` (positions in `z2ui5_utk2`).
 
-The selection variants (`z2ui5_t_uk3`) are not covered by `z2ui5_if_utk_layo_auth`.
+The selection variants (`z2ui5_utk3`) are not covered by `z2ui5_if_utk_layo_auth`.
 Every user may save a variant, user specific or shared; a user deletes only
 variants of their own, and a shared one cannot be deleted in the popup at
 all - the table does not say who saved it.

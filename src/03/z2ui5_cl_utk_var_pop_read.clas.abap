@@ -99,7 +99,7 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
 
   METHOD db_read.
 
-    DATA temp1 TYPE z2ui5_t_uk3.
+    DATA temp1 TYPE z2ui5_utk3.
     DATA temp2 LIKE LINE OF mt_variant_db.
     DATA lr_var LIKE REF TO temp2.
       DATA temp3 TYPE ty_s_variant_out.
@@ -296,7 +296,7 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
 
     DATA lv_index TYPE i.
     DATA temp2 LIKE sy-subrc.
-    FIELD-SYMBOLS <ls_db> TYPE z2ui5_t_uk3.
+    FIELD-SYMBOLS <ls_db> TYPE z2ui5_utk3.
     READ TABLE mt_variant WITH KEY selkz = abap_true TRANSPORTING NO FIELDS.
     temp2 = sy-tabix.
     lv_index = temp2.
@@ -325,7 +325,7 @@ CLASS z2ui5_cl_utk_var_pop_read IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD read_default.
-        DATA temp4 TYPE z2ui5_t_uk3.
+        DATA temp4 TYPE z2ui5_utk3.
 
     TRY.
 

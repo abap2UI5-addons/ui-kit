@@ -1,5 +1,5 @@
 " the server store of the list layouts against its tables - DANGEROUS, it
-" writes Z2UI5_T_UK1 and _UK2; every row of the test app goes in teardown
+" writes Z2UI5_UTK1 and Z2UI5_UTK2; every row of the test app goes in teardown
 CLASS ltcl_test DEFINITION FINAL FOR TESTING
   DURATION SHORT
   RISK LEVEL DANGEROUS.
@@ -51,10 +51,10 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD delete_test_rows.
 
-    DATA temp1 TYPE z2ui5_t_uk1-handle01.
+    DATA temp1 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp1.
 TYPES BEGIN OF temp2.
-TYPES guid TYPE z2ui5_t_uk1-guid.
+TYPES guid TYPE z2ui5_utk1-guid.
 TYPES END OF temp2.
     DATA lt_guid TYPE STANDARD TABLE OF temp2 WITH DEFAULT KEY.
     DATA ls_guid LIKE LINE OF lt_guid.
@@ -63,12 +63,12 @@ TYPES END OF temp2.
     lv_app = temp1.
 
 
-    SELECT guid FROM z2ui5_t_uk1 INTO TABLE lt_guid WHERE handle01 = lv_app .
+    SELECT guid FROM z2ui5_utk1 INTO TABLE lt_guid WHERE handle01 = lv_app .
 
     LOOP AT lt_guid INTO ls_guid.
-      DELETE FROM z2ui5_t_uk2 WHERE guid = ls_guid-guid.
+      DELETE FROM z2ui5_utk2 WHERE guid = ls_guid-guid.
     ENDLOOP.
-    DELETE FROM z2ui5_t_uk1 WHERE handle01 = lv_app.
+    DELETE FROM z2ui5_utk1 WHERE handle01 = lv_app.
     " the store commits its writes, so the cleanup commits too
     COMMIT WORK.
 
@@ -106,7 +106,7 @@ TYPES END OF temp2.
 
   METHOD other_user.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     DATA lt_positions TYPE z2ui5_cl_utk_layo_store=>ty_t_position.
 
     ls_head-guid      = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
@@ -120,11 +120,11 @@ TYPES END OF temp2.
     IF is_shared = abap_false.
       ls_head-uname = `ZZ_OTHER`.
     ENDIF.
-    MODIFY z2ui5_t_uk1 FROM ls_head.
+    MODIFY z2ui5_utk1 FROM ls_head.
 
     lt_positions = z2ui5_cl_utk_layo_store=>positions_of_columns( guid    = ls_head-guid
                                                                        columns = layout( ) ).
-    INSERT z2ui5_t_uk2 FROM TABLE lt_positions.
+    INSERT z2ui5_utk2 FROM TABLE lt_positions.
 
   ENDMETHOD.
 
@@ -248,11 +248,11 @@ TYPES END OF temp2.
     DATA temp17 LIKE sy-tabix.
         DATA temp18 TYPE z2ui5_cl_utk_layo_store=>ty_s_saved.
         DATA temp19 TYPE z2ui5_cl_utk_layo_store=>ty_s_saved.
-    DATA temp20 TYPE z2ui5_t_uk1-handle01.
+    DATA temp20 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp20.
-    DATA temp21 TYPE z2ui5_t_uk1-layout.
+    DATA temp21 TYPE z2ui5_utk1-layout.
     DATA lv_private LIKE temp21.
-    DATA lv_owner TYPE z2ui5_t_uk1-owner.
+    DATA lv_owner TYPE z2ui5_utk1-owner.
 
     other_user( name         = `THEIRS`
                 is_shared    = abap_true
@@ -338,7 +338,7 @@ TYPES END OF temp2.
 
     lv_private = temp21.
 
-    SELECT SINGLE owner FROM z2ui5_t_uk1 INTO lv_owner
+    SELECT SINGLE owner FROM z2ui5_utk1 INTO lv_owner
       WHERE handle01 = lv_app AND layout = lv_private
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).

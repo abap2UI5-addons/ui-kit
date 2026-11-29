@@ -16,7 +16,7 @@ CLASS z2ui5_cl_utk_layo_pop DEFINITION
     TYPES ty_t_sorting TYPE STANDARD TABLE OF ty_s_sorting WITH DEFAULT KEY.
 
     TYPES BEGIN OF ty_s_layo.
-            INCLUDE TYPE z2ui5_t_uk1.
+            INCLUDE TYPE z2ui5_utk1.
     TYPES   selkz  TYPE abap_bool.
     TYPES   active TYPE c LENGTH 1.
     TYPES END OF ty_s_layo.
@@ -167,9 +167,9 @@ DATA t_col          TYPE temp1_bad50ed8a2.
 
     METHODS check_width_unit
       IMPORTING
-        !width        TYPE z2ui5_t_uk2-width
+        !width        TYPE z2ui5_utk2-width
       RETURNING
-        VALUE(result) TYPE z2ui5_t_uk2-width.
+        VALUE(result) TYPE z2ui5_utk2-width.
 
     METHODS on_event_gridlayout.
     METHODS render_add_gridlayout.
@@ -829,23 +829,23 @@ CLASS z2ui5_cl_utk_layo_pop IMPLEMENTATION.
 
   METHOD save_layout.
 
-    DATA position  TYPE z2ui5_t_uk2.
-    TYPES temp2 TYPE STANDARD TABLE OF z2ui5_t_uk2 WITH DEFAULT KEY.
+    DATA position  TYPE z2ui5_utk2.
+    TYPES temp2 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
 DATA positions TYPE temp2.
       DATA user LIKE sy-uname.
-    DATA temp13 TYPE z2ui5_t_uk1.
+    DATA temp13 TYPE z2ui5_utk1.
     DATA head LIKE temp13.
     DATA temp14 TYPE string.
     DATA action LIKE temp14.
 DATA BEGIN OF head_db.
-DATA guid TYPE z2ui5_t_uk1-guid.
-DATA layout TYPE z2ui5_t_uk1-layout.
-DATA control TYPE z2ui5_t_uk1-control.
-DATA handle01 TYPE z2ui5_t_uk1-handle01.
-DATA handle02 TYPE z2ui5_t_uk1-handle02.
-DATA handle03 TYPE z2ui5_t_uk1-handle03.
-DATA handle04 TYPE z2ui5_t_uk1-handle04.
-DATA uname TYPE z2ui5_t_uk1-uname.
+DATA guid TYPE z2ui5_utk1-guid.
+DATA layout TYPE z2ui5_utk1-layout.
+DATA control TYPE z2ui5_utk1-control.
+DATA handle01 TYPE z2ui5_utk1-handle01.
+DATA handle02 TYPE z2ui5_utk1-handle02.
+DATA handle03 TYPE z2ui5_utk1-handle03.
+DATA handle04 TYPE z2ui5_utk1-handle04.
+DATA uname TYPE z2ui5_utk1-uname.
 DATA END OF head_db.
     DATA temp15 LIKE LINE OF mo_layout->ms_layout-t_layout.
     DATA r_layout LIKE REF TO temp15.
@@ -920,7 +920,7 @@ DATA END OF head_db.
                   handle03
                   handle04
                   uname
-      FROM z2ui5_t_uk1 INTO head_db
+      FROM z2ui5_utk1 INTO head_db
       WHERE guid = head-guid
       .
 
@@ -997,17 +997,17 @@ MOVE-CORRESPONDING r_layout->* TO position.
     " Persist head and positions in a single LUW. Do not base the commit
     " decision on the return code of the MODIFY of the position table: it is
     " 4 for an empty position table, which would silently skip the COMMIT.
-    MODIFY z2ui5_t_uk1 FROM head.
+    MODIFY z2ui5_utk1 FROM head.
     IF sy-subrc <> 0.
       ROLLBACK WORK.
       client->message_toast_display( 'Layout could not be saved.' ).
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_t_uk2 WHERE guid = head-guid ##SUBRC_OK.
+    DELETE FROM z2ui5_utk2 WHERE guid = head-guid ##SUBRC_OK.
 
     IF positions IS NOT INITIAL.
-      MODIFY z2ui5_t_uk2 FROM TABLE positions.
+      MODIFY z2ui5_utk2 FROM TABLE positions.
       IF sy-subrc <> 0.
         ROLLBACK WORK.
         client->message_toast_display( 'Layout could not be saved.' ).
@@ -1025,7 +1025,7 @@ MOVE-CORRESPONDING r_layout->* TO position.
       IF head-screen_format <> z2ui5_cl_utk_layo_manager=>screen_format_l.
         format_legacy = head-screen_format.
       ENDIF.
-      UPDATE z2ui5_t_uk1 SET def = abap_false WHERE control       = head-control
+      UPDATE z2ui5_utk1 SET def = abap_false WHERE control       = head-control
                                                 AND handle01      = head-handle01
                                                 AND handle02      = head-handle02
                                                 AND handle03      = head-handle03
@@ -1389,7 +1389,7 @@ MOVE-CORRESPONDING r_layout->* TO position.
   ENDMETHOD.
 
   METHOD delete_selected_layout.
-    DATA head_db TYPE z2ui5_t_uk1.
+    DATA head_db TYPE z2ui5_utk1.
     DATA head_deleted TYPE abap_bool.
     DATA temp2 TYPE xsdboolean.
 
@@ -1406,7 +1406,7 @@ MOVE-CORRESPONDING r_layout->* TO position.
     " personal layout; an implementation in the system may restrict the
     " shared ones to an administrator
 
-    SELECT SINGLE * FROM z2ui5_t_uk1 INTO head_db
+    SELECT SINGLE * FROM z2ui5_utk1 INTO head_db
       WHERE guid = head-guid
       .
     IF sy-subrc <> 0.
@@ -1426,7 +1426,7 @@ MOVE-CORRESPONDING r_layout->* TO position.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_t_uk1 WHERE guid = head-guid
+    DELETE FROM z2ui5_utk1 WHERE guid = head-guid
                              AND uname = head_db-uname.
     " Base the outcome on the header delete. The old code only checked the
     " sy-subrc of the position delete, so a layout without position rows
@@ -1436,7 +1436,7 @@ MOVE-CORRESPONDING r_layout->* TO position.
     temp2 = boolc( sy-subrc = 0 ).
     head_deleted = temp2.
 
-    DELETE FROM z2ui5_t_uk2 WHERE guid = head-guid ##SUBRC_OK.
+    DELETE FROM z2ui5_utk2 WHERE guid = head-guid ##SUBRC_OK.
 
     IF head_deleted = abap_false.
       " the positions are gone already - the next commit (the framework's

@@ -3,31 +3,31 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
-    TYPES ty_s_db TYPE z2ui5_t_uk3.
-    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_t_uk3 WITH DEFAULT KEY.
+    TYPES ty_s_db TYPE z2ui5_utk3.
+    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_utk3 WITH DEFAULT KEY.
 
     CLASS-METHODS db_read_default
       IMPORTING
-        s_info        TYPE z2ui5_t_uk3
+        s_info        TYPE z2ui5_utk3
       RETURNING
         VALUE(result) TYPE ty_s_db.
 
     CLASS-METHODS db_read
       IMPORTING
-        s_info        TYPE z2ui5_t_uk3
+        s_info        TYPE z2ui5_utk3
       RETURNING
         VALUE(result) TYPE ty_t_db.
 
     CLASS-METHODS db_save
       IMPORTING
-        s_info TYPE z2ui5_t_uk3
+        s_info TYPE z2ui5_utk3
         data   TYPE data.
 
     "! abap_true when a variant of the name in s_info exists in its scope -
     "! the same user (or shared) and handles - which db_save( ) replaces
     CLASS-METHODS db_check_exists
       IMPORTING
-        s_info        TYPE z2ui5_t_uk3
+        s_info        TYPE z2ui5_utk3
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -36,7 +36,7 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
     "! could be told from everybody else
     CLASS-METHODS db_delete
       IMPORTING
-        uuid          TYPE z2ui5_t_uk3-uuid
+        uuid          TYPE z2ui5_utk3-uuid
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -45,9 +45,9 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
     "! the variant of the name in s_info in its scope, initial when none
     CLASS-METHODS get_uuid
       IMPORTING
-        s_info        TYPE z2ui5_t_uk3
+        s_info        TYPE z2ui5_utk3
       RETURNING
-        VALUE(result) TYPE z2ui5_t_uk3-uuid.
+        VALUE(result) TYPE z2ui5_utk3-uuid.
 
 ENDCLASS.
 
@@ -69,7 +69,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT * FROM z2ui5_t_uk3 INTO CORRESPONDING FIELDS OF TABLE result
+    SELECT * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF TABLE result
       WHERE ( uname = lv_uname OR uname = space )
         AND handle01 = s_info-handle01
         AND handle02 = s_info-handle02
@@ -96,7 +96,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
     " one default per scope - same user (or shared) and handles: a new
     " default takes the flag from the variant that had it
     IF ls_db-check_def = abap_true.
-      UPDATE z2ui5_t_uk3 SET check_def = abap_false
+      UPDATE z2ui5_utk3 SET check_def = abap_false
         WHERE uname    = s_info-uname
           AND handle01 = s_info-handle01
           AND handle02 = s_info-handle02
@@ -105,7 +105,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
           AND uuid    <> ls_db-uuid ##SUBRC_OK.
     ENDIF.
 
-    MODIFY z2ui5_t_uk3 FROM ls_db ##SUBRC_OK.
+    MODIFY z2ui5_utk3 FROM ls_db ##SUBRC_OK.
     COMMIT WORK AND WAIT.
 
   ENDMETHOD.
@@ -120,7 +120,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
 
   METHOD get_uuid.
 
-    SELECT SINGLE uuid FROM z2ui5_t_uk3 INTO result
+    SELECT SINGLE uuid FROM z2ui5_utk3 INTO result
       WHERE uname    = s_info-uname
         AND handle01 = s_info-handle01
         AND handle02 = s_info-handle02
@@ -138,7 +138,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_t_uk3 WHERE uuid  = uuid
+    DELETE FROM z2ui5_utk3 WHERE uuid  = uuid
                              AND uname = sy-uname.
 
     temp2 = boolc( sy-subrc = 0 ).
@@ -159,7 +159,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_t_uk3 INTO CORRESPONDING FIELDS OF result
+    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF result
       WHERE uname     = lv_uname
         AND handle01  = s_info-handle01
         AND handle02  = s_info-handle02
@@ -171,7 +171,7 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_t_uk3 INTO CORRESPONDING FIELDS OF result
+    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF result
       WHERE uname     = space
         AND handle01  = s_info-handle01
         AND handle02  = s_info-handle02

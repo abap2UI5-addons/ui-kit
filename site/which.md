@@ -34,7 +34,7 @@ admin and tool reports - whatever is a Z report with a transaction today.
 ::: info Formerly range-filter
 The select-options were the addon `range-filter` (before that
 `selection-screen`), then part of layout-management. In ui-kit they are
-`z2ui5_cl_utk_var_filter`, their variants are in `z2ui5_t_uk3`; the
+`z2ui5_cl_utk_var_filter`, their variants are in `z2ui5_utk3`; the
 [guide](./guide#switching-from-layout-management-popups-or-range-filter) says
 how an app switches.
 :::

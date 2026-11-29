@@ -15,7 +15,7 @@ CLASS z2ui5_cl_utk_layo_auth DEFINITION
     CLASS-METHODS check
       IMPORTING
         !action       TYPE string
-        head          TYPE z2ui5_t_uk1
+        head          TYPE z2ui5_utk1
       RETURNING
         VALUE(result) TYPE abap_bool.
 

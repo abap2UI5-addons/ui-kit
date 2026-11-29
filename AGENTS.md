@@ -23,10 +23,10 @@ lives in:
 | Area | Package | Objects |
 |---|---|---|
 | `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no interface |
-| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_t_uk1` / `z2ui5_t_uk2` and the cell-control structures `z2ui5_utk_s_*` |
-| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_t_uk3` |
-| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_t_uk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/ajs`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/srt`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
-| samples | `src/99/` | `z2ui5_cl_utk_<area>_smp_<nn>` |
+| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_utk1` / `z2ui5_utk2` and the cell-control structures `z2ui5_utk_s_*` |
+| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_utk3` |
+| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/ajs`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/srt`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
+| samples | `src/99/` | `z2ui5_cl_utk_app_smp_<a><nn>` - samples are apps: `<a>` the package of the area (1 pop, 2 layo, 3 var), `<nn>` the number |
 
 - **An app has `_app_` in its name, a popup `_pop_`** - in its area:
   `z2ui5_cl_utk_layo_pop_sel`, `z2ui5_cl_utk_var_pop_read`; the popups of
@@ -34,7 +34,7 @@ lives in:
 - **25 characters at most** (the namespace rename adds up to five): with
   `z2ui5_cl_utk_pop_` 8 are left for the name - that is why the popups have
   short names (`confirm`, `val_help`, `dtelsrch`). A transparent table has 11
-  (`z2ui5_t_uk1`).
+  (`z2ui5_utk1`).
 - **The tables and structures keep their names** once released - saved
   layouts and variants live in them.
 - **Cell controls of the layouts** are found by the end of the structure
@@ -91,7 +91,7 @@ consumers** use, nothing more:
 |---|---|---|
 | `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_context`, trimmed to the methods reached plus their helpers | all |
 | `z2ui5_cl_utk_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
-| `z2ui5_cl_utk_util_db` / `z2ui5_t_uk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
+| `z2ui5_cl_utk_util_db` / `z2ui5_utk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
 | `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_error`, as-is | all |
 | `src/00/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
 | `src/00/srt` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |

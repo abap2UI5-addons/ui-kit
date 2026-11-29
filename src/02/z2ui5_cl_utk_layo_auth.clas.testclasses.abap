@@ -50,7 +50,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD own_save_allowed.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = sy-uname.
 
     cl_abap_unit_assert=>assert_equals(
@@ -62,7 +62,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD own_save_other_user_denied.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = 'SOMEBODY'.
 
     cl_abap_unit_assert=>assert_equals(
@@ -74,7 +74,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD shared_save_allowed.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
 
     cl_abap_unit_assert=>assert_equals(
       act = mi_cut->check_authorized( action = z2ui5_if_utk_layo_auth=>cs_action-save_shared
@@ -85,7 +85,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD delete_own_allowed.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = sy-uname.
 
     cl_abap_unit_assert=>assert_equals(
@@ -97,7 +97,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD delete_other_denied.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = 'SOMEBODY'.
 
     cl_abap_unit_assert=>assert_equals(
@@ -109,7 +109,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD delete_shared_allowed.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
 
     cl_abap_unit_assert=>assert_equals(
       act = mi_cut->check_authorized( action = z2ui5_if_utk_layo_auth=>cs_action-delete
@@ -120,7 +120,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD read_others_denied.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = 'LTCL_OTHER'.
 
     cl_abap_unit_assert=>assert_equals(
@@ -132,7 +132,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD read_own_allowed.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = sy-uname.
 
     cl_abap_unit_assert=>assert_equals(
@@ -144,7 +144,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD unknown_action_denied.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
     ls_head-uname = sy-uname.
 
     cl_abap_unit_assert=>assert_equals(
@@ -156,7 +156,7 @@ CLASS ltcl_default IMPLEMENTATION.
 
   METHOD injected_instance_decides.
 
-    DATA ls_head TYPE z2ui5_t_uk1.
+    DATA ls_head TYPE z2ui5_utk1.
 
     DATA lo_allow TYPE REF TO ltd_allow_all.
     CREATE OBJECT lo_allow TYPE ltd_allow_all.

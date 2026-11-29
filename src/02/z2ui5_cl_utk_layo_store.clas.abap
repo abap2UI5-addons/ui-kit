@@ -1,6 +1,6 @@
-"! Layouts of a list on the server - kept in tables Z2UI5_T_UK1 (the
+"! Layouts of a list on the server - kept in tables Z2UI5_UTK1 (the
 "! layout: CONTROL cv_control, HANDLE01 the app, HANDLE02 the list) and
-"! Z2UI5_T_UK2 (a row per column: VISIBLE, SEQUENCE, SORTING, SORT_SEQ,
+"! Z2UI5_UTK2 (a row per column: VISIBLE, SEQUENCE, SORTING, SORT_SEQ,
 "! TOTAL, SUBTOTAL). A layout belongs to the user who saved it first;
 "! shared every user sees it, protected only its owner changes or deletes
 "! it, private nobody else touches it; the default is the owner's - every
@@ -84,7 +84,7 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    "! the layouts of this store among the rows of Z2UI5_T_UK1 (CONTROL)
+    "! the layouts of this store among the rows of Z2UI5_UTK1 (CONTROL)
     CONSTANTS cv_control TYPE string VALUE `ALV`.
 
     TYPES:
@@ -94,8 +94,8 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
         protected TYPE string,
       END OF ty_s_texts.
 
-    "! the rows of Z2UI5_T_UK2 of a layout
-    TYPES ty_t_position TYPE STANDARD TABLE OF z2ui5_t_uk2 WITH DEFAULT KEY.
+    "! the rows of Z2UI5_UTK2 of a layout
+    TYPES ty_t_position TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
 
     CLASS-METHODS factory
       IMPORTING
@@ -103,7 +103,7 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_utk_layo_store.
 
-    "! the rows of Z2UI5_T_UK2 of the columns of a layout - guid the layout
+    "! the rows of Z2UI5_UTK2 of the columns of a layout - guid the layout
     CLASS-METHODS positions_of_columns
       IMPORTING
         guid          TYPE clike
@@ -111,7 +111,7 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_t_position.
 
-    "! the columns of a layout from its rows of Z2UI5_T_UK2
+    "! the columns of a layout from its rows of Z2UI5_UTK2
     CLASS-METHODS columns_of_positions
       IMPORTING
         positions     TYPE ty_t_position
@@ -132,7 +132,7 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
         handle        TYPE clike
         name          TYPE clike
       RETURNING
-        VALUE(result) TYPE z2ui5_t_uk1.
+        VALUE(result) TYPE z2ui5_utk1.
 
     METHODS refusal
       IMPORTING
@@ -181,7 +181,7 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
   METHOD positions_of_columns.
 
-    DATA ls_position TYPE z2ui5_t_uk2.
+    DATA ls_position TYPE z2ui5_utk2.
 
     DATA ls_column LIKE LINE OF columns.
       DATA temp1 TYPE xsdboolean.
@@ -238,13 +238,13 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
   METHOD head_read.
 
-    DATA temp23 TYPE z2ui5_t_uk1-control.
+    DATA temp23 TYPE z2ui5_utk1-control.
     DATA lv_control LIKE temp23.
-    DATA temp24 TYPE z2ui5_t_uk1-handle01.
+    DATA temp24 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp24.
-    DATA temp25 TYPE z2ui5_t_uk1-handle02.
+    DATA temp25 TYPE z2ui5_utk1-handle02.
     DATA lv_handle LIKE temp25.
-    DATA temp26 TYPE z2ui5_t_uk1-layout.
+    DATA temp26 TYPE z2ui5_utk1-layout.
     DATA lv_name LIKE temp26.
     temp23 = cv_control.
 
@@ -262,7 +262,7 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
     lv_name = temp26.
 
-    SELECT SINGLE * FROM z2ui5_t_uk1 INTO result
+    SELECT SINGLE * FROM z2ui5_utk1 INTO result
       WHERE control  = lv_control
         AND handle01 = lv_app
         AND handle02 = lv_handle
@@ -283,15 +283,15 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
     DATA lt_other     TYPE z2ui5_cl_utk_layo_store=>ty_t_saved.
     DATA lt_positions TYPE ty_t_position.
 
-    DATA temp27 TYPE z2ui5_t_uk1-control.
+    DATA temp27 TYPE z2ui5_utk1-control.
     DATA lv_control LIKE temp27.
-    DATA temp28 TYPE z2ui5_t_uk1-handle01.
+    DATA temp28 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp28.
-    DATA temp29 TYPE z2ui5_t_uk1-handle02.
+    DATA temp29 TYPE z2ui5_utk1-handle02.
     DATA lv_handle LIKE temp29.
-    DATA temp30 TYPE z2ui5_t_uk1-owner.
+    DATA temp30 TYPE z2ui5_utk1-owner.
     DATA lv_user LIKE temp30.
-    TYPES temp1 TYPE STANDARD TABLE OF z2ui5_t_uk1 WITH DEFAULT KEY.
+    TYPES temp1 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
 DATA lt_head TYPE temp1.
     DATA ls_head LIKE LINE OF lt_head.
       DATA temp3 TYPE xsdboolean.
@@ -313,7 +313,7 @@ DATA lt_head TYPE temp1.
 
 
 
-    SELECT * FROM z2ui5_t_uk1 INTO TABLE lt_head
+    SELECT * FROM z2ui5_utk1 INTO TABLE lt_head
       WHERE control  = lv_control
         AND handle01 = lv_app
         AND handle02 = lv_handle
@@ -324,7 +324,7 @@ DATA lt_head TYPE temp1.
     " the own layouts first, then the shared ones of the other users
 
     LOOP AT lt_head INTO ls_head.
-      SELECT * FROM z2ui5_t_uk2 INTO TABLE lt_positions
+      SELECT * FROM z2ui5_utk2 INTO TABLE lt_positions
         WHERE guid = ls_head-guid
         .
       CLEAR ls_saved.
@@ -348,11 +348,11 @@ DATA lt_head TYPE temp1.
 
   METHOD save.
 
-    DATA ls_head   TYPE z2ui5_t_uk1.
+    DATA ls_head   TYPE z2ui5_utk1.
     DATA lv_shared TYPE abap_bool.
 
     DATA lv_user TYPE string.
-    DATA ls_old TYPE z2ui5_t_uk1.
+    DATA ls_old TYPE z2ui5_utk1.
       DATA temp4 TYPE xsdboolean.
     DATA lt_positions TYPE z2ui5_cl_utk_layo_store=>ty_t_position.
     lv_user = user( ).
@@ -407,7 +407,7 @@ DATA lt_head TYPE temp1.
 
     " one default layout per user
     IF ls_head-def = abap_true AND ls_head-owner = lv_user.
-      UPDATE z2ui5_t_uk1 SET def = abap_false
+      UPDATE z2ui5_utk1 SET def = abap_false
         WHERE control  = ls_head-control
           AND handle01 = ls_head-handle01
           AND handle02 = ls_head-handle02
@@ -416,12 +416,12 @@ DATA lt_head TYPE temp1.
           AND guid    <> ls_head-guid.
     ENDIF.
 
-    MODIFY z2ui5_t_uk1 FROM ls_head.
-    DELETE FROM z2ui5_t_uk2 WHERE guid = ls_head-guid.
+    MODIFY z2ui5_utk1 FROM ls_head.
+    DELETE FROM z2ui5_utk2 WHERE guid = ls_head-guid.
 
     lt_positions = positions_of_columns( guid    = ls_head-guid
                                                columns = layout-layout ).
-    INSERT z2ui5_t_uk2 FROM TABLE lt_positions.
+    INSERT z2ui5_utk2 FROM TABLE lt_positions.
     " abap2UI5 rolls back what an app leaves open after its main( )
     COMMIT WORK.
 
@@ -429,7 +429,7 @@ DATA lt_head TYPE temp1.
 
   METHOD delete.
 
-    DATA ls_old TYPE z2ui5_t_uk1.
+    DATA ls_old TYPE z2ui5_utk1.
     ls_old = head_read( app    = app
                               handle = handle
                               name   = name ).
@@ -445,8 +445,8 @@ DATA lt_head TYPE temp1.
                          owner = ls_old-owner ).
     ENDIF.
 
-    DELETE FROM z2ui5_t_uk1 WHERE guid = ls_old-guid.
-    DELETE FROM z2ui5_t_uk2 WHERE guid = ls_old-guid.
+    DELETE FROM z2ui5_utk1 WHERE guid = ls_old-guid.
+    DELETE FROM z2ui5_utk2 WHERE guid = ls_old-guid.
     COMMIT WORK.
 
   ENDMETHOD.

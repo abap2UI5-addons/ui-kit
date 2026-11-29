@@ -28,30 +28,30 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
     CLASS-DATA generic       TYPE control VALUE 'GENERIC' ##NO_TEXT.
     CLASS-DATA others        TYPE control VALUE '' ##NO_TEXT.
 
-    TYPES ty_s_head TYPE z2ui5_t_uk1.
+    TYPES ty_s_head TYPE z2ui5_utk1.
     TYPES ty_t_head TYPE STANDARD TABLE OF ty_s_head WITH DEFAULT KEY.
 
     " one layout to copy: the guid of the original and the handles (and,
     " when not empty, the description) the copy is saved under
     TYPES:
       BEGIN OF ty_s_copy,
-        guid     TYPE z2ui5_t_uk1-guid,
-        handle01 TYPE z2ui5_t_uk1-handle01,
-        handle02 TYPE z2ui5_t_uk1-handle02,
-        handle03 TYPE z2ui5_t_uk1-handle03,
-        handle04 TYPE z2ui5_t_uk1-handle04,
-        descr    TYPE z2ui5_t_uk1-descr,
+        guid     TYPE z2ui5_utk1-guid,
+        handle01 TYPE z2ui5_utk1-handle01,
+        handle02 TYPE z2ui5_utk1-handle02,
+        handle03 TYPE z2ui5_utk1-handle03,
+        handle04 TYPE z2ui5_utk1-handle04,
+        descr    TYPE z2ui5_utk1-descr,
       END OF ty_s_copy.
     TYPES ty_t_copy TYPE STANDARD TABLE OF ty_s_copy WITH DEFAULT KEY.
 
     " the selection of select_layouts_by_range( ) - one range per column of
     " the layout head
-    TYPES ty_r_guid    TYPE RANGE OF z2ui5_t_uk1-guid.
-    TYPES ty_r_layout  TYPE RANGE OF z2ui5_t_uk1-layout.
-    TYPES ty_r_control TYPE RANGE OF z2ui5_t_uk1-control.
-    TYPES ty_r_handle  TYPE RANGE OF z2ui5_t_uk1-handle01.
-    TYPES ty_r_format  TYPE RANGE OF z2ui5_t_uk1-screen_format.
-    TYPES ty_r_uname   TYPE RANGE OF z2ui5_t_uk1-uname.
+    TYPES ty_r_guid    TYPE RANGE OF z2ui5_utk1-guid.
+    TYPES ty_r_layout  TYPE RANGE OF z2ui5_utk1-layout.
+    TYPES ty_r_control TYPE RANGE OF z2ui5_utk1-control.
+    TYPES ty_r_handle  TYPE RANGE OF z2ui5_utk1-handle01.
+    TYPES ty_r_format  TYPE RANGE OF z2ui5_utk1-screen_format.
+    TYPES ty_r_uname   TYPE RANGE OF z2ui5_utk1-uname.
 
     TYPES:
       BEGIN OF ty_s_sub_columns,
@@ -62,7 +62,7 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
     TYPES ty_t_sub_columns TYPE STANDARD TABLE OF ty_s_sub_columns WITH DEFAULT KEY.
 
     TYPES  BEGIN OF ty_s_positions.
-             INCLUDE TYPE z2ui5_t_uk2.
+             INCLUDE TYPE z2ui5_utk2.
     TYPES:   tlabel            TYPE string,
              t_sub_col         TYPE ty_t_sub_columns,
              grid_layout       TYPE string,
@@ -890,7 +890,7 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
              descr
              def
              uname
-        FROM z2ui5_t_uk1 INTO CORRESPONDING FIELDS OF TABLE result
+        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE result
         WHERE guid = layout_guid
         ORDER BY PRIMARY KEY
          ##SUBRC_OK.
@@ -908,7 +908,7 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
              descr
              def
              uname
-        FROM z2ui5_t_uk1 INTO CORRESPONDING FIELDS OF TABLE result
+        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE result
         WHERE control  = control
           AND handle01 = handle01
           AND handle02 = handle02
@@ -982,7 +982,7 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
            grid_value_s
            no_convexit
            sorting
-      FROM z2ui5_t_uk2 INTO CORRESPONDING FIELDS OF TABLE result
+      FROM z2ui5_utk2 INTO CORRESPONDING FIELDS OF TABLE result
       WHERE guid = layout_guid
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
@@ -1095,17 +1095,17 @@ DATA tab TYPE temp1.
 
   METHOD factory_by_guid.
 DATA BEGIN OF head.
-DATA guid TYPE z2ui5_t_uk1-guid.
-DATA layout TYPE z2ui5_t_uk1-layout.
-DATA control TYPE z2ui5_t_uk1-control.
-DATA handle01 TYPE z2ui5_t_uk1-handle01.
-DATA handle02 TYPE z2ui5_t_uk1-handle02.
-DATA handle03 TYPE z2ui5_t_uk1-handle03.
-DATA handle04 TYPE z2ui5_t_uk1-handle04.
-DATA screen_format TYPE z2ui5_t_uk1-screen_format.
-DATA descr TYPE z2ui5_t_uk1-descr.
-DATA def TYPE z2ui5_t_uk1-def.
-DATA uname TYPE z2ui5_t_uk1-uname.
+DATA guid TYPE z2ui5_utk1-guid.
+DATA layout TYPE z2ui5_utk1-layout.
+DATA control TYPE z2ui5_utk1-control.
+DATA handle01 TYPE z2ui5_utk1-handle01.
+DATA handle02 TYPE z2ui5_utk1-handle02.
+DATA handle03 TYPE z2ui5_utk1-handle03.
+DATA handle04 TYPE z2ui5_utk1-handle04.
+DATA screen_format TYPE z2ui5_utk1-screen_format.
+DATA descr TYPE z2ui5_utk1-descr.
+DATA def TYPE z2ui5_utk1-def.
+DATA uname TYPE z2ui5_utk1-uname.
 DATA END OF head.
     DATA t_pos TYPE z2ui5_cl_utk_layo_manager=>ty_t_positions.
     DATA temp105 LIKE LINE OF result->ms_layout-t_layout.
@@ -1138,7 +1138,7 @@ DATA END OF head.
                   descr
                   def
                   uname
-      FROM z2ui5_t_uk1 INTO head
+      FROM z2ui5_utk1 INTO head
       WHERE guid = layout_guid
       .
 
@@ -1990,7 +1990,7 @@ GET REFERENCE OF <temp134> INTO column.
 
     IF all_users = abap_true.
 
-      SELECT * FROM z2ui5_t_uk1 INTO TABLE result
+      SELECT * FROM z2ui5_utk1 INTO TABLE result
         WHERE guid          IN guid
           AND layout        IN layout
           AND control       IN control
@@ -2005,7 +2005,7 @@ GET REFERENCE OF <temp134> INTO column.
 
     ELSE.
 
-      SELECT * FROM z2ui5_t_uk1 INTO TABLE result
+      SELECT * FROM z2ui5_utk1 INTO TABLE result
         WHERE guid          IN guid
           AND layout        IN layout
           AND control       IN control
@@ -2046,22 +2046,22 @@ GET REFERENCE OF <temp134> INTO column.
 
   METHOD copy_layouts.
 
-    TYPES temp2 TYPE RANGE OF z2ui5_t_uk1-guid.
+    TYPES temp2 TYPE RANGE OF z2ui5_utk1-guid.
 DATA source_guids TYPE temp2.
-    TYPES temp3 TYPE RANGE OF z2ui5_t_uk1-guid.
+    TYPES temp3 TYPE RANGE OF z2ui5_utk1-guid.
 DATA new_guids    TYPE temp3.
-    TYPES temp4 TYPE STANDARD TABLE OF z2ui5_t_uk2 WITH DEFAULT KEY.
+    TYPES temp4 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
 DATA positions    TYPE temp4.
     DATA temp137 LIKE source_guids.
     DATA c LIKE LINE OF t_copy.
       DATA temp138 LIKE LINE OF temp137.
-    TYPES temp5 TYPE STANDARD TABLE OF z2ui5_t_uk1 WITH DEFAULT KEY.
+    TYPES temp5 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
 DATA sources TYPE temp5.
-    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_t_uk2 WITH DEFAULT KEY.
+    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
 DATA source_positions TYPE temp6.
     DATA copy LIKE LINE OF t_copy.
-      DATA temp141 TYPE z2ui5_t_uk1.
-      DATA temp142 TYPE z2ui5_t_uk1.
+      DATA temp141 TYPE z2ui5_utk1.
+      DATA temp142 TYPE z2ui5_utk1.
       DATA head LIKE temp141.
         DATA temp143 TYPE string.
         DATA action LIKE temp143.
@@ -2071,14 +2071,14 @@ DATA source_positions TYPE temp6.
     DATA temp145 TYPE ty_t_head.
     DATA h LIKE LINE OF result.
     DATA defaults LIKE temp145.
-      TYPES temp7 TYPE RANGE OF z2ui5_t_uk1-handle03.
+      TYPES temp7 TYPE RANGE OF z2ui5_utk1-handle03.
 DATA scope03 TYPE temp7.
-      TYPES temp8 TYPE RANGE OF z2ui5_t_uk1-guid.
+      TYPES temp8 TYPE RANGE OF z2ui5_utk1-guid.
 DATA demote TYPE temp8.
       DATA temp147 LIKE scope03.
       DATA d LIKE LINE OF defaults.
         DATA temp148 LIKE LINE OF temp147.
-      TYPES temp9 TYPE STANDARD TABLE OF z2ui5_t_uk1 WITH DEFAULT KEY.
+      TYPES temp9 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
 DATA candidates TYPE temp9.
       DATA candidate LIKE LINE OF candidates.
             DATA temp150 LIKE LINE OF demote.
@@ -2101,14 +2101,14 @@ DATA candidates TYPE temp9.
 
 
 
-    SELECT * FROM z2ui5_t_uk1 INTO TABLE sources
+    SELECT * FROM z2ui5_utk1 INTO TABLE sources
       WHERE guid IN source_guids
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
 
 
 
-    SELECT * FROM z2ui5_t_uk2 INTO TABLE source_positions
+    SELECT * FROM z2ui5_utk2 INTO TABLE source_positions
       WHERE guid IN source_guids
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
@@ -2176,9 +2176,9 @@ DATA candidates TYPE temp9.
     " the exception tells the caller to roll back. INSERT FROM TABLE does
     " not set sy-subrc on a duplicate key - it raises cx_sy_open_sql_db
     TRY.
-        INSERT z2ui5_t_uk1 FROM TABLE result ##SUBRC_OK.
+        INSERT z2ui5_utk1 FROM TABLE result ##SUBRC_OK.
         IF positions IS NOT INITIAL.
-          INSERT z2ui5_t_uk2 FROM TABLE positions ##SUBRC_OK.
+          INSERT z2ui5_utk2 FROM TABLE positions ##SUBRC_OK.
         ENDIF.
 
       CATCH cx_sy_open_sql_db INTO x_sql.
@@ -2221,7 +2221,7 @@ DATA candidates TYPE temp9.
 
 
 
-      SELECT * FROM z2ui5_t_uk1 INTO TABLE candidates
+      SELECT * FROM z2ui5_utk1 INTO TABLE candidates
         WHERE handle03 IN scope03
           AND def       = abap_true
           AND guid NOT IN new_guids
@@ -2251,7 +2251,7 @@ DATA candidates TYPE temp9.
       ENDLOOP.
 
       IF demote IS NOT INITIAL.
-        UPDATE z2ui5_t_uk1 SET def = abap_false WHERE guid IN demote ##SUBRC_OK.
+        UPDATE z2ui5_utk1 SET def = abap_false WHERE guid IN demote ##SUBRC_OK.
       ENDIF.
 
     ENDIF.
