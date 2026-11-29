@@ -1,7 +1,7 @@
 "! Developer search popup for messages: searches T100 by text and/or message
 "! class and number in a chosen language and shows a second language side by
 "! side. The caller reads the chosen message with result( ).
-"! Embedded (z2ui5_if_gui_pop_embed) it is a search page inside a host app.
+"! Embedded (mo_parent_view set) it is a search page inside a host app.
 "!
 "! T100 is reached by name only (dynamic FROM), so the class also compiles on
 "! ABAP Cloud, where it is not released - there the popup shows that the
@@ -17,10 +17,35 @@ CLASS z2ui5_cl_gui_pop_msg_srch DEFINITION PUBLIC
     " check_confirmed( ) - a message chosen; value( ) - REF TO ty_s_result,
     " message class, number and text (ms_result); value_string( ) - empty,
     " class and number are two values
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
     " embedded mode: with mo_parent_view set by the host, the search renders
     " into the host's page - no popup, no OK/Cancel, no nav_app_leave( )
-    INTERFACES z2ui5_if_gui_pop_embed.
+    "! embedded mode: set by the host before main( ) - the node the app appends
+    "! its content to (normally the sap.m.Page of the host view); unbound, the
+    "! app is a popup. The host creates the app, sets this before every call
+    "! of main( ) and calls main( ) with its own client; embedded, the app has
+    "! no OK/Cancel buttons, never calls popup_display( ) and never leaves
+    "! itself with nav_app_leave( )
+    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder.
+    "! set by the app: the host must display its view again, the app's
+    "! content changed - the host clears it after reading it
+    DATA mv_view_display TYPE abap_bool.
 
     TYPES:
       BEGIN OF ty_s_result,
@@ -123,7 +148,7 @@ CLASS z2ui5_cl_gui_pop_msg_srch DEFINITION PUBLIC
     DATA embed_initialized TYPE abap_bool.
 
     METHODS on_init.
-    "! main( ) in embedded mode - see z2ui5_if_gui_pop_embed
+    "! main( ) in embedded mode - see mo_parent_view
     METHODS main_embedded.
     METHODS on_event.
     METHODS on_event_confirm.
@@ -232,7 +257,7 @@ CLASS z2ui5_cl_gui_pop_msg_srch IMPLEMENTATION.
 
     me->client = client.
 
-    IF z2ui5_if_gui_pop_embed~mo_parent_view IS BOUND.
+    IF mo_parent_view IS BOUND.
       main_embedded( ).
       RETURN.
     ENDIF.
@@ -252,7 +277,7 @@ CLASS z2ui5_cl_gui_pop_msg_srch IMPLEMENTATION.
     IF embed_initialized = abap_false.
       embed_initialized = abap_true.
       on_init( ).
-      z2ui5_if_gui_pop_embed~mv_view_display = abap_true.
+      mv_view_display = abap_true.
     ELSEIF client->get( )-event = `SEARCH`.
       " the only event of its own - OK and Cancel do not exist here, every
       " other event belongs to the host
@@ -912,14 +937,14 @@ DATA lt_col TYPE temp6.
     DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA ls_col LIKE LINE OF lt_col.
     DATA temp3 TYPE xsdboolean.
-    temp1 = boolc( z2ui5_if_gui_pop_embed~mo_parent_view IS BOUND ).
+    temp1 = boolc( mo_parent_view IS BOUND ).
     embedded = temp1.
 
     IF embedded = abap_true.
 
       " embedded: into the host's page; the rows are not selectable, there
       " is no OK to take a row
-      content = z2ui5_if_gui_pop_embed~mo_parent_view->ele( `VBox`
+      content = mo_parent_view->ele( `VBox`
                                  )->a( n = `class` v = `sapUiSmallMargin` ).
 
     ELSE.
@@ -1098,19 +1123,19 @@ DATA lt_col TYPE temp6.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     result = ms_result-check_confirmed.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     GET REFERENCE OF ms_result INTO result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     " no single value - empty
     CLEAR result.

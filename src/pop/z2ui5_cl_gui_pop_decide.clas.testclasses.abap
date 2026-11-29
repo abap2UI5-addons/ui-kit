@@ -242,7 +242,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA temp13 TYPE string_table.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_decide.
-    DATA temp15 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp15 TYPE REF TO z2ui5_cl_gui_pop_decide.
     DATA li_result LIKE temp15.
     CLEAR temp13.
     INSERT `Save` INTO TABLE temp13.
@@ -263,7 +263,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA temp16 TYPE string_table.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_decide.
-    DATA temp18 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp18 TYPE REF TO z2ui5_cl_gui_pop_decide.
     DATA li_result LIKE temp18.
     DATA temp19 TYPE REF TO string.
     DATA lr_value LIKE temp19.
@@ -296,7 +296,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA temp20 TYPE string_table.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_decide.
-    DATA temp22 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp22 TYPE REF TO z2ui5_cl_gui_pop_decide.
     DATA li_result LIKE temp22.
     CLEAR temp20.
     INSERT `Save` INTO TABLE temp20.

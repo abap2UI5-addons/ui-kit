@@ -207,7 +207,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_error.
     DATA temp5 TYPE REF TO cx_sy_zerodivide.
-    DATA temp2 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp2 TYPE REF TO z2ui5_cl_gui_pop_error.
     DATA li_result LIKE temp2.
     CREATE OBJECT temp5 TYPE cx_sy_zerodivide.
     lo_pop = z2ui5_cl_gui_pop_error=>factory( temp5 ).

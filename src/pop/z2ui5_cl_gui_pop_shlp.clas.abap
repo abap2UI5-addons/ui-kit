@@ -8,7 +8,23 @@ CLASS z2ui5_cl_gui_pop_shlp DEFINITION
     " check_confirmed( ) - a row chosen; value( ) - REF TO string, the value
     " of the search-help parameter i_fname of the row (mv_return_value);
     " value_string( ) - the same value
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     " a prefilled selection field: name is the search-help parameter. value
     " is written into its input field of the dialog and selects like a typed
@@ -624,19 +640,19 @@ ASSIGN COMPONENT temp18 OF STRUCTURE <data_row> TO <value>.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     result = mv_check_confirmed.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     GET REFERENCE OF mv_return_value INTO result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     result = mv_return_value.
 

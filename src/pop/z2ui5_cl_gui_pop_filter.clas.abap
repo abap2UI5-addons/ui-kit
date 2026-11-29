@@ -7,7 +7,23 @@ CLASS z2ui5_cl_gui_pop_filter DEFINITION
     " check_confirmed( ) - OK pressed; value( ) - REF TO
     " z2ui5_cl_gui_util_context=>ty_t_filter_multi, the ranges per field
     " (ms_result-t_filter); value_string( ) - empty
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     DATA mo_multiselect TYPE REF TO z2ui5_cl_gui_var_filter.
 
@@ -170,19 +186,19 @@ CLASS z2ui5_cl_gui_pop_filter IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     result = ms_result-check_confirmed.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     GET REFERENCE OF ms_result-t_filter INTO result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     " no single value - empty
     CLEAR result.

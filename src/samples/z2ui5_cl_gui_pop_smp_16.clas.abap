@@ -22,9 +22,9 @@ CLASS z2ui5_cl_gui_pop_smp_16 IMPLEMENTATION.
 
   METHOD on_navigation.
 
-    " every popup hands its result over through z2ui5_if_gui_pop_result -
+    " the popup hands its result over through check_confirmed( ), value( ) and value_string( ) -
     " the download popup is confirmed once the file was downloaded
-    DATA temp1 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp1 TYPE REF TO z2ui5_cl_gui_pop_file_dl.
     temp1 ?= client->get_app_prev( ).
     IF temp1->check_confirmed( ) = abap_true.
       client->message_box_display( `the input is downloaded` ).

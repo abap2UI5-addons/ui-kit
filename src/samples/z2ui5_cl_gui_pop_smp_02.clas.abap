@@ -162,8 +162,8 @@ client->nav_app_call( z2ui5_cl_gui_pop_shlp=>factory( i_table = search_table
 
   METHOD on_after_search.
 
-    " every popup hands its result over through z2ui5_if_gui_pop_result
-    DATA temp6 TYPE REF TO z2ui5_if_gui_pop_result.
+    " the popup hands its result over through check_confirmed( ), value( ) and value_string( )
+    DATA temp6 TYPE REF TO z2ui5_cl_gui_pop_shlp.
     DATA popup LIKE temp6.
     temp6 ?= client->get_app_prev( ).
 

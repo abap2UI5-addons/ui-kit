@@ -72,8 +72,8 @@ CLASS z2ui5_cl_gui_pop_smp_09 IMPLEMENTATION.
 
   METHOD on_navigation.
 
-    " every popup hands its result over through z2ui5_if_gui_pop_result
-    DATA temp1 TYPE REF TO z2ui5_if_gui_pop_result.
+    " the popup hands its result over through check_confirmed( ), value( ) and value_string( )
+    DATA temp1 TYPE REF TO z2ui5_cl_gui_pop_textedit.
     DATA popup LIKE temp1.
     temp1 ?= client->get_app_prev( ).
 

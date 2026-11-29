@@ -313,7 +313,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_demo_out.
     DATA temp10 TYPE REF TO lcl_output_stub.
-    DATA temp2 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp2 TYPE REF TO z2ui5_cl_gui_pop_demo_out.
     DATA li_result LIKE temp2.
     CREATE OBJECT temp10 TYPE lcl_output_stub.
     lo_pop = z2ui5_cl_gui_pop_demo_out=>factory( temp10 ).

@@ -154,7 +154,7 @@ CLASS z2ui5_cl_gui_pop_smp_07 IMPLEMENTATION.
 
     FIELD-SYMBOLS <row> TYPE ty_s_row.
     FIELD-SYMBOLS <table> TYPE STANDARD TABLE.
-    DATA temp5 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp5 TYPE REF TO z2ui5_cl_gui_pop_select.
     DATA popup LIKE temp5.
     DATA lr_value TYPE REF TO data.
 
@@ -163,7 +163,7 @@ CLASS z2ui5_cl_gui_pop_smp_07 IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    " every popup hands its result over through z2ui5_if_gui_pop_result
+    " the popup hands its result over through check_confirmed( ), value( ) and value_string( )
 
     temp5 ?= client->get_app_prev( ).
 

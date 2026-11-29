@@ -20,7 +20,7 @@ hero:
 
 features:
   - title: "Popups: confirm, decide, inform, select, input, get values, file upload and download, value and search help, transport request, and more"
-  - title: "One result interface z2ui5_if_gui_pop_result for every popup"
+  - title: "check_confirmed( ), value( ) and value_string( ) on every popup"
   - title: "Tables and forms users lay out themselves, saved as layout variants"
   - title: "Generic mode: hide, reorder and relabel the controls of any view by id"
   - title: "Select-options for every field of a table, inline or as a filter popup, with selection variants"
@@ -29,9 +29,9 @@ features:
 
 ## What it does
 
-ui-kit is the set of building blocks most abap2UI5 apps need. The popups (`z2ui5_cl_gui_pop_*`) confirm, choose, ask for input, upload and download files, show tables, texts, PDFs and messages, and offer value help, search help and the transport request - each reads back through `z2ui5_if_gui_pop_result`. The layouts (`z2ui5_cl_gui_layo_*`) render an internal table or a structure as a table or a simple form whose columns the user arranges and saves as a variant. The select-options (`z2ui5_cl_gui_var_filter`) build one select-option per field of a table or your data and save the selection as a variant.
+ui-kit is the set of building blocks most abap2UI5 apps need. The popups (`z2ui5_cl_gui_pop_*`) confirm, choose, ask for input, upload and download files, show tables, texts, PDFs and messages, and offer value help, search help and the transport request - each reads back through `check_confirmed( )`, `value( )` and `value_string( )`. The layouts (`z2ui5_cl_gui_layo_*`) render an internal table or a structure as a table or a simple form whose columns the user arranges and saves as a variant. The select-options (`z2ui5_cl_gui_var_filter`) build one select-option per field of a table or your data and save the selection as a variant.
 
-ui-kit is the successor of layout-management, popups and range-filter: every object has a name of its own, so it installs next to them, and `z2ui5_cl_gui_app_migrate` copies their saved layouts and selection variants.
+ui-kit is the successor of layout-management, popups and range-filter: every object has a name of its own, so it installs next to them.
 
 ## Requirements
 
@@ -56,7 +56,7 @@ The [Guide](/guide) has every step.
 client->nav_app_call( z2ui5_cl_gui_pop_confirm=>factory( i_question_text = `Delete the entry?` ) ).
 ...
 IF client->check_on_nav_back( ).
-  IF CAST z2ui5_if_gui_pop_result( client->get_app_prev( ) )->check_confirmed( ) = abap_true.
+  IF CAST z2ui5_cl_gui_pop_confirm( client->get_app_prev( ) )->check_confirmed( ) = abap_true.
     " delete
   ENDIF.
 ENDIF.

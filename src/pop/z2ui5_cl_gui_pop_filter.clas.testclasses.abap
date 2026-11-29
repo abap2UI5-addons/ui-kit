@@ -369,7 +369,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp11 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
     DATA temp12 LIKE LINE OF temp11.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_filter.
-    DATA temp22 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp22 TYPE REF TO z2ui5_cl_gui_pop_filter.
     DATA li_result LIKE temp22.
     CLEAR temp20.
 
@@ -401,7 +401,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp13 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
     DATA temp14 LIKE LINE OF temp13.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_filter.
-    DATA temp25 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp25 TYPE REF TO z2ui5_cl_gui_pop_filter.
     DATA li_result LIKE temp25.
     DATA temp26 TYPE REF TO z2ui5_cl_gui_util_context=>ty_t_filter_multi.
     DATA lr_filter LIKE temp26.
@@ -454,7 +454,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp15 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
     DATA temp16 LIKE LINE OF temp15.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_filter.
-    DATA temp31 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp31 TYPE REF TO z2ui5_cl_gui_pop_filter.
     DATA li_result LIKE temp31.
     CLEAR temp29.
 

@@ -48,7 +48,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_initial_not_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_val_help.
-    DATA temp2 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp2 TYPE REF TO z2ui5_cl_gui_pop_val_help.
     DATA li_result LIKE temp2.
     lo_pop = z2ui5_cl_gui_pop_val_help=>factory( i_table = `T001L`
                                                      i_fname = `WERKS`
@@ -70,7 +70,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp3 TYPE ltcl_popup_result=>ty_t_row.
     DATA temp4 LIKE LINE OF temp3.
     DATA temp5 TYPE string_table.
-    DATA temp7 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp7 TYPE REF TO z2ui5_cl_gui_pop_val_help.
     DATA li_result LIKE temp7.
     DATA temp8 TYPE REF TO string.
     DATA lr_value LIKE temp8.
@@ -114,7 +114,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_cancelled.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_val_help.
-    DATA temp9 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp9 TYPE REF TO z2ui5_cl_gui_pop_val_help.
     DATA li_result LIKE temp9.
     lo_pop = z2ui5_cl_gui_pop_val_help=>factory( i_table = `T001L`
                                                      i_fname = `WERKS`

@@ -313,7 +313,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_initial_not_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_confirm.
-    DATA temp3 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp3 TYPE REF TO z2ui5_cl_gui_pop_confirm.
     DATA li_result LIKE temp3.
     lo_pop = z2ui5_cl_gui_pop_confirm=>factory( `Sure?` ).
 
@@ -328,7 +328,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_confirm.
-    DATA temp4 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp4 TYPE REF TO z2ui5_cl_gui_pop_confirm.
     DATA li_result LIKE temp4.
     lo_pop = z2ui5_cl_gui_pop_confirm=>factory( `Sure?` ).
     roundtrip( io_app   = lo_pop
@@ -347,7 +347,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_cancelled.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_confirm.
-    DATA temp5 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp5 TYPE REF TO z2ui5_cl_gui_pop_confirm.
     DATA li_result LIKE temp5.
     lo_pop = z2ui5_cl_gui_pop_confirm=>factory( `Sure?` ).
     roundtrip( io_app   = lo_pop

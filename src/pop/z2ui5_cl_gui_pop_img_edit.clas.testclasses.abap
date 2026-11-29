@@ -210,7 +210,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_initial_not_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_img_edit.
-    DATA temp5 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp5 TYPE REF TO z2ui5_cl_gui_pop_img_edit.
     DATA li_result LIKE temp5.
     lo_pop = z2ui5_cl_gui_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
 
@@ -226,7 +226,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_img_edit.
     DATA temp6 TYPE string_table.
-    DATA temp8 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp8 TYPE REF TO z2ui5_cl_gui_pop_img_edit.
     DATA li_result LIKE temp8.
     DATA temp9 TYPE REF TO string.
     DATA lr_value LIKE temp9.
@@ -257,7 +257,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_cancelled.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_img_edit.
-    DATA temp10 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp10 TYPE REF TO z2ui5_cl_gui_pop_img_edit.
     DATA li_result LIKE temp10.
     lo_pop = z2ui5_cl_gui_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
     roundtrip( io_app   = lo_pop

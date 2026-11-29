@@ -4,7 +4,23 @@ CLASS z2ui5_cl_gui_pop_img_edit DEFINITION PUBLIC.
     INTERFACES z2ui5_if_app.
     " check_confirmed( ) - Save pressed; value( ) - REF TO string, the edited
     " image as data URL; value_string( ) - the same data URL
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     TYPES:
       BEGIN OF t_result,
@@ -160,19 +176,19 @@ CLASS z2ui5_cl_gui_pop_img_edit IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     result = mv_confirmed.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     GET REFERENCE OF mv_image INTO result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     result = mv_image.
 

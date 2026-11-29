@@ -649,7 +649,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp25 TYPE ty_t_tab.
     DATA temp26 LIKE LINE OF temp25.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_select.
-    DATA temp27 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp27 TYPE REF TO z2ui5_cl_gui_pop_select.
     DATA li_result LIKE temp27.
     CLEAR temp25.
 
@@ -672,7 +672,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp28 TYPE ty_t_tab.
     DATA temp29 LIKE LINE OF temp28.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_select.
-    DATA temp30 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp30 TYPE REF TO z2ui5_cl_gui_pop_select.
     DATA li_result LIKE temp30.
     DATA temp31 TYPE REF TO ty_s_row.
     DATA lr_value LIKE temp31.
@@ -708,7 +708,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA temp32 TYPE string_table.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_select.
-    DATA temp34 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp34 TYPE REF TO z2ui5_cl_gui_pop_select.
     DATA li_result LIKE temp34.
     CLEAR temp32.
     INSERT `alpha` INTO TABLE temp32.
@@ -732,7 +732,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp35 TYPE ty_t_tab.
     DATA temp36 LIKE LINE OF temp35.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_select.
-    DATA temp37 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp37 TYPE REF TO z2ui5_cl_gui_pop_select.
     DATA li_result LIKE temp37.
     DATA temp38 TYPE REF TO ty_t_tab.
     DATA lr_value LIKE temp38.
@@ -767,7 +767,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp39 TYPE ty_t_tab.
     DATA temp40 LIKE LINE OF temp39.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_select.
-    DATA temp41 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp41 TYPE REF TO z2ui5_cl_gui_pop_select.
     DATA li_result LIKE temp41.
     CLEAR temp39.
 

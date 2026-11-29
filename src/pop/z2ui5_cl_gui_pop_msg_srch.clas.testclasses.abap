@@ -43,7 +43,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_initial_not_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
-    DATA temp2 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp2 TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
     DATA li_result LIKE temp2.
     lo_pop = z2ui5_cl_gui_pop_msg_srch=>factory( ).
 
@@ -60,7 +60,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
     DATA temp3 TYPE z2ui5_cl_gui_pop_msg_srch=>ty_t_row.
     DATA temp4 LIKE LINE OF temp3.
-    DATA temp5 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp5 TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
     DATA li_result LIKE temp5.
     DATA temp6 TYPE REF TO z2ui5_cl_gui_pop_msg_srch=>ty_s_result.
     DATA lr_result LIKE temp6.
@@ -97,7 +97,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_cancelled.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
-    DATA temp7 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp7 TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
     DATA li_result LIKE temp7.
     lo_pop = z2ui5_cl_gui_pop_msg_srch=>factory( ).
     roundtrip( io_app   = lo_pop
@@ -214,7 +214,7 @@ CLASS ltcl_display IMPLEMENTATION.
     DATA temp8 TYPE REF TO z2ui5_if_app.
     DATA lv_xml TYPE string.
     lo_page = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Page` ).
-    mo_pop->z2ui5_if_gui_pop_embed~mo_parent_view = lo_page.
+    mo_pop->mo_parent_view = lo_page.
 
 
     temp8 ?= mo_pop.
@@ -223,7 +223,7 @@ CLASS ltcl_display IMPLEMENTATION.
     " no popup, no navigation - the host displays its page
     cl_abap_unit_assert=>assert_initial( front_xml( `display` ) ).
     cl_abap_unit_assert=>assert_not_bound( mo_action->ms_next-o_app_leave ).
-    cl_abap_unit_assert=>assert_true( mo_pop->z2ui5_if_gui_pop_embed~mv_view_display ).
+    cl_abap_unit_assert=>assert_true( mo_pop->mv_view_display ).
 
 
     lv_xml = lo_page->stringify( ).
@@ -244,13 +244,13 @@ CLASS ltcl_display IMPLEMENTATION.
     DATA temp10 LIKE temp4.
     DATA lv_event LIKE LINE OF temp10.
       DATA temp11 TYPE REF TO z2ui5_if_app.
-      DATA temp12 TYPE REF TO z2ui5_if_gui_pop_result.
+      DATA temp12 TYPE REF TO z2ui5_cl_gui_pop_msg_srch.
 
-    mo_pop->z2ui5_if_gui_pop_embed~mo_parent_view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Page` ).
+    mo_pop->mo_parent_view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Page` ).
 
     temp9 ?= mo_pop.
     temp9->main( mo_pop->client ).
-    CLEAR mo_pop->z2ui5_if_gui_pop_embed~mv_view_display.
+    CLEAR mo_pop->mv_view_display.
 
     " a later roundtrip with an event of the host, then CANCEL and CONFIRM:
     " embedded, the app never leaves and never asks for a new display
@@ -264,14 +264,14 @@ CLASS ltcl_display IMPLEMENTATION.
 
     LOOP AT temp10 INTO lv_event.
       init_popup( ).
-      mo_pop->z2ui5_if_gui_pop_embed~mo_parent_view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Page` ).
+      mo_pop->mo_parent_view = z2ui5_cl_ui5_view_builder=>factory( )->ele( `Page` ).
       mo_pop->embed_initialized = abap_true.
       mo_action->ms_actual-event = lv_event.
 
       temp11 ?= mo_pop.
       temp11->main( mo_pop->client ).
       cl_abap_unit_assert=>assert_not_bound( mo_action->ms_next-o_app_leave ).
-      cl_abap_unit_assert=>assert_false( mo_pop->z2ui5_if_gui_pop_embed~mv_view_display ).
+      cl_abap_unit_assert=>assert_false( mo_pop->mv_view_display ).
 
       temp12 ?= mo_pop.
       cl_abap_unit_assert=>assert_false( temp12->check_confirmed( ) ).

@@ -25,7 +25,23 @@ CLASS z2ui5_cl_gui_pop_select DEFINITION PUBLIC.
     " rows (ms_result-table, LIKE the table); value_string( ) - without
     " i_multiselect the chosen line of a table of elementary lines, else the
     " first component of the chosen row; empty with i_multiselect
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     CONSTANTS:
       BEGIN OF cs_event,
@@ -758,13 +774,13 @@ CLASS z2ui5_cl_gui_pop_select IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     result = ms_result-check_confirmed.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     IF multiselect = abap_true.
       result = ms_result-table.
@@ -774,7 +790,7 @@ CLASS z2ui5_cl_gui_pop_select IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     FIELD-SYMBOLS <row>   TYPE any.
     FIELD-SYMBOLS <value> TYPE any.

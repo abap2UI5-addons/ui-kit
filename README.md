@@ -28,11 +28,10 @@ installs next to them and an app switches when it is ready - see
 
 | Package | Prefix | What |
 |---|---|---|
-| `src/pop` | `z2ui5_cl_gui_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. The result interface `z2ui5_if_gui_pop_result`, the embedding interface `z2ui5_if_gui_pop_embed` |
+| `src/pop` | `z2ui5_cl_gui_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. Every popup has `check_confirmed( )`, `value( )` and `value_string( )` |
 | `src/layo` | `z2ui5_cl_gui_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_t_uk1`, `z2ui5_t_uk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_gui_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_gui_layo_store` |
 | `src/var` | `z2ui5_cl_gui_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_t_uk3`); the store of the selection variants of an app's selection screen `z2ui5_cl_gui_var_store` |
 | `src/util` | `z2ui5_cl_gui_util_*` | The abap-util classes the addons on ui-kit use - context, xlsx, key/value store (`z2ui5_t_uk4`), exception - with ajson and S-RTTI. An addon on ui-kit calls these instead of vendoring its own copies |
-| `src/` | `z2ui5_cl_gui_app_migrate` | The copy of the saved layouts and variants of the old addons |
 | `src/samples` | `z2ui5_cl_gui_*_smp_*` | A sample for every popup, layout and select-option feature |
 
 ## Installation
@@ -64,23 +63,19 @@ its own for every object, its tables included. Switch an app by replacing
 the class names - the methods, parameters and results are the same:
 
 1. Install ui-kit next to the old addons.
-2. Copy the saved layouts and selection variants once:
-   `?app_start=z2ui5_cl_gui_app_migrate` (or
-   `z2ui5_cl_gui_app_migrate=>copy( )`) copies the rows of `Z2UI5_T_11`,
-   `Z2UI5_T_12` (layout-management) and `Z2UI5_T_13` (range-filter) into
-   `Z2UI5_T_UK1`, `_UK2` and `_UK3`. A row that is there already stays,
-   nothing is deleted, and it can run again.
-3. Replace the names in your apps with the table below.
-4. Uninstall the old addons once nothing uses them.
+2. Replace the names in your apps with the table below. Saved layouts and
+   selection variants of the old addons are not taken over.
+3. Uninstall the old addons once nothing uses them.
 
 Differences beyond the names:
 
 - **One utility class.** `z2ui5_cl_layo_context` and `z2ui5_cl_popup_context`
   are both `z2ui5_cl_gui_util_context`, the exceptions both
   `z2ui5_cx_gui_util_error`.
-- **The range and filter popups implement `z2ui5_if_gui_pop_result`** like
-  every other popup - the ones of popups did, the ones of range-filter did
-  not.
+- **No result interface.** Every popup has `check_confirmed( )`,
+  `value( )` and `value_string( )` of its own; the interfaces
+  `z2ui5_if_popup_result` and `z2ui5_if_popup_embed` of popups have no
+  successor - read the result from the popup's class.
 - **Cell controls of the layouts** are recognized by the end of the structure
   name: `*_UIK_S_ICON`, `*_UIK_S_BUTTON`, ... (was `*_XML_S_*`). A structure
   of your own named like the old ones has to be renamed.
@@ -169,8 +164,8 @@ Differences beyond the names:
 | `z2ui5_cx_layo_error` | `z2ui5_cx_gui_util_error` |
 | `z2ui5_cx_popup_error` | `z2ui5_cx_gui_util_error` |
 | `z2ui5_if_layo_auth` | `z2ui5_if_gui_layo_auth` |
-| `z2ui5_if_popup_embed` | `z2ui5_if_gui_pop_embed` |
-| `z2ui5_if_popup_result` | `z2ui5_if_gui_pop_result` |
+| `z2ui5_if_popup_embed` | - (the attributes `mo_parent_view`, `mv_view_display` of the two searches) |
+| `z2ui5_if_popup_result` | - (`check_confirmed( )`, `value( )`, `value_string( )` of every popup) |
 | `z2ui5_t_11` | `z2ui5_t_uk1` |
 | `z2ui5_t_12` | `z2ui5_t_uk2` |
 | `z2ui5_xml_s_button` | `z2ui5_uik_s_button` |
@@ -218,8 +213,9 @@ ENDMETHOD.
 
 ### Reading the result
 
-Every popup implements `z2ui5_if_gui_pop_result`, so the result is read the
-same way whichever popup you called. When control comes back to your app:
+Every popup has the same three methods, `check_confirmed( )`, `value( )`
+and `value_string( )`, so the result is read the same way whichever popup
+you called - cast to its class. When control comes back to your app:
 
 ```abap
 " open
@@ -228,7 +224,7 @@ client->nav_app_call( z2ui5_cl_gui_pop_input=>factory( `Enter a name` ) ).
 " back in your app - check_on_nav_back( ) is true only on the roundtrip on
 " which the popup has left, so get_app_prev( ) is the popup there
 IF client->check_on_nav_back( ).
-  DATA(popup) = CAST z2ui5_if_gui_pop_result( client->get_app_prev( ) ).
+  DATA(popup) = CAST z2ui5_cl_gui_pop_input( client->get_app_prev( ) ).
   IF popup->check_confirmed( ) = abap_true.
     DATA(name) = popup->value_string( ).
     " a table or structure: CAST to the type the popup documents
@@ -287,8 +283,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 keep the reference in an attribute of your app - a `REF TO data` attribute
 that is not PUBLIC fails to serialize into the draft on a system
 (CX_REFERENCE_NOT_SERIALIZABLE), although the transpiled tests pass. The class of
-each popup repeats its line of the table above its
-`INTERFACES z2ui5_if_gui_pop_result`. The older ways to read a result -
+each popup repeats its line of the table above its `check_confirmed( )`. The older ways to read a result -
 `result( )`, `ms_result`, `mv_return_value`, `ms_transport` - keep working.
 
 ### Message popover
@@ -328,8 +323,7 @@ client->popover_display( xml   = z2ui5_cl_gui_pop_popover=>popover_xml(
 
 The text searches `z2ui5_cl_gui_pop_dtelsrch` and `z2ui5_cl_gui_pop_msg_srch`
 also run as a page inside another app - a tab of a view cluster, say -
-instead of as a popup. They implement `z2ui5_if_gui_pop_embed`, the same
-contract the table maintenance has with `z2ui5_if_tm_001`:
+instead of as a popup, through two public attributes of theirs:
 
 * the host sets `mo_parent_view` - the node its content goes into, normally
   the `sap.m.Page` of its view - before **every** `main( )` and calls `main( )`
@@ -350,9 +344,9 @@ mo_search = z2ui5_cl_gui_pop_dtelsrch=>factory( ).
 
 " in every roundtrip
 DATA(page) = view->ele( `Page` ).     " the host's own content first
-DATA(embed) = CAST z2ui5_if_gui_pop_embed( mo_search ).
+DATA(embed) = CAST z2ui5_cl_gui_pop_dtelsrch( mo_search ).
 embed->mo_parent_view = page.
-CAST z2ui5_if_app( mo_search )->main( client ).
+embed->z2ui5_if_app~main( client ).
 IF embed->mv_view_display = abap_true.
   CLEAR embed->mv_view_display.
   client->view_display( view->stringify( ) ).

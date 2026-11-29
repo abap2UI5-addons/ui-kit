@@ -239,7 +239,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_script_loaded.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_js_load.
-    DATA temp3 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp3 TYPE REF TO z2ui5_cl_gui_pop_js_load.
     DATA li_result LIKE temp3.
     DATA temp4 TYPE REF TO string.
     DATA lr_value LIKE temp4.
@@ -264,7 +264,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_check_open_ui5.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_js_load.
-    DATA temp5 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp5 TYPE REF TO z2ui5_cl_gui_pop_js_load.
     DATA li_result LIKE temp5.
     DATA temp6 TYPE REF TO abap_bool.
     DATA lr_value LIKE temp6.

@@ -204,7 +204,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA temp9 TYPE string_table.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_data.
-    DATA temp11 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp11 TYPE REF TO z2ui5_cl_gui_pop_data.
     DATA li_result LIKE temp11.
     DATA temp12 TYPE REF TO string_table.
     DATA lr_data LIKE temp12.

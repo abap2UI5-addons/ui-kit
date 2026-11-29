@@ -5,7 +5,23 @@ CLASS z2ui5_cl_gui_pop_file_dl DEFINITION PUBLIC.
     INTERFACES z2ui5_if_app.
     " check_confirmed( ) - the file was downloaded (as result( ));
     " value( ) - unbound; value_string( ) - empty
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     CLASS-METHODS factory
       IMPORTING
@@ -31,7 +47,7 @@ CLASS z2ui5_cl_gui_pop_file_dl DEFINITION PUBLIC.
     " abap2ui5lint-enable unbound-public-attribute
 
   PROTECTED SECTION.
-    DATA check_confirmed     TYPE abap_bool.
+    DATA check_downloaded     TYPE abap_bool.
     DATA client              TYPE REF TO z2ui5_if_client.
     DATA title               TYPE string.
     DATA question_text       TYPE string.
@@ -72,7 +88,7 @@ CLASS z2ui5_cl_gui_pop_file_dl IMPLEMENTATION.
 
   METHOD result.
 
-    result = check_confirmed.
+    result = check_downloaded.
 
   ENDMETHOD.
 
@@ -171,7 +187,7 @@ CLASS z2ui5_cl_gui_pop_file_dl IMPLEMENTATION.
     CASE client->get( )-event.
 
       WHEN `CALLBACK_DOWNLOAD`.
-        check_confirmed = abap_true.
+        check_downloaded = abap_true.
         client->popup_destroy( ).
         client->nav_app_leave( ).
 
@@ -186,20 +202,20 @@ CLASS z2ui5_cl_gui_pop_file_dl IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
-    result = check_confirmed.
+    result = check_downloaded.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     " no value - the reference stays unbound
     CLEAR result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     " no single value - empty
     CLEAR result.

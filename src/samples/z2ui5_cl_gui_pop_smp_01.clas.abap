@@ -157,8 +157,8 @@ CLASS z2ui5_cl_gui_pop_smp_01 IMPLEMENTATION.
 
   METHOD on_after_f4.
 
-    " every popup hands its result over through z2ui5_if_gui_pop_result
-    DATA temp5 TYPE REF TO z2ui5_if_gui_pop_result.
+    " the popup hands its result over through check_confirmed( ), value( ) and value_string( )
+    DATA temp5 TYPE REF TO z2ui5_cl_gui_pop_val_help.
     DATA popup LIKE temp5.
     temp5 ?= client->get_app_prev( ).
 

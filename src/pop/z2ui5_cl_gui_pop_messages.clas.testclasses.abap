@@ -302,7 +302,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     DATA temp18 TYPE string_table.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_messages.
-    DATA temp20 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp20 TYPE REF TO z2ui5_cl_gui_pop_messages.
     DATA li_result LIKE temp20.
     DATA temp21 TYPE REF TO z2ui5_cl_gui_pop_messages=>ty_t_msg.
     DATA lr_msg LIKE temp21.

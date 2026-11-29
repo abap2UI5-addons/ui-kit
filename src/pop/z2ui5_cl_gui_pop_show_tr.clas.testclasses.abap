@@ -46,7 +46,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_initial_not_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_show_tr.
-    DATA temp2 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp2 TYPE REF TO z2ui5_cl_gui_pop_show_tr.
     DATA li_result LIKE temp2.
     lo_pop = z2ui5_cl_gui_pop_show_tr=>factory( ).
 
@@ -65,7 +65,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp4 LIKE LINE OF temp3.
     FIELD-SYMBOLS <temp5> LIKE LINE OF lo_pop->mt_data.
     DATA temp6 LIKE sy-tabix.
-    DATA temp7 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp7 TYPE REF TO z2ui5_cl_gui_pop_show_tr.
     DATA li_result LIKE temp7.
     DATA temp8 TYPE REF TO z2ui5_cl_gui_util_context=>ty_s_transport.
     DATA lr_value LIKE temp8.
@@ -110,7 +110,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_cancelled.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_show_tr.
-    DATA temp9 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp9 TYPE REF TO z2ui5_cl_gui_pop_show_tr.
     DATA li_result LIKE temp9.
     lo_pop = z2ui5_cl_gui_pop_show_tr=>factory( ).
     roundtrip( io_app   = lo_pop
@@ -127,7 +127,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_no_transport.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_show_tr.
-    DATA temp10 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp10 TYPE REF TO z2ui5_cl_gui_pop_show_tr.
     DATA li_result LIKE temp10.
     DATA temp11 TYPE REF TO z2ui5_cl_gui_util_context=>ty_s_transport.
     DATA lr_value LIKE temp11.
@@ -154,7 +154,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_show_tr.
     DATA temp12 TYPE z2ui5_cl_gui_util_context=>ty_t_data.
     DATA temp13 LIKE LINE OF temp12.
-    DATA temp14 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp14 TYPE REF TO z2ui5_cl_gui_pop_show_tr.
     DATA li_result LIKE temp14.
     lo_pop = z2ui5_cl_gui_pop_show_tr=>factory( ).
 

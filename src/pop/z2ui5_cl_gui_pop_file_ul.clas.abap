@@ -5,7 +5,23 @@ CLASS z2ui5_cl_gui_pop_file_ul DEFINITION PUBLIC.
     " check_confirmed( ) - OK pressed; value( ) - REF TO ty_s_result, the
     " picked files with name, bytes and text (ms_result); value_string( ) -
     " the last file as UTF-8 text (ms_result-value)
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! i_file_type - the extensions the picker offers (`csv,txt`); i_filter
     "! the same as a file filter of SAP GUI (`CSV (*.csv)|*.csv|`), taken
@@ -340,19 +356,19 @@ CLASS z2ui5_cl_gui_pop_file_ul IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     result = ms_result-check_confirmed.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     GET REFERENCE OF ms_result INTO result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     result = ms_result-value.
 

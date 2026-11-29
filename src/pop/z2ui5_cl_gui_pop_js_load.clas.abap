@@ -7,7 +7,23 @@ CLASS z2ui5_cl_gui_pop_js_load DEFINITION PUBLIC.
     " value( ) - REF TO string, result( ) - for factory_check_open_ui5 REF TO
     " abap_bool, mv_is_open_ui5; value_string( ) - result( ), for
     " factory_check_open_ui5 the UI5 runtime (ui5_gav)
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     "! DEPRECATED - i_js is NOT run. abap2UI5 removed every path for raw
     "! JavaScript (no script element in a view, no JavaScript in
@@ -112,14 +128,14 @@ CLASS z2ui5_cl_gui_pop_js_load IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     " shows something only - nothing to decline
     result = abap_true.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     IF check_open_ui5 = abap_true.
       GET REFERENCE OF mv_is_open_ui5 INTO result.
@@ -129,7 +145,7 @@ CLASS z2ui5_cl_gui_pop_js_load IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     IF check_open_ui5 = abap_true.
       result = ui5_gav.

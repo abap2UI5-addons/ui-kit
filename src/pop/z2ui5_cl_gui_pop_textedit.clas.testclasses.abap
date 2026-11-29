@@ -267,7 +267,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_initial_not_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_textedit.
-    DATA temp3 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp3 TYPE REF TO z2ui5_cl_gui_pop_textedit.
     DATA li_result LIKE temp3.
     lo_pop = z2ui5_cl_gui_pop_textedit=>factory( `text` ).
 
@@ -282,7 +282,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_textedit.
-    DATA temp4 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp4 TYPE REF TO z2ui5_cl_gui_pop_textedit.
     DATA li_result LIKE temp4.
     DATA temp5 TYPE REF TO string.
     DATA lr_value LIKE temp5.
@@ -309,7 +309,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_cancelled.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_textedit.
-    DATA temp6 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp6 TYPE REF TO z2ui5_cl_gui_pop_textedit.
     DATA li_result LIKE temp6.
     lo_pop = z2ui5_cl_gui_pop_textedit=>factory( `text` ).
     roundtrip( io_app   = lo_pop

@@ -158,7 +158,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
   METHOD test_closed_is_confirmed.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_html.
-    DATA temp2 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp2 TYPE REF TO z2ui5_cl_gui_pop_html.
     DATA li_result LIKE temp2.
     lo_pop = z2ui5_cl_gui_pop_html=>factory( `<p>x</p>` ).
 

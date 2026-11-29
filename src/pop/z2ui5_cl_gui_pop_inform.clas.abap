@@ -4,7 +4,23 @@ CLASS z2ui5_cl_gui_pop_inform DEFINITION PUBLIC.
     INTERFACES z2ui5_if_app.
     " check_confirmed( ) - always abap_true, the popup only informs;
     " value( ) - unbound; value_string( ) - empty
-    INTERFACES z2ui5_if_gui_pop_result.
+    "! abap_true when the user confirmed the popup - OK, Save, a chosen row,
+    "! an option, a transport; abap_false when cancelled or closed without a
+    "! choice. A popup that only shows something returns abap_true
+    METHODS check_confirmed
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    "! a reference to the popup's own attribute that holds its value, typed
+    "! as said above - unbound for a popup without a value
+    METHODS value
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! the value as text, for a popup with a single value - else empty
+    METHODS value_string
+      RETURNING
+        VALUE(result) TYPE string.
 
     CLASS-METHODS factory
       IMPORTING
@@ -86,21 +102,21 @@ CLASS z2ui5_cl_gui_pop_inform IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~check_confirmed.
+  METHOD check_confirmed.
 
     " shows something only - nothing to decline
     result = abap_true.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value.
+  METHOD value.
 
     " no value - the reference stays unbound
     CLEAR result.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_pop_result~value_string.
+  METHOD value_string.
 
     " no single value - empty
     CLEAR result.

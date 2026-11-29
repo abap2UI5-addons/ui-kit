@@ -422,7 +422,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp33 TYPE z2ui5_cl_gui_pop_values=>ty_t_field.
     DATA temp34 LIKE LINE OF temp33.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_values.
-    DATA temp35 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp35 TYPE REF TO z2ui5_cl_gui_pop_values.
     DATA li_result LIKE temp35.
     CLEAR temp33.
 
@@ -446,7 +446,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp36 TYPE z2ui5_cl_gui_pop_values=>ty_t_field.
     DATA temp37 LIKE LINE OF temp36.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_values.
-    DATA temp38 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp38 TYPE REF TO z2ui5_cl_gui_pop_values.
     DATA li_result LIKE temp38.
     DATA temp39 TYPE REF TO z2ui5_cl_gui_pop_values=>ty_t_field.
     DATA lr_fields LIKE temp39.
@@ -491,7 +491,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA temp42 TYPE z2ui5_cl_gui_pop_values=>ty_t_field.
     DATA temp43 LIKE LINE OF temp42.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_values.
-    DATA temp44 TYPE REF TO z2ui5_if_gui_pop_result.
+    DATA temp44 TYPE REF TO z2ui5_cl_gui_pop_values.
     DATA li_result LIKE temp44.
     CLEAR temp42.
 

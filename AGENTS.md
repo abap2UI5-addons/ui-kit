@@ -22,11 +22,10 @@ lives in:
 
 | Area | Package | Objects |
 |---|---|---|
-| `pop` | `src/pop/` | the popups (`z2ui5_cl_gui_pop_*`), the result interface `z2ui5_if_gui_pop_result` (every popup implements it) and the embedding interface `z2ui5_if_gui_pop_embed` |
+| `pop` | `src/pop/` | the popups (`z2ui5_cl_gui_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no interface |
 | `layo` | `src/layo/` | the layouts (`z2ui5_cl_gui_layo_*`), the authorization hook `z2ui5_if_gui_layo_auth`, the store of list layouts `z2ui5_cl_gui_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_t_uk1` / `z2ui5_t_uk2` and the cell-control structures `z2ui5_uik_s_*` |
 | `var` | `src/var/` | the select-options (`z2ui5_cl_gui_var_filter`), the selection variants (`z2ui5_cl_gui_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_gui_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_t_uk3` |
 | `util` | `src/util/` | the vendored abap-util copies `z2ui5_cl_gui_util_context`, `_xlsx`, `_db` (table `z2ui5_t_uk4`), `z2ui5_cx_gui_util_error`, and the mirrors ajson (`src/util/ajs`, `z2ui5_*_gui_ajs*`) and S-RTTI (`src/util/srt`, `z2ui5_c*_gui_srt*`) - see "Utility Access" |
-| - | `src/` | `z2ui5_cl_gui_app_migrate`, the one app of the kit: it copies the saved layouts and variants of the old addons |
 | samples | `src/samples/` | `z2ui5_cl_gui_<area>_smp_<nn>` |
 
 - **An app has `_app_` in its name, a popup `_pop_`** - in its area:
@@ -49,7 +48,7 @@ lives in:
   public API breaks it: move the pin there with the change. Rows of these
   stores are told from the others by HANDLE04 `SELSCREEN` (UK3) and CONTROL
   `ALV` (UK1) - `var_db` reads only rows with HANDLE04 empty.
-- The old names, for the README's table and for `z2ui5_cl_gui_app_migrate`:
+- The old names, for the README's table:
   layout-management `z2ui5_cl_layo_*` / `z2ui5_t_11`, `_12`; popups
   `z2ui5_cl_popup_*`; range-filter `z2ui5_cl_sel_*` / `z2ui5_t_13`.
 
