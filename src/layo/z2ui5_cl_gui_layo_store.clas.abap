@@ -5,11 +5,84 @@
 "! shared every user sees it, protected only its owner changes or deletes
 "! it, private nobody else touches it; the default is the owner's - every
 "! user has one of his own. The texts of its refusals are set with
-"! factory( texts ). The default store of z2ui5_if_gui_layo_store.
-CLASS z2ui5_cl_gui_layo_store DEFINITION PUBLIC FINAL CREATE PRIVATE.
+"! factory( texts ). Another store - another table, a RAP business object -
+"! inherits from this class and redefines load( ), save( ), delete( ) and
+"! check_sharing( ).
+CLASS z2ui5_cl_gui_layo_store DEFINITION PUBLIC CREATE PUBLIC.
 
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_gui_layo_store.
+    " travels in the draft of the app that keeps it
+    INTERFACES if_serializable_object.
+
+    CONSTANTS:
+      BEGIN OF cs_sort,
+        ascending  TYPE string VALUE `ASC`,
+        descending TYPE string VALUE `DESC`,
+      END OF cs_sort.
+
+    TYPES:
+      "! a column of a layout: position from 1, sort cs_sort and sort_seq its
+      "! rank among the sorted columns; text and numeric describe the column
+      "! of the list and are not kept
+      BEGIN OF ty_s_column,
+        name     TYPE string,
+        text     TYPE string,
+        hidden   TYPE abap_bool,
+        position TYPE i,
+        sort     TYPE string,
+        sort_seq TYPE i,
+        sum      TYPE abap_bool,
+        subtotal TYPE abap_bool,
+        numeric  TYPE abap_bool,
+      END OF ty_s_column.
+    TYPES ty_t_column TYPE STANDARD TABLE OF ty_s_column WITH DEFAULT KEY.
+
+    TYPES:
+      "! a saved layout - is_default: the user's default layout
+      BEGIN OF ty_s_saved,
+        name       TYPE string,
+        is_default TYPE abap_bool,
+        layout     TYPE ty_t_column,
+        shared     TYPE abap_bool,
+        protected  TYPE abap_bool,
+        owner      TYPE string,
+      END OF ty_s_saved.
+    TYPES ty_t_saved TYPE STANDARD TABLE OF ty_s_saved WITH DEFAULT KEY.
+
+    "! the layouts of list handle of app the current user sees - the own
+    "! ones first, then the shared ones of the other users
+    METHODS load
+      IMPORTING
+        app           TYPE clike
+        handle        TYPE clike
+      RETURNING
+        VALUE(result) TYPE ty_t_saved.
+
+    "! save layout - refused when another user owns it and protected it or
+    "! kept it private. A default layout takes the flag from the other
+    "! layouts of the user
+    METHODS save
+      IMPORTING
+        app    TYPE clike
+        handle TYPE clike
+        layout TYPE ty_s_saved
+      RAISING
+        z2ui5_cx_gui_util_error.
+
+    "! delete the layout name - refused when another user owns it and
+    "! protected it; another user's private layout is left alone
+    METHODS delete
+      IMPORTING
+        app    TYPE clike
+        handle TYPE clike
+        name   TYPE clike
+      RAISING
+        z2ui5_cx_gui_util_error.
+
+    "! does the store keep shared and protected layouts
+    METHODS check_sharing
+      RETURNING
+        VALUE(result) TYPE abap_bool.
 
     "! the layouts of this store among the rows of Z2UI5_T_UK1 (CONTROL)
     CONSTANTS cv_control TYPE string VALUE `ALV`.
@@ -34,7 +107,7 @@ CLASS z2ui5_cl_gui_layo_store DEFINITION PUBLIC FINAL CREATE PRIVATE.
     CLASS-METHODS positions_of_columns
       IMPORTING
         guid          TYPE clike
-        columns       TYPE z2ui5_if_gui_layo_store=>ty_t_column
+        columns       TYPE z2ui5_cl_gui_layo_store=>ty_t_column
       RETURNING
         VALUE(result) TYPE ty_t_position.
 
@@ -43,7 +116,7 @@ CLASS z2ui5_cl_gui_layo_store DEFINITION PUBLIC FINAL CREATE PRIVATE.
       IMPORTING
         positions     TYPE ty_t_position
       RETURNING
-        VALUE(result) TYPE z2ui5_if_gui_layo_store=>ty_t_column.
+        VALUE(result) TYPE z2ui5_cl_gui_layo_store=>ty_t_column.
 
   PROTECTED SECTION.
     DATA ms_texts TYPE ty_s_texts.
@@ -125,9 +198,9 @@ CLASS z2ui5_cl_gui_layo_store IMPLEMENTATION.
       ls_position-total    = ls_column-sum.
       ls_position-subtotal = ls_column-subtotal.
       CASE ls_column-sort.
-        WHEN z2ui5_if_gui_layo_store=>cs_sort-ascending.
+        WHEN z2ui5_cl_gui_layo_store=>cs_sort-ascending.
           ls_position-sorting = `ASCENDING`.
-        WHEN z2ui5_if_gui_layo_store=>cs_sort-descending.
+        WHEN z2ui5_cl_gui_layo_store=>cs_sort-descending.
           ls_position-sorting = `DESCENDING`.
       ENDCASE.
       INSERT ls_position INTO TABLE result.
@@ -137,7 +210,7 @@ CLASS z2ui5_cl_gui_layo_store IMPLEMENTATION.
 
   METHOD columns_of_positions.
 
-    DATA ls_column TYPE z2ui5_if_gui_layo_store=>ty_s_column.
+    DATA ls_column TYPE z2ui5_cl_gui_layo_store=>ty_s_column.
 
     DATA ls_position LIKE LINE OF positions.
       DATA temp2 TYPE xsdboolean.
@@ -153,9 +226,9 @@ CLASS z2ui5_cl_gui_layo_store IMPLEMENTATION.
       ls_column-subtotal = ls_position-subtotal.
       CASE ls_position-sorting.
         WHEN `ASCENDING`.
-          ls_column-sort = z2ui5_if_gui_layo_store=>cs_sort-ascending.
+          ls_column-sort = z2ui5_cl_gui_layo_store=>cs_sort-ascending.
         WHEN `DESCENDING`.
-          ls_column-sort = z2ui5_if_gui_layo_store=>cs_sort-descending.
+          ls_column-sort = z2ui5_cl_gui_layo_store=>cs_sort-descending.
       ENDCASE.
       INSERT ls_column INTO TABLE result.
     ENDLOOP.
@@ -198,16 +271,16 @@ CLASS z2ui5_cl_gui_layo_store IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_layo_store~check_sharing.
+  METHOD check_sharing.
 
     result = abap_true.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_layo_store~load.
+  METHOD load.
 
-    DATA ls_saved     TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
-    DATA lt_other     TYPE z2ui5_if_gui_layo_store=>ty_t_saved.
+    DATA ls_saved     TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
+    DATA lt_other     TYPE z2ui5_cl_gui_layo_store=>ty_t_saved.
     DATA lt_positions TYPE ty_t_position.
 
     DATA temp27 TYPE z2ui5_t_uk1-control.
@@ -273,7 +346,7 @@ DATA lt_head TYPE temp1.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_layo_store~save.
+  METHOD save.
 
     DATA ls_head   TYPE z2ui5_t_uk1.
     DATA lv_shared TYPE abap_bool.
@@ -354,7 +427,7 @@ DATA lt_head TYPE temp1.
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_gui_layo_store~delete.
+  METHOD delete.
 
     DATA ls_old TYPE z2ui5_t_uk1.
     ls_old = head_read( app    = app

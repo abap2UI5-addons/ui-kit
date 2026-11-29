@@ -7,7 +7,7 @@ CLASS ltcl_test DEFINITION FINAL FOR TESTING
   PRIVATE SECTION.
     CONSTANTS cv_app TYPE string VALUE `ZZ_GUI_TEST_VAR_STORE`.
 
-    DATA mo_store TYPE REF TO z2ui5_if_gui_var_store.
+    DATA mo_store TYPE REF TO z2ui5_cl_gui_var_store.
 
     METHODS setup.
     METHODS teardown.
@@ -18,7 +18,7 @@ CLASS ltcl_test DEFINITION FINAL FOR TESTING
       IMPORTING
         name          TYPE clike
       RETURNING
-        VALUE(result) TYPE z2ui5_if_gui_var_store=>ty_s_variant.
+        VALUE(result) TYPE z2ui5_cl_gui_var_store=>ty_s_variant.
 
     "! a row of another user, written past the store
     METHODS row_of_other
@@ -63,7 +63,7 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD variant.
-    DATA temp2 TYPE z2ui5_if_gui_var_store=>ty_t_value.
+    DATA temp2 TYPE z2ui5_cl_gui_var_store=>ty_t_value.
     DATA temp3 LIKE LINE OF temp2.
     DATA temp4 TYPE string_table.
 
@@ -73,14 +73,14 @@ CLASS ltcl_test IMPLEMENTATION.
     CLEAR temp2.
 
     temp3-name = `P_CARRID`.
-    temp3-kind = z2ui5_if_gui_var_store=>cs_kind-parameter.
+    temp3-kind = z2ui5_cl_gui_var_store=>cs_kind-parameter.
     temp3-sign = `I`.
     temp3-option = `EQ`.
     temp3-low = `LH`.
     temp3-high = ``.
     INSERT temp3 INTO TABLE temp2.
     temp3-name = `S_DATE`.
-    temp3-kind = z2ui5_if_gui_var_store=>cs_kind-select_option.
+    temp3-kind = z2ui5_cl_gui_var_store=>cs_kind-select_option.
     temp3-sign = `I`.
     temp3-option = `BT`.
     temp3-low = `20260101`.
@@ -114,8 +114,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD save_load_delete.
 
-    DATA ls_variant TYPE z2ui5_if_gui_var_store=>ty_s_variant.
-    DATA lt_variant TYPE z2ui5_if_gui_var_store=>ty_t_variant.
+    DATA ls_variant TYPE z2ui5_cl_gui_var_store=>ty_s_variant.
+    DATA lt_variant TYPE z2ui5_cl_gui_var_store=>ty_t_variant.
     DATA ls_loaded LIKE LINE OF lt_variant.
     FIELD-SYMBOLS <temp1> LIKE LINE OF lt_variant.
     DATA temp2 LIKE sy-tabix.
@@ -182,11 +182,11 @@ CLASS ltcl_test IMPLEMENTATION.
   METHOD long_name_and_payload.
 
     " a name of 40 characters, the payload as the store writes it
-    DATA ls_variant TYPE z2ui5_if_gui_var_store=>ty_s_variant.
-    DATA lt_variant TYPE z2ui5_if_gui_var_store=>ty_t_variant.
+    DATA ls_variant TYPE z2ui5_cl_gui_var_store=>ty_s_variant.
+    DATA lt_variant TYPE z2ui5_cl_gui_var_store=>ty_t_variant.
     FIELD-SYMBOLS <temp9> LIKE LINE OF lt_variant.
     DATA temp10 LIKE sy-tabix.
-    DATA ls_back TYPE z2ui5_if_gui_var_store=>ty_s_variant.
+    DATA ls_back TYPE z2ui5_cl_gui_var_store=>ty_s_variant.
     ls_variant = variant( `A123456789B123456789C123456789D123456789` ).
     mo_store->save( app     = cv_app
                     variant = ls_variant ).
@@ -211,7 +211,7 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD other_users_variants.
-    DATA lt_variant TYPE z2ui5_if_gui_var_store=>ty_t_variant.
+    DATA lt_variant TYPE z2ui5_cl_gui_var_store=>ty_t_variant.
     FIELD-SYMBOLS <temp11> LIKE LINE OF lt_variant.
     DATA temp12 LIKE sy-tabix.
     DATA temp13 TYPE z2ui5_t_uk3-handle01.
@@ -219,7 +219,7 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA temp14 TYPE z2ui5_t_uk3-name.
     DATA lv_private LIKE temp14.
     DATA lv_owner TYPE z2ui5_t_uk3-owner.
-    DATA ls_open TYPE z2ui5_if_gui_var_store=>ty_s_variant.
+    DATA ls_open TYPE z2ui5_cl_gui_var_store=>ty_s_variant.
     DATA temp15 TYPE z2ui5_t_uk3-name.
     DATA lv_open LIKE temp15.
 DATA BEGIN OF ls_saved.

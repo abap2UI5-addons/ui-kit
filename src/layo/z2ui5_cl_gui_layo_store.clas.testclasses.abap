@@ -8,7 +8,7 @@ CLASS ltcl_test DEFINITION FINAL FOR TESTING
     CONSTANTS cv_app    TYPE string VALUE `ZZ_GUI_TEST_LAYO_STORE`.
     CONSTANTS cv_handle TYPE string VALUE `MT_ROW`.
 
-    DATA mo_store TYPE REF TO z2ui5_if_gui_layo_store.
+    DATA mo_store TYPE REF TO z2ui5_cl_gui_layo_store.
 
     METHODS setup.
     METHODS teardown.
@@ -17,7 +17,7 @@ CLASS ltcl_test DEFINITION FINAL FOR TESTING
 
     METHODS layout
       RETURNING
-        VALUE(result) TYPE z2ui5_if_gui_layo_store=>ty_t_column.
+        VALUE(result) TYPE z2ui5_cl_gui_layo_store=>ty_t_column.
 
     "! a row of another user, written past the store
     METHODS other_user
@@ -76,7 +76,7 @@ TYPES END OF temp2.
 
   METHOD layout.
 
-    DATA temp3 TYPE z2ui5_if_gui_layo_store=>ty_t_column.
+    DATA temp3 TYPE z2ui5_cl_gui_layo_store=>ty_t_column.
     DATA temp4 LIKE LINE OF temp3.
     CLEAR temp3.
 
@@ -84,7 +84,7 @@ TYPES END OF temp2.
     temp4-text = `Airline`.
     temp4-hidden = abap_false.
     temp4-position = 2.
-    temp4-sort = z2ui5_if_gui_layo_store=>cs_sort-ascending.
+    temp4-sort = z2ui5_cl_gui_layo_store=>cs_sort-ascending.
     temp4-sort_seq = 1.
     temp4-sum = abap_false.
     temp4-subtotal = abap_true.
@@ -130,13 +130,13 @@ TYPES END OF temp2.
 
   METHOD save_load_delete.
 
-    DATA temp5 TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
-    DATA lt_saved TYPE z2ui5_if_gui_layo_store=>ty_t_saved.
+    DATA temp5 TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
+    DATA lt_saved TYPE z2ui5_cl_gui_layo_store=>ty_t_saved.
     DATA ls_saved LIKE LINE OF lt_saved.
     FIELD-SYMBOLS <temp1> LIKE LINE OF lt_saved.
     DATA temp2 LIKE sy-tabix.
     DATA temp6 TYPE string.
-    DATA lt_exp TYPE z2ui5_if_gui_layo_store=>ty_t_column.
+    DATA lt_exp TYPE z2ui5_cl_gui_layo_store=>ty_t_column.
     DATA temp7 LIKE LINE OF lt_exp.
     DATA lr_exp LIKE REF TO temp7.
     CLEAR temp5.
@@ -193,9 +193,9 @@ TYPES END OF temp2.
 
   METHOD one_default_per_user.
 
-    DATA temp8 TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
-    DATA temp9 TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
-    DATA lt_saved TYPE z2ui5_if_gui_layo_store=>ty_t_saved.
+    DATA temp8 TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
+    DATA temp9 TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
+    DATA lt_saved TYPE z2ui5_cl_gui_layo_store=>ty_t_saved.
     FIELD-SYMBOLS <temp10> LIKE LINE OF lt_saved.
     DATA temp11 LIKE sy-tabix.
     FIELD-SYMBOLS <temp12> LIKE LINE OF lt_saved.
@@ -241,13 +241,13 @@ TYPES END OF temp2.
   ENDMETHOD.
 
   METHOD other_users_layouts.
-    DATA lt_saved TYPE z2ui5_if_gui_layo_store=>ty_t_saved.
+    DATA lt_saved TYPE z2ui5_cl_gui_layo_store=>ty_t_saved.
     FIELD-SYMBOLS <temp14> LIKE LINE OF lt_saved.
     DATA temp15 LIKE sy-tabix.
     FIELD-SYMBOLS <temp16> LIKE LINE OF lt_saved.
     DATA temp17 LIKE sy-tabix.
-        DATA temp18 TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
-        DATA temp19 TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
+        DATA temp18 TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
+        DATA temp19 TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
     DATA temp20 TYPE z2ui5_t_uk1-handle01.
     DATA lv_app LIKE temp20.
     DATA temp21 TYPE z2ui5_t_uk1-layout.
@@ -349,7 +349,7 @@ TYPES END OF temp2.
 
   METHOD handles_apart.
 
-    DATA temp22 TYPE z2ui5_if_gui_layo_store=>ty_s_saved.
+    DATA temp22 TYPE z2ui5_cl_gui_layo_store=>ty_s_saved.
     CLEAR temp22.
     temp22-name = `MINE`.
     temp22-layout = layout( ).
