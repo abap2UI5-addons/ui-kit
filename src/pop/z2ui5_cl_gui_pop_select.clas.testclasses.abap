@@ -13,11 +13,53 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_factory_refs_bound   FOR TESTING RAISING cx_static_check.
     METHODS test_factory_data_count   FOR TESTING RAISING cx_static_check.
     METHODS test_factory_default_title FOR TESTING RAISING cx_static_check.
+    METHODS test_window_and_sort      FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
 
 CLASS ltcl_test IMPLEMENTATION.
+
+  METHOD test_window_and_sort.
+
+    " 150 rows: the dialog holds the first 100, sorted by the number
+    " descending - 150 first; a date shows in the user's format
+    TYPES:
+      BEGIN OF ty_s_row,
+        nr   TYPE i,
+        date TYPE d,
+      END OF ty_s_row.
+    DATA lt_tab TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
+    DATA ls_row TYPE ty_s_row.
+    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_select.
+    FIELD-SYMBOLS <view> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <line> TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+
+    DO 150 TIMES.
+      ls_row-nr = sy-index.
+      INSERT ls_row INTO TABLE lt_tab.
+    ENDDO.
+    lo_pop = z2ui5_cl_gui_pop_select=>factory( i_tab        = lt_tab
+                                              i_sort_field = `nr`
+                                              i_descending = abap_true ).
+    cl_abap_unit_assert=>assert_equals( exp = 150
+                                        act = lo_pop->mv_total ).
+    ASSIGN lo_pop->mr_view->* TO <view>.
+    cl_abap_unit_assert=>assert_equals( exp = 100
+                                        act = lines( <view> ) ).
+    READ TABLE <view> INDEX 1 ASSIGNING <line>.
+    ASSIGN COMPONENT `NR` OF STRUCTURE <line> TO <comp>.
+    cl_abap_unit_assert=>assert_equals( exp = `150`
+                                        act = <comp> ).
+
+    " the more rows: 101 to 150
+    lo_pop->rows_load( skip = 100
+                       top  = 100 ).
+    cl_abap_unit_assert=>assert_equals( exp = 150
+                                        act = lines( <view> ) ).
+
+  ENDMETHOD.
 
   METHOD test_factory.
 
@@ -299,21 +341,7 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD select_row.
 
-    FIELD-SYMBOLS <lt_pop> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <lv_sel> TYPE any.
-    FIELD-SYMBOLS <ls_row> TYPE any.
-
-    ASSIGN io_pop->mr_tab_popup->* TO <lt_pop>.
-
-    READ TABLE <lt_pop> INDEX iv_index ASSIGNING <ls_row>.
-    IF <ls_row> IS NOT ASSIGNED.
-      cl_abap_unit_assert=>fail( `POPUP_TABLE_ROW_NOT_FOUND` ).
-    ENDIF.
-    ASSIGN COMPONENT `ZZSELKZ` OF STRUCTURE <ls_row> TO <lv_sel>.
-    IF sy-subrc <> 0.
-      cl_abap_unit_assert=>fail( `ZZSELKZ_COLUMN_NOT_FOUND` ).
-    ENDIF.
-    <lv_sel> = abap_true.
+    io_pop->select_row( iv_index ).
 
   ENDMETHOD.
 
@@ -327,7 +355,7 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
     lo_pop = popup_create( ).
 
 
-    ASSIGN lo_pop->mr_tab_popup->* TO <lt_pop>.
+    ASSIGN lo_pop->mr_view->* TO <lt_pop>.
 
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( <lt_pop> ) ).
@@ -414,7 +442,7 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
     lo_pop->z2ui5_if_app~main( mi_client ).
 
 
-    ASSIGN lo_pop->mr_tab_popup->* TO <lt_pop>.
+    ASSIGN lo_pop->mr_view->* TO <lt_pop>.
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( <lt_pop> ) ).
 
@@ -463,8 +491,9 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
     INSERT `charlie` INTO TABLE temp19.
     mo_action->ms_actual-t_event_arg = temp19.
     lo_pop->z2ui5_if_app~main( mi_client ).
+    " charlie - the index of the row in the table passed
     select_row( io_pop   = lo_pop
-                iv_index = 1 ).
+                iv_index = 3 ).
 
     mo_action->ms_actual-event = `CONFIRM`.
     CLEAR mo_action->ms_actual-t_event_arg.
@@ -577,9 +606,6 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD select.
 
-    FIELD-SYMBOLS <tab>   TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row>   TYPE any.
-    FIELD-SYMBOLS <selkz> TYPE any.
     DATA temp2 TYPE REF TO z2ui5_cl_ui5_handler.
     DATA li_client TYPE REF TO z2ui5_cl_ui5_client.
 
@@ -592,16 +618,7 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     CREATE OBJECT li_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
     result->z2ui5_if_app~main( li_client ).
 
-    ASSIGN result->mr_tab_popup->* TO <tab>.
-    READ TABLE <tab> INDEX iv_index ASSIGNING <row>.
-    IF <row> IS NOT ASSIGNED.
-      cl_abap_unit_assert=>fail( `ROW_NOT_FOUND` ).
-    ENDIF.
-    ASSIGN COMPONENT `ZZSELKZ` OF STRUCTURE <row> TO <selkz>.
-    IF sy-subrc <> 0.
-      cl_abap_unit_assert=>fail( `ZZSELKZ_NOT_FOUND` ).
-    ENDIF.
-    <selkz> = abap_true.
+    result->select_row( iv_index ).
 
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = `CONFIRM`.

@@ -1,3 +1,20 @@
+"! Value selection - a hit list to pick one row or several from, the popup
+"! behind a value help (F4), as an abap2UI5 popup app. The columns come from
+"! the line type of the table (RTTI), their headers from the DDIC labels,
+"! dates and times are shown in the user's format; the search filters on
+"! the server across all columns and keeps the rows already picked. The
+"! dialog holds a window of the hits (window_bind_tab( )): 100 rows, and the
+"! next ones as it grows. A column ZZSELKZ of the table preselects its rows
+"! and is not shown:
+"!   client->nav_app_call( z2ui5_cl_gui_pop_select=>factory( i_tab         = lt_carrier
+"!                                                          i_title       = `Airline`
+"!                                                          i_multiselect = abap_true ) ).
+"!   ...
+"!   DATA(ls_result) = CAST z2ui5_cl_gui_pop_select( client->get_app_prev( ) )->result( ).
+"!   IF ls_result-check_confirmed = abap_true.
+"!     lr_picked = ls_result-table.
+"! result-row is the first row picked, result-table all of them - both
+"! typed like the table passed, in its order (i_sort_field sorts the hits).
 CLASS z2ui5_cl_gui_pop_select DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -10,6 +27,23 @@ CLASS z2ui5_cl_gui_pop_select DEFINITION PUBLIC.
     " first component of the chosen row; empty with i_multiselect
     INTERFACES z2ui5_if_gui_pop_result.
 
+    CONSTANTS:
+      BEGIN OF cs_event,
+        confirm TYPE string VALUE `CONFIRM`,
+        cancel  TYPE string VALUE `CANCEL`,
+        search  TYPE string VALUE `SEARCH`,
+        "! the dialog asks for more rows (window_bind_tab( ))
+        rows    TYPE string VALUE `ROWS`,
+      END OF cs_event.
+
+    "! the rows the dialog asks for at a time
+    CONSTANTS cv_window TYPE i VALUE 100.
+    "! the column that marks a row as picked - in the table passed it
+    "! preselects
+    CONSTANTS cv_selkz TYPE string VALUE `ZZSELKZ`.
+    "! the column of the rows shown that holds the index of the row passed
+    CONSTANTS cv_row   TYPE string VALUE `ZZROW`.
+
     TYPES:
       BEGIN OF ty_s_result,
         row             TYPE REF TO data,
@@ -17,13 +51,27 @@ CLASS z2ui5_cl_gui_pop_select DEFINITION PUBLIC.
         check_confirmed TYPE abap_bool,
       END OF ty_s_result.
 
-    DATA ms_result           TYPE ty_s_result.
+    TYPES:
+      BEGIN OF ty_s_column,
+        name  TYPE string,
+        label TYPE string,
+      END OF ty_s_column.
+    TYPES ty_t_column TYPE STANDARD TABLE OF ty_s_column WITH DEFAULT KEY.
+
+    DATA ms_result TYPE ty_s_result.
     "! the caller's table, as factory( ) received it. It stays filled after
     "! the popup has returned: callers read it next to the result, e.g. to
     "! tell which of the offered rows were left unticked
-    DATA mr_tab              TYPE REF TO data.
-    DATA mr_tab_popup        TYPE REF TO data.
-    DATA mr_tab_popup_backup TYPE REF TO data.
+    DATA mr_tab    TYPE REF TO data.
+    "! the rows shown - a text column per column of the table, ZZSELKZ and
+    "! ZZROW: the hits loaded so far, in their order. Bound to the dialog
+    DATA mr_view   TYPE REF TO data.
+    "! the hits in all - the length the dialog shows, bound with the rows
+    DATA mv_total  TYPE i.
+    "! every row as text - public for the draft of abap2UI5, which keeps a
+    "! data reference between two roundtrips only as a public attribute.
+    "! Not to be changed from outside
+    DATA mr_all    TYPE REF TO data.
 
     CLASS-METHODS factory
       IMPORTING
@@ -43,198 +91,399 @@ CLASS z2ui5_cl_gui_pop_select DEFINITION PUBLIC.
     METHODS result
       RETURNING
         VALUE(result) TYPE ty_s_result.
+
+    "! the columns shown, in their order
+    METHODS get_columns
+      RETURNING
+        VALUE(result) TYPE ty_t_column.
+
+    "! mark row index of the table passed as picked - what a click does
+    METHODS select_row
+      IMPORTING
+        index TYPE i.
     " abap2ui5lint-enable unbound-public-attribute
 
   PROTECTED SECTION.
-    DATA check_table_line  TYPE abap_bool.
     DATA client            TYPE REF TO z2ui5_if_client.
     DATA title             TYPE string.
-    DATA sort_field        TYPE string.
     DATA content_width     TYPE string.
     DATA content_height    TYPE string.
     DATA growing_threshold TYPE string.
-    DATA descending        TYPE abap_bool.
     DATA multiselect       TYPE abap_bool.
     DATA event_confirmed   TYPE string.
     DATA event_canceled    TYPE string.
+    DATA check_table_line  TYPE abap_bool.
+    DATA mt_column         TYPE ty_t_column.
+    "! the hits of the search - per hit its row of mr_all, in their order
+    DATA mt_hit            TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+    "! the order of the rows of the table passed: i_sort_field
+    DATA mt_order          TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
 
-    METHODS on_event.
-    METHODS display.
-    METHODS set_output_table.
-    METHODS on_event_confirm.
-    METHODS on_event_search.
+    METHODS rows_build
+      IMPORTING
+        sort_field TYPE string
+        descending TYPE abap_bool.
 
-    "! the index in mr_tab_popup_backup of every row of mr_tab_popup - a
-    "! search leaves a part of the rows on screen. Protected, not private:
-    "! the draft of the app reaches no private attribute
-    DATA mt_visible TYPE STANDARD TABLE OF i WITH DEFAULT KEY.
+    "! hits skip + 1 to skip + top into the rows shown - the ones before
+    "! stay, as the dialog holds them
+    METHODS rows_load
+      IMPORTING
+        skip TYPE i
+        top  TYPE i.
+
+    "! the request of the dialog: more rows, or the first ones again
+    METHODS on_rows.
+
+    "! the marks of the rows shown into all rows - before a search replaces
+    "! the rows shown and before the pick is read
+    METHODS marks_keep.
+
+    METHODS on_search
+      IMPORTING
+        val TYPE string.
+
+    METHODS on_confirm
+      IMPORTING
+        path TYPE string.
+
+    METHODS view_display.
+
+    "! the DDIC label of an elementary type - empty without one
+    CLASS-METHODS label_of
+      IMPORTING
+        descr         TYPE REF TO cl_abap_typedescr
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! a value as the list shows it - dates and times in the user's format
+    CLASS-METHODS text_of
+      IMPORTING
+        val           TYPE any
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! a value as a key that sorts as the value does: a date, a time and a
+    "! text as they are, a number zero-padded behind its sign
+    CLASS-METHODS sort_key_of
+      IMPORTING
+        val           TYPE any
+      RETURNING
+        VALUE(result) TYPE string.
 
   PRIVATE SECTION.
-    "! mt_visible for the rows on screen, after mr_tab_popup was set anew
-    METHODS set_visible.
-
-    "! the selection of the rows on screen into mr_tab_popup_backup
-    METHODS sync_selection.
-
 ENDCLASS.
 
 
 CLASS z2ui5_cl_gui_pop_select IMPLEMENTATION.
 
   METHOD factory.
-    DATA temp42 TYPE string.
+
+    FIELD-SYMBOLS <source> TYPE STANDARD TABLE.
+    DATA lo_line   TYPE REF TO cl_abap_typedescr.
+    DATA lo_struct TYPE REF TO cl_abap_structdescr.
+    DATA lo_table  TYPE REF TO cl_abap_tabledescr.
+    DATA lt_comp   TYPE abap_component_tab.
+    DATA ls_comp   LIKE LINE OF lt_comp.
+    DATA ls_column TYPE ty_s_column.
 
     CREATE OBJECT r_result.
-
-    IF i_title IS NOT INITIAL.
-      temp42 = i_title.
-    ELSEIF i_multiselect = abap_true.
-      temp42 = `Multi Select`.
-    ELSE.
-      temp42 = `Single Select`.
-    ENDIF.
-    r_result->title = temp42.
-
-    r_result->sort_field        = i_sort_field.
-    r_result->descending        = i_descending.
-    r_result->content_height    = i_contentheight.
-    r_result->content_width     = i_contentwidth.
-    r_result->growing_threshold = i_growingthreshold.
     r_result->multiselect       = i_multiselect.
     r_result->event_confirmed   = i_event_confirmed.
     r_result->event_canceled    = i_event_canceled.
+    r_result->content_width     = i_contentwidth.
+    r_result->content_height    = i_contentheight.
+    r_result->growing_threshold = i_growingthreshold.
+    r_result->title             = i_title.
+    IF r_result->title IS INITIAL.
+      IF i_multiselect = abap_true.
+        r_result->title = `Multi Select`.
+      ELSE.
+        r_result->title = `Single Select`.
+      ENDIF.
+    ENDIF.
 
-    r_result->mr_tab            = z2ui5_cl_gui_util_context=>conv_copy_ref_data( i_tab ).
+    CREATE DATA r_result->mr_tab LIKE i_tab.
+    ASSIGN r_result->mr_tab->* TO <source>.
+    <source> = i_tab.
     CREATE DATA r_result->ms_result-row LIKE LINE OF i_tab.
     CREATE DATA r_result->ms_result-table LIKE i_tab.
+    " empty - the transpiled runtime copies the rows along with LIKE
+    ASSIGN r_result->ms_result-table->* TO <source>.
+    CLEAR <source>.
 
-  ENDMETHOD.
-
-  METHOD display.
-
-    FIELD-SYMBOLS <tab_out> TYPE STANDARD TABLE.
-    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA temp43 TYPE string_table.
-    DATA tab TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA lt_comp TYPE abap_component_tab.
-    DATA list TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA ls_comp LIKE LINE OF lt_comp.
-    DATA columns TYPE REF TO z2ui5_cl_ui5_view_builder.
-      DATA temp45 TYPE z2ui5_cl_gui_util_context=>ty_s_data_element_text-medium.
-      DATA data_element_name TYPE string.
-      DATA medium_label TYPE z2ui5_cl_gui_util_context=>ty_s_data_element_text-medium.
-      DATA text LIKE temp45.
-
-    ASSIGN mr_tab_popup->* TO <tab_out>.
-
-
-    popup = z2ui5_cl_ui5_view_builder=>factory(
-                      )->ele( n = `FragmentDefinition` ns = `core`
-                      )->a( n = `xmlns` v = `sap.m`
-                      )->a( n = `xmlns:core` v = `sap.ui.core` ).
-
-    CLEAR temp43.
-    INSERT `${$parameters>/value}` INTO TABLE temp43.
-    INSERT `${$parameters>/clearButtonPressed}` INTO TABLE temp43.
-
-    tab = popup->ele( `TableSelectDialog`
-                    )->a( n = `items` v = |\{path:'|
-                          && client->_bind_path( <tab_out> )
-                          && |', sorter : \{ path : '{ to_upper( sort_field ) }', descending : |
-                          && z2ui5_cl_gui_util_context=>boolean_abap_2_json( descending )
-                          && | \} \}|
-                    )->a( n = `cancel` v = client->_event( `CANCEL` )
-                    )->a( n = `search` v = client->_event(
-                               val   = `SEARCH`
-                               t_arg = temp43 )
-                    " the selection comes with the model (ZZSELKZ), not as an argument
-                    )->a( n = `confirm` v = client->_event( `CONFIRM` )
-                    )->a( n = `growing` b = abap_true
-                    )->a( n = `contentWidth` v = content_width
-                    )->a( n = `contentHeight` v = content_height
-                    )->a( n = `growingThreshold` v = growing_threshold
-                    )->a( n = `title` t = title
-                    )->a( n = `multiSelect` b = multiselect ).
-
-
-    lt_comp = z2ui5_cl_gui_util_context=>rtti_get_t_attri_by_any( <tab_out> ).
-    DELETE lt_comp WHERE name = `ZZSELKZ`.
-
-
-    list = tab->ele( `ColumnListItem`
-                     )->a( n = `vAlign` v = `Top`
-                     )->a( n = `selected` v = `{ZZSELKZ}` ).
-
-    cells = list->ele( `cells` ).
-
-
-    LOOP AT lt_comp INTO ls_comp.
-      cells->tag( `Text`
-          )->a( n = `text` v = |\{{ z2ui5_cl_ui5_view_builder=>component_path( ls_comp-name ) }\}| ).
-    ENDLOOP.
-
-
-    columns = tab->ele( `columns` ).
-    LOOP AT lt_comp INTO ls_comp.
-
-
-      data_element_name = z2ui5_cl_gui_util_context=>rtti_get_ddic_type_name( ls_comp-type ).
-
-      medium_label = z2ui5_cl_gui_util_context=>rtti_get_data_element_texts( data_element_name )-medium.
-      IF medium_label IS NOT INITIAL.
-        temp45 = medium_label.
-      ELSE.
-        temp45 = ls_comp-name.
+    " the columns: the elementary components, or the line itself
+    lo_table ?= cl_abap_typedescr=>describe_by_data( i_tab ).
+    lo_line = lo_table->get_table_line_type( ).
+    IF lo_line->kind = cl_abap_typedescr=>kind_struct.
+      lo_struct ?= lo_line.
+      lt_comp = lo_struct->get_components( ).
+      LOOP AT lt_comp INTO ls_comp WHERE name <> cv_selkz AND as_include = abap_false.
+        IF ls_comp-type->kind <> cl_abap_typedescr=>kind_elem.
+          CONTINUE.
+        ENDIF.
+        CLEAR ls_column.
+        ls_column-name  = ls_comp-name.
+        ls_column-label = label_of( ls_comp-type ).
+        IF ls_column-label IS INITIAL.
+          ls_column-label = ls_comp-name.
+        ENDIF.
+        INSERT ls_column INTO TABLE r_result->mt_column.
+      ENDLOOP.
+    ELSE.
+      r_result->check_table_line = abap_true.
+      CLEAR ls_column.
+      ls_column-name  = `TAB_LINE`.
+      ls_column-label = label_of( lo_line ).
+      IF ls_column-label IS INITIAL.
+        ls_column-label = `Value`.
       ENDIF.
+      INSERT ls_column INTO TABLE r_result->mt_column.
+    ENDIF.
 
-      text = temp45.
-      columns->ele( `Column`
-          )->a( n = `width` v = `8rem`
-          )->ele( `header`
-          )->tag( `Text`
-          )->a( n = `text` t = text ).
-    ENDLOOP.
-
-    client->popup_display( popup->stringify( ) ).
+    r_result->rows_build( sort_field = to_upper( i_sort_field )
+                          descending = i_descending ).
 
   ENDMETHOD.
 
-  METHOD z2ui5_if_app~main.
+  METHOD label_of.
 
-    me->client = client.
+    DATA lv_name  TYPE string.
+    DATA ls_texts TYPE z2ui5_cl_gui_util_context=>ty_s_data_element_text.
 
-    IF client->check_on_init( ) IS NOT INITIAL.
-      set_output_table( ).
-      display( ).
+    IF descr->kind <> cl_abap_typedescr=>kind_elem.
       RETURN.
-    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
-      " a restored draft (browser Forward, a reload): the popup went with
-      " the page - show it again
-      display( ).
+    ENDIF.
+    IF descr->is_ddic_type( ) = abap_false.
+      RETURN.
+    ENDIF.
+    IF descr->absolute_name CS `\TYPE-POOL=`.
+      RETURN.
+    ENDIF.
+    lv_name = substring_after( val = descr->absolute_name
+                               sub = `\TYPE=` ).
+    IF lv_name IS INITIAL.
       RETURN.
     ENDIF.
 
-    on_event( ).
+    ls_texts = z2ui5_cl_gui_util_context=>rtti_get_data_element_texts( lv_name ).
+    result = ls_texts-medium.
+    IF result IS INITIAL.
+      result = ls_texts-long.
+    ENDIF.
+    IF result = lv_name.
+      CLEAR result.
+    ENDIF.
 
   ENDMETHOD.
 
-  METHOD on_event.
+  METHOD text_of.
 
-    CASE client->get( )-event.
+    DATA lv_date TYPE d.
+    DATA lv_time TYPE t.
 
-      WHEN `CONFIRM`.
-        ms_result-check_confirmed = abap_true.
-        on_event_confirm( ).
-
-      WHEN `CANCEL`.
-        client->popup_destroy( ).
-        client->nav_app_leave( event = event_canceled ).
-
-      WHEN `SEARCH`.
-        on_event_search( ).
-
+    CASE cl_abap_typedescr=>describe_by_data( val )->type_kind.
+      WHEN cl_abap_typedescr=>typekind_date.
+        lv_date = val.
+        IF lv_date IS NOT INITIAL.
+          result = |{ lv_date DATE = USER }|.
+        ENDIF.
+      WHEN cl_abap_typedescr=>typekind_time.
+        lv_time = val.
+        result = |{ lv_time TIME = USER }|.
+      WHEN OTHERS.
+        result = |{ val }|.
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD sort_key_of.
+
+    DATA lv_number TYPE string.
+    DATA lv_dot    TYPE i.
+
+    CASE cl_abap_typedescr=>describe_by_data( val )->type_kind.
+      WHEN cl_abap_typedescr=>typekind_int OR cl_abap_typedescr=>typekind_int1
+          OR cl_abap_typedescr=>typekind_int2 OR cl_abap_typedescr=>typekind_packed
+          OR cl_abap_typedescr=>typekind_float OR `8`
+          OR cl_abap_typedescr=>typekind_decfloat16 OR cl_abap_typedescr=>typekind_decfloat34.
+        lv_number = |{ abs( val ) }|.
+        " the integer part padded to 31 digits - 9 before 10
+        lv_dot = find( val = lv_number sub = `.` ).
+        IF lv_dot < 0.
+          lv_dot = strlen( lv_number ).
+        ENDIF.
+        WHILE lv_dot < 31.
+          lv_number = `0` && lv_number.
+          lv_dot = lv_dot + 1.
+        ENDWHILE.
+        IF val < 0.
+          result = `0` && lv_number.
+        ELSE.
+          result = `1` && lv_number.
+        ENDIF.
+      WHEN OTHERS.
+        result = |{ val }|.
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD rows_build.
+
+    TYPES:
+      BEGIN OF ty_s_sort,
+        key   TYPE string,
+        index TYPE i,
+      END OF ty_s_sort.
+    DATA lt_sort    TYPE STANDARD TABLE OF ty_s_sort WITH DEFAULT KEY.
+    DATA ls_sort    TYPE ty_s_sort.
+    DATA lt_comp    TYPE abap_component_tab.
+    DATA ls_comp    LIKE LINE OF lt_comp.
+    DATA lv_flag    TYPE abap_bool.
+    DATA lr_row     TYPE REF TO data.
+    DATA lv_index   TYPE i.
+    DATA ls_column  TYPE ty_s_column.
+    DATA lo_table   TYPE REF TO cl_abap_tabledescr.
+    DATA lo_struct  TYPE REF TO cl_abap_structdescr.
+    DATA lo_flag    TYPE REF TO cl_abap_datadescr.
+    FIELD-SYMBOLS <source> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <all>    TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <src>    TYPE any.
+    FIELD-SYMBOLS <row>    TYPE any.
+    FIELD-SYMBOLS <value>  TYPE any.
+    FIELD-SYMBOLS <text>   TYPE any.
+    FIELD-SYMBOLS <mark>   TYPE any.
+
+    " every column as text - the user's format and a search on all of them
+    LOOP AT mt_column INTO ls_column.
+      CLEAR ls_comp.
+      ls_comp-name = ls_column-name.
+      ls_comp-type = cl_abap_elemdescr=>get_string( ).
+      INSERT ls_comp INTO TABLE lt_comp.
+    ENDLOOP.
+    lo_flag ?= cl_abap_typedescr=>describe_by_data( lv_flag ).
+    CLEAR ls_comp.
+    ls_comp-name = cv_selkz.
+    ls_comp-type = lo_flag.
+    INSERT ls_comp INTO TABLE lt_comp.
+    CLEAR ls_comp.
+    ls_comp-name = cv_row.
+    ls_comp-type = cl_abap_elemdescr=>get_i( ).
+    INSERT ls_comp INTO TABLE lt_comp.
+    lo_struct = cl_abap_structdescr=>create( lt_comp ).
+    lo_table = cl_abap_tabledescr=>create( lo_struct ).
+
+    CREATE DATA mr_all TYPE HANDLE lo_table.
+    CREATE DATA mr_view TYPE HANDLE lo_table.
+    ASSIGN mr_all->* TO <all>.
+    ASSIGN mr_tab->* TO <source>.
+
+    LOOP AT <source> ASSIGNING <src>.
+      lv_index = sy-tabix.
+      CREATE DATA lr_row LIKE LINE OF <all>.
+      ASSIGN lr_row->* TO <row>.
+
+      LOOP AT mt_column INTO ls_column.
+        ASSIGN COMPONENT ls_column-name OF STRUCTURE <row> TO <text>.
+        UNASSIGN <value>.
+        IF check_table_line = abap_true.
+          ASSIGN <src> TO <value>.
+        ELSE.
+          ASSIGN COMPONENT ls_column-name OF STRUCTURE <src> TO <value>.
+        ENDIF.
+        IF <value> IS ASSIGNED.
+          <text> = text_of( <value> ).
+          IF ls_column-name = sort_field.
+            ls_sort-key = sort_key_of( <value> ).
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
+
+      IF check_table_line = abap_false.
+        UNASSIGN <value>.
+        ASSIGN COMPONENT cv_selkz OF STRUCTURE <src> TO <value>.
+        IF <value> IS ASSIGNED.
+          ASSIGN COMPONENT cv_selkz OF STRUCTURE <row> TO <mark>.
+          <mark> = <value>.
+        ENDIF.
+      ENDIF.
+      ASSIGN COMPONENT cv_row OF STRUCTURE <row> TO <mark>.
+      <mark> = lv_index.
+
+      INSERT <row> INTO TABLE <all>.
+      ls_sort-index = lv_index.
+      INSERT ls_sort INTO TABLE lt_sort.
+      CLEAR ls_sort.
+    ENDLOOP.
+
+    " the order of the hits - i_sort_field, else the order of the table
+    IF sort_field IS NOT INITIAL.
+      IF descending = abap_true.
+        SORT lt_sort BY key DESCENDING index ASCENDING.
+      ELSE.
+        SORT lt_sort BY key ASCENDING index ASCENDING.
+      ENDIF.
+    ENDIF.
+    CLEAR mt_order.
+    LOOP AT lt_sort INTO ls_sort.
+      INSERT ls_sort-index INTO TABLE mt_order.
+    ENDLOOP.
+    mt_hit = mt_order.
+
+    rows_load( skip = 0
+               top  = cv_window ).
+
+  ENDMETHOD.
+
+  METHOD rows_load.
+
+    FIELD-SYMBOLS <view> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <all>  TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <row>  TYPE any.
+    DATA lv_hit  TYPE i.
+    DATA lv_from TYPE i.
+
+    ASSIGN mr_view->* TO <view>.
+    ASSIGN mr_all->* TO <all>.
+    IF skip = 0.
+      CLEAR <view>.
+    ENDIF.
+    lv_from = lines( <view> ) + 1.
+    LOOP AT mt_hit INTO lv_hit FROM lv_from.
+      IF lines( <view> ) >= skip + top.
+        EXIT.
+      ENDIF.
+      READ TABLE <all> ASSIGNING <row> INDEX lv_hit.
+      IF sy-subrc = 0.
+        INSERT <row> INTO TABLE <view>.
+      ENDIF.
+    ENDLOOP.
+    mv_total = lines( mt_hit ).
+
+  ENDMETHOD.
+
+  METHOD on_rows.
+
+    FIELD-SYMBOLS <request> TYPE z2ui5_if_client=>ty_s_window_request.
+    FIELD-SYMBOLS <view>    TYPE STANDARD TABLE.
+    DATA lr_request TYPE REF TO data.
+
+    lr_request = client->get( )-r_event_data.
+    IF lr_request IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    ASSIGN lr_request->* TO <request>.
+    ASSIGN mr_view->* TO <view>.
+    " the marks of the rows the dialog held, before others replace them -
+    " the dialog sorts and filters nothing of its own, a SORT or a FILTER
+    " loads the first rows again
+    marks_keep( ).
+    IF <request>-reason = z2ui5_if_client=>cs_window_reason-more.
+      rows_load( skip = lines( <view> )
+                 top  = <request>-top ).
+    ELSE.
+      rows_load( skip = 0
+                 top  = <request>-top ).
+    ENDIF.
 
   ENDMETHOD.
 
@@ -244,202 +493,268 @@ CLASS z2ui5_cl_gui_pop_select IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD set_output_table.
+  METHOD get_columns.
 
-    DATA lr_row TYPE REF TO data.
-
-    FIELD-SYMBOLS <tab>      TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <tab_out>  TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <tab_out2> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row>      TYPE any.
-    FIELD-SYMBOLS <row2>     TYPE any.
-    FIELD-SYMBOLS <field>    TYPE any.
-    DATA ls_sel_tab_type TYPE z2ui5_cl_gui_util_context=>ty_s_sel_tab_type.
-
-    ASSIGN mr_tab->* TO <tab>.
-
-
-    ls_sel_tab_type = z2ui5_cl_gui_util_context=>rtti_create_sel_tab_type( ir_tab = mr_tab
-                                                                     add_sel_field      = abap_true ).
-    check_table_line = ls_sel_tab_type-check_table_line.
-
-    CREATE DATA mr_tab_popup TYPE HANDLE ls_sel_tab_type-tabledescr.
-    CREATE DATA mr_tab_popup_backup TYPE HANDLE ls_sel_tab_type-tabledescr.
-
-    ASSIGN mr_tab_popup->* TO <tab_out>.
-    ASSIGN mr_tab_popup_backup->* TO <tab_out2>.
-    LOOP AT <tab> ASSIGNING <row>.
-
-      CREATE DATA lr_row LIKE LINE OF <tab_out>.
-      ASSIGN lr_row->* TO <row2>.
-      IF check_table_line = abap_true.
-        UNASSIGN <field>.
-        ASSIGN lr_row->(`TAB_LINE`) TO <field>.
-        ASSERT <field> IS ASSIGNED.
-        <field> = <row>.
-      ELSE.
-        MOVE-CORRESPONDING <row> TO <row2>.
-      ENDIF.
-      INSERT <row2> INTO TABLE <tab_out>.
-
-    ENDLOOP.
-
-    <tab_out2> = <tab_out>.
-    set_visible( ).
+    result = mt_column.
 
   ENDMETHOD.
 
-  METHOD on_event_confirm.
+  METHOD select_row.
 
-    FIELD-SYMBOLS <tab>                 TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <table_result>        TYPE ANY TABLE.
-    FIELD-SYMBOLS <row_selected>        TYPE any.
-    FIELD-SYMBOLS <selkz>               TYPE any.
-    FIELD-SYMBOLS <row_result>          TYPE any.
-    FIELD-SYMBOLS <table_line_selected> TYPE any.
+    FIELD-SYMBOLS <tab>  TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <row>  TYPE any.
+    FIELD-SYMBOLS <comp> TYPE any.
+    DATA lt_tab TYPE STANDARD TABLE OF REF TO data WITH DEFAULT KEY.
+    DATA lr_tab TYPE REF TO data.
 
-    " the rows of the backup - a selection made before a search hid its
-    " row counts as well
-    sync_selection( ).
-
-    ASSIGN mr_tab_popup_backup->* TO <tab>.
-    ASSIGN ms_result-table->* TO <table_result>.
-    ASSIGN ms_result-row->* TO <row_result>.
-
-    " the result only contains rows of this confirmation
-    CLEAR <table_result>.
-
-    LOOP AT <tab> ASSIGNING <row_selected>.
-
-      ASSIGN COMPONENT `ZZSELKZ` OF STRUCTURE <row_selected> TO <selkz>.
-      ASSERT sy-subrc = 0.
-      IF <selkz> = abap_false.
-        CONTINUE.
-      ENDIF.
-
-      IF check_table_line = abap_true.
-        ASSIGN COMPONENT `TAB_LINE` OF STRUCTURE <row_selected> TO <table_line_selected>.
-        ASSERT sy-subrc = 0.
-        <row_result> = <table_line_selected>.
-      ELSE.
-        CLEAR <row_result>.
-        MOVE-CORRESPONDING <row_selected> TO <row_result>.
-      ENDIF.
-
-      INSERT <row_result> INTO TABLE <table_result>.
-      IF multiselect = abap_false.
-        EXIT.
-      ENDIF.
-
-    ENDLOOP.
-
-    client->popup_destroy( ).
-    client->nav_app_leave( event  = event_confirmed
-                           r_data = <table_result> ).
-
-  ENDMETHOD.
-
-  METHOD on_event_search.
-
-    FIELD-SYMBOLS <tab_out>        TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <tab_out_backup> TYPE STANDARD TABLE.
-
-    " keep what was selected before the rows are filtered anew - the
-    " backup had the selection of the start, every search lost the ticks
-    sync_selection( ).
-
-    ASSIGN mr_tab_popup->* TO <tab_out>.
-    ASSIGN mr_tab_popup_backup->* TO <tab_out_backup>.
-
-    <tab_out> = <tab_out_backup>.
-
-    z2ui5_cl_gui_util_context=>itab_filter_by_val( EXPORTING val = client->get_event_arg( )
-                                                 ignore_case     = abap_true
-                                       CHANGING  tab             = <tab_out> ).
-
-    set_visible( ).
-
-  ENDMETHOD.
-
-  METHOD set_visible.
-
-    FIELD-SYMBOLS <tab_out>    TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <tab_backup> TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row>        TYPE any.
-    FIELD-SYMBOLS <row_backup> TYPE any.
-    DATA lv_from TYPE i.
-        DATA lv_index LIKE sy-tabix.
-
-    ASSIGN mr_tab_popup->* TO <tab_out>.
-    ASSIGN mr_tab_popup_backup->* TO <tab_backup>.
-
-    " the rows on screen are the rows of the backup the search left, in the
-    " order of the backup - each one is the next equal row there
-    CLEAR mt_visible.
-
-    lv_from = 1.
-    LOOP AT <tab_out> ASSIGNING <row>.
-      LOOP AT <tab_backup> ASSIGNING <row_backup> FROM lv_from.
-
-        lv_index = sy-tabix.
-        lv_from = lv_index + 1.
-        IF <row_backup> = <row>.
-          INSERT lv_index INTO TABLE mt_visible.
-          EXIT.
+    " the rows shown and all rows - a row need not be loaded to be picked
+    INSERT mr_view INTO TABLE lt_tab.
+    INSERT mr_all INTO TABLE lt_tab.
+    LOOP AT lt_tab INTO lr_tab.
+      ASSIGN lr_tab->* TO <tab>.
+      LOOP AT <tab> ASSIGNING <row>.
+        ASSIGN COMPONENT cv_row OF STRUCTURE <row> TO <comp>.
+        IF <comp> = index.
+          ASSIGN COMPONENT cv_selkz OF STRUCTURE <row> TO <comp>.
+          <comp> = abap_true.
+        ELSEIF multiselect = abap_false.
+          ASSIGN COMPONENT cv_selkz OF STRUCTURE <row> TO <comp>.
+          <comp> = abap_false.
         ENDIF.
       ENDLOOP.
     ENDLOOP.
 
   ENDMETHOD.
 
-  METHOD sync_selection.
+  METHOD z2ui5_if_app~main.
 
-    FIELD-SYMBOLS <tab_out>      TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <tab_backup>   TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <row>          TYPE any.
-    FIELD-SYMBOLS <row_backup>   TYPE any.
-    FIELD-SYMBOLS <selkz>        TYPE any.
-    FIELD-SYMBOLS <selkz_backup> TYPE any.
-      DATA temp46 TYPE i.
-      DATA temp47 TYPE i.
-      DATA lv_index LIKE temp46.
+    me->client = client.
 
-    ASSIGN mr_tab_popup->* TO <tab_out>.
-    ASSIGN mr_tab_popup_backup->* TO <tab_backup>.
-
-    " a single selection replaces one hidden by a search
-    IF multiselect = abap_false.
-      LOOP AT <tab_backup> ASSIGNING <row_backup>.
-        ASSIGN COMPONENT `ZZSELKZ` OF STRUCTURE <row_backup> TO <selkz_backup>.
-        ASSERT sy-subrc = 0.
-        CLEAR <selkz_backup>.
-      ENDLOOP.
+    IF client->check_on_init( ) IS NOT INITIAL.
+      view_display( ).
+      RETURN.
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
+      " a restored draft (browser Forward, a reload): the popup went with
+      " the page - show it again
+      view_display( ).
+      RETURN.
     ENDIF.
 
-    LOOP AT <tab_out> ASSIGNING <row>.
+    CASE client->get( )-event.
+      WHEN cs_event-search.
+        on_search( client->get_event_arg( ) ).
+      WHEN cs_event-rows.
+        on_rows( ).
+      WHEN cs_event-confirm.
+        on_confirm( client->get_event_arg( ) ).
+      WHEN cs_event-cancel.
+        client->popup_destroy( ).
+        client->nav_app_leave( event = event_canceled ).
+    ENDCASE.
 
-      CLEAR temp46.
+  ENDMETHOD.
 
-      READ TABLE mt_visible INTO temp47 INDEX sy-tabix.
+  METHOD marks_keep.
+
+    FIELD-SYMBOLS <view>  TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <all>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <row>   TYPE any.
+    FIELD-SYMBOLS <index> TYPE any.
+    FIELD-SYMBOLS <mark>  TYPE any.
+    FIELD-SYMBOLS <line>  TYPE any.
+    FIELD-SYMBOLS <keep>  TYPE any.
+
+    ASSIGN mr_view->* TO <view>.
+    ASSIGN mr_all->* TO <all>.
+
+    LOOP AT <view> ASSIGNING <row>.
+      ASSIGN COMPONENT cv_row OF STRUCTURE <row> TO <index>.
+      ASSIGN COMPONENT cv_selkz OF STRUCTURE <row> TO <mark>.
+      READ TABLE <all> ASSIGNING <line> INDEX <index>.
       IF sy-subrc = 0.
-        temp46 = temp47.
+        ASSIGN COMPONENT cv_selkz OF STRUCTURE <line> TO <keep>.
+        <keep> = <mark>.
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD on_search.
+
+    FIELD-SYMBOLS <all>  TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <row>  TYPE any.
+    FIELD-SYMBOLS <text> TYPE any.
+    DATA lv_search TYPE string.
+    DATA lv_index  TYPE i.
+    DATA ls_column TYPE ty_s_column.
+
+    marks_keep( ).
+    ASSIGN mr_all->* TO <all>.
+
+    " the hits anew, in the order of the rows, and their first window - the
+    " response sends both
+    CLEAR mt_hit.
+    lv_search = condense( val ).
+    " CS ignores the case
+    LOOP AT mt_order INTO lv_index.
+      READ TABLE <all> ASSIGNING <row> INDEX lv_index.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+      LOOP AT mt_column INTO ls_column.
+        ASSIGN COMPONENT ls_column-name OF STRUCTURE <row> TO <text>.
+        IF lv_search IS INITIAL OR <text> CS lv_search.
+          INSERT lv_index INTO TABLE mt_hit.
+          EXIT.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+    rows_load( skip = 0
+               top  = cv_window ).
+
+  ENDMETHOD.
+
+  METHOD on_confirm.
+
+    FIELD-SYMBOLS <view>   TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <all>    TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <source> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <picked> TYPE STANDARD TABLE.
+    FIELD-SYMBOLS <first>  TYPE any.
+    FIELD-SYMBOLS <row>    TYPE any.
+    FIELD-SYMBOLS <comp>   TYPE any.
+    FIELD-SYMBOLS <src>    TYPE any.
+    DATA lv_pick  TYPE i.
+    DATA lv_index TYPE i.
+    DATA lv_last  TYPE string.
+
+    marks_keep( ).
+    ASSIGN mr_view->* TO <view>.
+    ASSIGN mr_all->* TO <all>.
+    ASSIGN mr_tab->* TO <source>.
+    ASSIGN ms_result-table->* TO <picked>.
+    ASSIGN ms_result-row->* TO <first>.
+    CLEAR: <picked>, <first>.
+
+    " a single pick comes as the path of the row clicked: /NAME/index
+    IF multiselect = abap_false AND path IS NOT INITIAL.
+      lv_last = segment( val   = path
+                         sep   = `/`
+                         index = -1 ).
+      IF lv_last CO `0123456789` AND strlen( lv_last ) <= 9.
+        " the rows shown are what the dialog shows - the position is the row
+        lv_index = lv_last + 1.
+        READ TABLE <view> ASSIGNING <row> INDEX lv_index.
+        IF sy-subrc = 0.
+          ASSIGN COMPONENT cv_row OF STRUCTURE <row> TO <comp>.
+          lv_pick = <comp>.
+        ENDIF.
+      ENDIF.
+    ENDIF.
+
+    " the picks in the order of the table passed
+    LOOP AT <all> ASSIGNING <row>.
+      ASSIGN COMPONENT cv_row OF STRUCTURE <row> TO <comp>.
+      lv_index = <comp>.
+      IF lv_pick > 0.
+        IF lv_index <> lv_pick.
+          CONTINUE.
+        ENDIF.
+      ELSE.
+        ASSIGN COMPONENT cv_selkz OF STRUCTURE <row> TO <comp>.
+        IF <comp> = abap_false.
+          CONTINUE.
+        ENDIF.
       ENDIF.
 
-      lv_index = temp46.
-      IF lv_index <= 0.
+      READ TABLE <source> ASSIGNING <src> INDEX lv_index.
+      IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
-      UNASSIGN <row_backup>.
-      READ TABLE <tab_backup> INDEX lv_index ASSIGNING <row_backup>.
-      IF <row_backup> IS NOT ASSIGNED.
-        CONTINUE.
+      IF <picked> IS INITIAL.
+        <first> = <src>.
       ENDIF.
-      ASSIGN COMPONENT `ZZSELKZ` OF STRUCTURE <row> TO <selkz>.
-      ASSERT sy-subrc = 0.
-      ASSIGN COMPONENT `ZZSELKZ` OF STRUCTURE <row_backup> TO <selkz_backup>.
-      ASSERT sy-subrc = 0.
-      <selkz_backup> = <selkz>.
+      INSERT <src> INTO TABLE <picked>.
+      IF multiselect = abap_false.
+        EXIT.
+      ENDIF.
     ENDLOOP.
+
+    ms_result-check_confirmed = abap_true.
+    client->popup_destroy( ).
+    client->nav_app_leave( event = event_confirmed ).
+
+  ENDMETHOD.
+
+  METHOD view_display.
+
+    FIELD-SYMBOLS <view> TYPE STANDARD TABLE.
+    DATA lo_dialog  TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lo_cells   TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA lo_columns TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA ls_column  TYPE ty_s_column.
+    DATA lv_width   TYPE string.
+
+    ASSIGN mr_view->* TO <view>.
+
+    lv_width = content_width.
+    IF lv_width IS INITIAL.
+      IF lines( mt_column ) > 3.
+        lv_width = `60rem`.
+      ELSE.
+        lv_width = `40rem`.
+      ENDIF.
+    ENDIF.
+
+    lo_dialog = z2ui5_cl_ui5_view_builder=>factory(
+        )->ele( n = `FragmentDefinition` ns = `core`
+        )->a( n = `xmlns`      v = `sap.m`
+        )->a( n = `xmlns:core` v = `sap.ui.core`
+        )->ele( `TableSelectDialog`
+        )->a( n = `title`         t = title
+        " a hit list can be long: the browser gets 100 rows at a time and the
+        " next ones as the dialog grows (window_bind_tab( ), the event rows);
+        " the search filters on the server and the response sends its first
+        " window
+        )->a( n = `items`         v = client->window_bind_tab( val    = <view>
+                                                               total  = mv_total
+                                                               event  = cs_event-rows
+                                                               window = cv_window )
+        )->a( n = `multiSelect`   b = multiselect
+        )->a( n = `growing`       b = abap_true
+        )->a( n = `contentWidth`  v = lv_width
+        )->a( n = `search`        v = client->_event( val = cs_event-search
+                                                      arg = `${$parameters>/value}` )
+        " the path of the row picked - selectedContexts[0] cannot be read in
+        " the browser (a binding path has no index syntax), the item can
+        )->a( n = `confirm`       v = client->_event( val = cs_event-confirm
+                                                      arg = `${$parameters>/selectedItem} ? ${$parameters>/selectedItem}.getBindingContext().getPath() : ''` )
+        )->a( n = `cancel`        v = client->_event( cs_event-cancel ) ).
+    IF content_height IS NOT INITIAL.
+      lo_dialog->a( n = `contentHeight` v = content_height ).
+    ENDIF.
+    IF growing_threshold IS NOT INITIAL.
+      lo_dialog->a( n = `growingThreshold` v = growing_threshold ).
+    ENDIF.
+
+    lo_cells = lo_dialog->ele( `ColumnListItem`
+        )->a( n = `vAlign`   v = `Top`
+        )->a( n = `selected` v = |\{{ cv_selkz }\}|
+        )->ele( `cells` ).
+    LOOP AT mt_column INTO ls_column.
+      lo_cells->tag( `Text`
+          )->a( n = `text` v = |\{{ z2ui5_cl_ui5_view_builder=>component_path( ls_column-name ) }\}| ).
+    ENDLOOP.
+
+    lo_columns = lo_dialog->ele( `columns` ).
+    LOOP AT mt_column INTO ls_column.
+      lo_columns->ele( `Column`
+          )->ele( `header`
+          )->tag( `Text`
+          )->a( n = `text` t = ls_column-label ).
+    ENDLOOP.
+
+    client->popup_display( lo_dialog->stringify( ) ).
 
   ENDMETHOD.
 
@@ -464,7 +779,7 @@ CLASS z2ui5_cl_gui_pop_select IMPLEMENTATION.
     FIELD-SYMBOLS <row>   TYPE any.
     FIELD-SYMBOLS <value> TYPE any.
 
-    IF multiselect = abap_true OR ms_result-row IS NOT BOUND.
+    IF multiselect = abap_true OR ms_result-check_confirmed = abap_false OR ms_result-row IS NOT BOUND.
       RETURN.
     ENDIF.
 
