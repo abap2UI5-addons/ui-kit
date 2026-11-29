@@ -83,7 +83,7 @@ are; `sync-check` compares them with it.
 [abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
 and ui-toolkit vendors them **for the addons built on it as well**:
-app-table-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_utk_util_*` instead of
+app-system-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_utk_util_*` instead of
 keeping copies of their own. So the copy holds what ui-toolkit **and its
 consumers** use, nothing more:
 
@@ -93,6 +93,8 @@ consumers** use, nothing more:
 | `z2ui5_cl_utk_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
 | `z2ui5_cl_utk_util_db` / `z2ui5_utk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
 | `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_error`, as-is | all |
+| `z2ui5_cl_utk_util_http` | `zabaputil_cl_util_http`, as-is | `z2ui5_cl_utk_util_ai` |
+| `z2ui5_cl_utk_util_ai` | `zabaputil_cl_util_ai`, as-is | the chat popup and the assistance of `pop_textedit` |
 | `src/00/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
 | `src/00/srt` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
 
@@ -101,8 +103,10 @@ with its helpers, here - not in the consumer. The filter methods
 (`filter_get_sql_where( )`, `filter_itab( )`, ...) are public API that the
 README documents. `.github/scripts/vendor-mirror.mjs` refreshes the mirrors
 (monthly, `vendor-mirror.yaml`); abaplint reports nothing for them, and the
-style rules skip the abap-util copies (`abaplint.jsonc`): they stay as
-abap-util ships them.
+style rules skip the abap-util copies (`abaplint.jsonc`, `definitions_top`
+excludes `src/00/z2ui5_c[lx]_utk_util_*`): they stay as abap-util ships
+them - in v750, refreshed by a script that takes the methods reached and
+their helpers from the master and renames them.
 
 1. **Never the legacy `z2ui5_cl_util*` / `z2ui5_cx_util_error`.** They left
    the core with its `src/99/01` for

@@ -1,6 +1,6 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "b8202278caea96530dcaa9e63097b3452bcbb1d9",
+  "commit": "6a2aa236c4a5523e7718ccde2382d3706b1220d2",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
@@ -17,6 +17,14 @@
     [
       "z2ui5_cl_utk_util_db",
       "zabaputil_cl_util_db"
+    ],
+    [
+      "z2ui5_cl_utk_util_http",
+      "zabaputil_cl_util_http"
+    ],
+    [
+      "z2ui5_cl_utk_util_ai",
+      "zabaputil_cl_util_ai"
     ],
     [
       "z2ui5_utk4",
@@ -125,6 +133,14 @@
     {
       "copy": "src/00/z2ui5_cx_utk_util_error.clas.abap",
       "master": "src/zabaputil_cx_util_error.clas.abap"
+    },
+    {
+      "copy": "src/00/z2ui5_cl_utk_util_http.clas.abap",
+      "master": "src/zabaputil_cl_util_http.clas.abap"
+    },
+    {
+      "copy": "src/00/z2ui5_cl_utk_util_ai.clas.abap",
+      "master": "src/zabaputil_cl_util_ai.clas.abap"
     }
   ]
 }
