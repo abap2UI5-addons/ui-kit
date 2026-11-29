@@ -124,7 +124,7 @@ Differences beyond the names:
 | `z2ui5_cl_popup_image_edit` | `z2ui5_cl_utk_pop_img_edit` |
 | `z2ui5_cl_popup_to_inform` | `z2ui5_cl_utk_pop_inform` |
 | `z2ui5_cl_popup_input_val` | `z2ui5_cl_utk_pop_input` |
-| `z2ui5_cl_popup_js_loader` | `z2ui5_cl_utk_pop_js_load` |
+| `z2ui5_cl_popup_js_loader` | - (removed: abap2UI5 has no path for raw JavaScript - ship frontend code as a custom control) |
 | `z2ui5_cl_popup_messages` | `z2ui5_cl_utk_pop_messages` |
 | `z2ui5_cl_popup_msg_search` | `z2ui5_cl_utk_pop_msg_srch` |
 | `z2ui5_cl_popup_pdf` | `z2ui5_cl_utk_pop_pdf` |
@@ -276,7 +276,6 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_data` | always (only shows) | the data shown | empty |
 | `z2ui5_cl_utk_pop_demo_out`, `_html`, `_error` | always (only shows) | - | empty |
 | `z2ui5_cl_utk_pop_messages`, `_msgpopover` | always (only shows) | the messages shown (`ty_t_msg` of the class) | empty |
-| `z2ui5_cl_utk_pop_js_load` | always | `string`, `result( )`; with `factory_check_open_ui5` `abap_bool`, `mv_is_open_ui5` | `result( )`; with `factory_check_open_ui5` the UI5 runtime |
 
 `value( )` references the popup's own attribute, not a copy. Copy the value
 (`DATA(r) = CAST <type>( popup->value( ) ).` then `my_field = r->*.`); do not
@@ -797,7 +796,7 @@ compares the two.
 * Messages, Error & Input Validation (`z2ui5_cl_utk_pop_messages`, `z2ui5_cl_utk_pop_error`, `z2ui5_cl_utk_pop_input`)
 * Message popover - a MessagePopover with a count per type, opened by a control of your view (`z2ui5_cl_utk_pop_popover`)
 * Range Selection - one field (`z2ui5_cl_utk_pop_range`) or several fields, optionally with selection variants (`z2ui5_cl_utk_pop_filter`)
-* Image Editor & JS Loader (`z2ui5_cl_utk_pop_img_edit`, `z2ui5_cl_utk_pop_js_load` - only `factory_check_open_ui5`, whether the frontend runs OpenUI5; the script of `factory( i_js )` is not run any more, since abap2UI5 has no path for raw JavaScript - ship frontend code as a custom control)
+* Image Editor (`z2ui5_cl_utk_pop_img_edit`)
 * Value-Help & Search-Help - a search help opened by field or by name, with prefilled fields (`z2ui5_cl_utk_pop_val_help`, `z2ui5_cl_utk_pop_shlp`)
 * Calculator built with CSS grid (`z2ui5_cl_utk_pop_calc`)
 * Developer text search - data elements (DD04T) and messages (T100) in two languages (`z2ui5_cl_utk_pop_dtelsrch`, `z2ui5_cl_utk_pop_msg_srch`)
