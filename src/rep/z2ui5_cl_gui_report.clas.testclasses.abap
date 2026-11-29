@@ -2580,6 +2580,7 @@ DATA lt_air TYPE temp6.
 
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
     FIELD-SYMBOLS <box> TYPE any.
+    FIELD-SYMBOLS <row> TYPE any.
     DATA temp114 TYPE z2ui5_cl_gui_alv=>ty_t_row.
     DATA temp116 TYPE z2ui5_cl_gui_alv=>ty_t_row.
     DATA temp118 TYPE z2ui5_cl_gui_alv=>ty_t_row.
@@ -2593,7 +2594,8 @@ DATA lt_air TYPE temp6.
     ASSIGN mo_report->mr_cgui_alv_box->* TO <tab>.
     cl_abap_unit_assert=>assert_equals( act = lines( <tab> )
                                         exp = 3 ).
-    READ TABLE <tab> INDEX 2 ASSIGNING <box>.
+    READ TABLE <tab> INDEX 2 ASSIGNING <row>.
+    ASSIGN COMPONENT z2ui5_cl_gui_alv=>cv_box_field OF STRUCTURE <row> TO <box>.
     <box> = abap_true.
 
 

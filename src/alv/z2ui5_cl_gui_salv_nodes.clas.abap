@@ -83,9 +83,8 @@ CLASS z2ui5_cl_gui_salv_nodes IMPLEMENTATION.
 
     temp1 = related_node.
 
-    temp4 = related_node.
-
     IF condense( temp1 ) CO `0123456789` AND related_node IS NOT INITIAL.
+      temp4 = related_node.
       temp5 = temp4.
     ELSE.
       CLEAR temp5.

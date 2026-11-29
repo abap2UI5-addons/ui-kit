@@ -316,13 +316,13 @@ CLASS z2ui5_cl_gui_gui IMPLEMENTATION.
       " the parameters the handler method takes - an event handler names a
       " part of the event's parameters
 
-      temp2 ?= cl_abap_typedescr=>describe_by_object_ref( ls_handler-handler ).
-
-      temp1 ?= cl_abap_typedescr=>describe_by_name( ls_handler-class ).
-
+      " each cast in its own branch: the class of a handler object is
+      " never looked up by name (an instance handler has no class name)
       IF ls_handler-handler IS BOUND.
+        temp2 ?= cl_abap_typedescr=>describe_by_object_ref( ls_handler-handler ).
         temp4 = temp2.
       ELSE.
+        temp1 ?= cl_abap_typedescr=>describe_by_name( ls_handler-class ).
         temp4 = temp1.
       ENDIF.
 

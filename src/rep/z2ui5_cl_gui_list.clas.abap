@@ -962,9 +962,8 @@ CLASS z2ui5_cl_gui_list IMPLEMENTATION.
         mv_body_line = ls_item-line.
         " SKIP n is n lines of the page
 
-        temp87 = ls_item-text.
-
         IF ls_item-kind = cs_kind-skip.
+          temp87 = ls_item-text.
           temp9 = nmax( val1 = 1 val2 = temp87 ).
         ELSE.
           temp9 = 1.
@@ -1341,9 +1340,8 @@ CLASS z2ui5_cl_gui_list IMPLEMENTATION.
 
           lv_cur_decimals = currency_decimals( currency ).
 
-          temp106 ?= lo_descr.
-
           IF lv_kind = cl_abap_typedescr=>typekind_packed.
+            temp106 ?= lo_descr.
             temp11 = temp106->decimals.
           ELSE.
             temp11 = 0.
@@ -1379,11 +1377,10 @@ CLASS z2ui5_cl_gui_list IMPLEMENTATION.
             lv_number = lv_number / ( temp108 ** round ).
           ENDIF.
 
-          temp109 ?= lo_descr.
-
           IF decimals >= 0.
             temp12 = decimals.
           ELSEIF lv_kind = cl_abap_typedescr=>typekind_packed.
+            temp109 ?= lo_descr.
             temp12 = temp109->decimals.
           ELSE.
             temp12 = 0.

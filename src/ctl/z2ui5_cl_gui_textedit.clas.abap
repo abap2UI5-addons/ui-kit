@@ -551,9 +551,8 @@ CLASS z2ui5_cl_gui_textedit IMPLEMENTATION.
 
           lo_field = cl_abap_typedescr=>describe_by_data( <text> ).
 
-          temp139 ?= lo_field.
-
           IF lo_field->type_kind = cl_abap_typedescr=>typekind_char.
+            temp139 ?= lo_field.
             temp21 = temp139->output_length.
           ELSE.
             temp21 = 0.
