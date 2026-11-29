@@ -809,7 +809,7 @@ compares the two.
 * Developer text search - data elements (DD04T) and messages (T100) in two languages (`z2ui5_cl_utk_pop_dtelsrch`, `z2ui5_cl_utk_pop_msg_srch`)
 * Transport Requests (`z2ui5_cl_utk_pop_show_tr`)
 * Attachments of a business object - list, upload, download, delete with a confirmation (`z2ui5_cl_utk_pop_attach`). By default the GOS attachments SAP GUI shows under Services for Object - Standard ABAP only, and without an authorization check: `i_store_class` names your own `z2ui5_if_utk_pop_store` for another store or for your checks; `i_read_only`, `i_file_type` and `i_max_size` limit what a user may do. Embeds into a page (`mo_parent_view`).
-* Application log - the messages of a log (`bal_read`) or of messages you have, filtered by type, as BAL_DSP_LOG_DISPLAY shows them; embeds into a page (`z2ui5_cl_utk_pop_log`)
+* Application log - the messages of a log (`bal_read`), of one log by its handle (`factory_by_handle`, `bal_read_by_handle`) or of messages you have, filtered by type, as BAL_DSP_LOG_DISPLAY shows them; embeds into a page (`z2ui5_cl_utk_pop_log`)
 * Send as Mail - recipient, copy, subject, text and your attachments, sent with `mail_send` (`z2ui5_cl_utk_pop_mail`)
 * Execute in Background - a report as a job at once or at a date and time, once or every hour, day, week or month; Standard ABAP only (`z2ui5_cl_utk_pop_job`)
 * Choose a month - month and year as YYYYMM (`z2ui5_cl_utk_pop_month`)

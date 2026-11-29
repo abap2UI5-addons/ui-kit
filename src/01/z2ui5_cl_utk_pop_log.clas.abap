@@ -4,7 +4,8 @@
 "!   client->nav_app_call( z2ui5_cl_utk_pop_log=>factory( i_object    = `ZMY_APP`
 "!                                                       i_subobject = `IMPORT`
 "!                                                       i_id        = lv_run ) ).
-"! factory_by_msg( ) shows messages the caller has already. Embedded
+"! factory_by_handle( ) shows exactly one log, by the handle bal_search
+"! returned; factory_by_msg( ) shows messages the caller has already. Embedded
 "! (mo_parent_view set) it is the message list inside a host page - the
 "! application log tool of app-system-cockpit shows it that way.
 CLASS z2ui5_cl_utk_pop_log DEFINITION PUBLIC.
@@ -56,6 +57,15 @@ CLASS z2ui5_cl_utk_pop_log DEFINITION PUBLIC.
       RETURNING
         VALUE(r_result) TYPE REF TO z2ui5_cl_utk_pop_log.
 
+    "! one log, by the handle bal_search returned (bal_read_by_handle) -
+    "! factory( ) shows every log of the object, subobject and number
+    CLASS-METHODS factory_by_handle
+      IMPORTING
+        i_log_handle    TYPE clike
+        i_title         TYPE string DEFAULT `Application Log`
+      RETURNING
+        VALUE(r_result) TYPE REF TO z2ui5_cl_utk_pop_log.
+
     "! messages the caller already has
     CLASS-METHODS factory_by_msg
       IMPORTING
@@ -100,6 +110,7 @@ CLASS z2ui5_cl_utk_pop_log DEFINITION PUBLIC.
     DATA object      TYPE string.
     DATA subobject   TYPE string.
     DATA id          TYPE string.
+    DATA log_handle  TYPE string.
     DATA mt_msg      TYPE z2ui5_cl_utk_util_context=>ty_t_msg.
     DATA mv_by_msg   TYPE abap_bool.
     DATA embed_initialized TYPE abap_bool.
@@ -124,6 +135,14 @@ CLASS z2ui5_cl_utk_pop_log IMPLEMENTATION.
     r_result->object    = i_object.
     r_result->subobject = i_subobject.
     r_result->id        = i_id.
+
+  ENDMETHOD.
+
+  METHOD factory_by_handle.
+
+    CREATE OBJECT r_result.
+    r_result->title      = i_title.
+    r_result->log_handle = i_log_handle.
 
   ENDMETHOD.
 
@@ -164,7 +183,16 @@ CLASS z2ui5_cl_utk_pop_log IMPLEMENTATION.
 
     DATA lx_error TYPE REF TO cx_root.
 
-    IF mv_by_msg = abap_false.
+    IF mv_by_msg = abap_false AND log_handle IS NOT INITIAL.
+      TRY.
+          mt_msg = z2ui5_cl_utk_util_context=>bal_read_by_handle( log_handle ).
+          IF mt_msg IS INITIAL.
+            mv_info = `The log has no messages`.
+          ENDIF.
+        CATCH cx_root INTO lx_error.
+          mv_info = lx_error->get_text( ).
+      ENDTRY.
+    ELSEIF mv_by_msg = abap_false.
       TRY.
           mt_msg = z2ui5_cl_utk_util_context=>bal_read( object    = object
                                                         subobject = subobject

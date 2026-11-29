@@ -17,6 +17,7 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS filter_errors     FOR TESTING RAISING cx_static_check.
     METHODS row_types         FOR TESTING RAISING cx_static_check.
     METHODS log_not_readable  FOR TESTING RAISING cx_static_check.
+    METHODS handle_unknown    FOR TESTING RAISING cx_static_check.
     METHODS close_confirms    FOR TESTING RAISING cx_static_check.
     METHODS embedded          FOR TESTING RAISING cx_static_check.
 
@@ -107,6 +108,16 @@ CLASS ltcl_test IMPLEMENTATION.
     " a log no system has: no rows and a message, never a dump
     DATA(lo_pop) = z2ui5_cl_utk_pop_log=>factory( i_object    = `ZUTK_NONE`
                                                   i_subobject = `NONE` ).
+    lo_pop->on_init( ).
+    cl_abap_unit_assert=>assert_initial( lo_pop->mt_row ).
+    cl_abap_unit_assert=>assert_not_initial( lo_pop->mv_info ).
+
+  ENDMETHOD.
+
+  METHOD handle_unknown.
+
+    " one log by its handle - a handle no log has: no rows and a message
+    DATA(lo_pop) = z2ui5_cl_utk_pop_log=>factory_by_handle( `ZUTK_NO_LOG_HANDLE` ).
     lo_pop->on_init( ).
     cl_abap_unit_assert=>assert_initial( lo_pop->mt_row ).
     cl_abap_unit_assert=>assert_not_initial( lo_pop->mv_info ).
