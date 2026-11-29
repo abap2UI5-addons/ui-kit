@@ -20,13 +20,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/abap2UI5-addons/ui-kit.git"
+    "url": "git+https://github.com/abap2UI5-addons/ui-toolkit.git"
   },
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/abap2UI5-addons/ui-kit/issues"
+    "url": "https://github.com/abap2UI5-addons/ui-toolkit/issues"
   },
-  "homepage": "https://github.com/abap2UI5-addons/ui-kit#readme",
+  "homepage": "https://github.com/abap2UI5-addons/ui-toolkit#readme",
   "devDependencies": {
     "@abap2ui5/linter": "^0.13.0",
     "@abap2ui5/linter-render": "^0.13.0",

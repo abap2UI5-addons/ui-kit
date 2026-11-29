@@ -13,7 +13,7 @@ hero:
       link: /guide
     - theme: alt
       text: GitHub
-      link: https://github.com/abap2UI5-addons/ui-kit
+      link: https://github.com/abap2UI5-addons/ui-toolkit
     - theme: alt
       text: All addons
       link: https://abap2ui5-addons.github.io/
@@ -41,7 +41,7 @@ ui-kit is the successor of layout-management, popups and range-filter: every obj
 
 ## Installation
 
-With [abapGit](https://abapgit.org), from [the repository](https://github.com/abap2UI5-addons/ui-kit):
+With [abapGit](https://abapgit.org), from [the repository](https://github.com/abap2UI5-addons/ui-toolkit):
 
 - Install abap2UI5, then this repository from the branch that fits your system
 - Branch main for ABAP Cloud, S/4HANA and NetWeaver 7.50 or higher; branch 702 for NetWeaver 7.02 - 7.40
@@ -65,4 +65,4 @@ ENDIF.
 ## Links
 
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5)
-- [The repository](https://github.com/abap2UI5-addons/ui-kit) - issues and pull requests welcome
+- [The repository](https://github.com/abap2UI5-addons/ui-toolkit) - issues and pull requests welcome

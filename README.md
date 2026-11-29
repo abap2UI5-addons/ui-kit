@@ -3,10 +3,10 @@
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-addon-1873b4)](https://github.com/abap2UI5-addons)
 [![ABAP](https://img.shields.io/badge/ABAP-7.02%2B%20%7C%20Cloud-blue)](#installation)
 [![abap2UI5](https://img.shields.io/badge/requires-abap2UI5-blue)](https://github.com/abap2UI5/abap2UI5)
-[![License](https://img.shields.io/github/license/abap2UI5-addons/ui-kit)](LICENSE)
+[![License](https://img.shields.io/github/license/abap2UI5-addons/ui-toolkit)](LICENSE)
 <br>
-[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-kit/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/ui-kit/actions/workflows/ci.yaml)
-[![ABAP Cloud](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-kit/ci-cloud.yaml?branch=main&label=ABAP%20Cloud)](https://github.com/abap2UI5-addons/ui-kit/actions/workflows/ci-cloud.yaml)
+[![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-toolkit/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/ui-toolkit/actions/workflows/ci.yaml)
+[![ABAP Cloud](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-toolkit/ci-cloud.yaml?branch=main&label=ABAP%20Cloud)](https://github.com/abap2UI5-addons/ui-toolkit/actions/workflows/ci-cloud.yaml)
 
 **The building blocks most abap2UI5 apps need - in one addon.** Popups for
 confirming, choosing, entering and uploading; tables and forms users lay out
@@ -14,7 +14,7 @@ themselves and save as layout variants; select-options for every field of a
 table with saved selection variants. For developers of abap2UI5 apps, on ABAP
 Cloud as well as on every Standard ABAP release from 7.02 on.
 
-> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/ui-kit](https://abap2ui5-addons.github.io/ui-kit/).
+> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/ui-toolkit](https://abap2ui5-addons.github.io/ui-toolkit/).
 
 ui-kit is the successor of
 [layout-management](https://github.com/abap2UI5-addons/layout-management),
@@ -791,7 +791,7 @@ an app that works like a classic report - a selection screen with
 `PARAMETERS`, `SELECT-OPTIONS`, radio buttons and event blocks, then a list
 or an ALV - use
 [abap2UI5-addons/abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui);
-[Select-options or abap-cloud-gui?](https://abap2ui5-addons.github.io/ui-kit/which)
+[Select-options or abap-cloud-gui?](https://abap2ui5-addons.github.io/ui-toolkit/which)
 compares the two.
 
 ## Features
