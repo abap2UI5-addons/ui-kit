@@ -1,5 +1,5 @@
 {
-  "segment": "uik",
+  "segment": "gui",
   "maxLength": 25,
   "tests": false,
   "mirrors": [
@@ -7,13 +7,13 @@
       "repo": "abap-util/mirror-ajson",
       "target": "src/util/ajs",
       "names": {
-        "zabaputil_cl_ajson": "z2ui5_cl_uik_ajs",
-        "zabaputil_if_ajson": "z2ui5_if_uik_ajs",
-        "zabaputil_if_ajson_types": "z2ui5_if_uik_ajs_types",
-        "zabaputil_if_ajson_filter": "z2ui5_if_uik_ajs_filter",
-        "zabaputil_if_ajson_mapping": "z2ui5_if_uik_ajs_map",
-        "zabaputil_if_ajson_refinit": "z2ui5_if_uik_ajs_rinit",
-        "zabaputil_cx_ajson_error": "z2ui5_cx_uik_ajs_error"
+        "zabaputil_cl_ajson": "z2ui5_cl_gui_ajs",
+        "zabaputil_if_ajson": "z2ui5_if_gui_ajs",
+        "zabaputil_if_ajson_types": "z2ui5_if_gui_ajs_types",
+        "zabaputil_if_ajson_filter": "z2ui5_if_gui_ajs_filter",
+        "zabaputil_if_ajson_mapping": "z2ui5_if_gui_ajs_map",
+        "zabaputil_if_ajson_refinit": "z2ui5_if_gui_ajs_rinit",
+        "zabaputil_cx_ajson_error": "z2ui5_cx_gui_ajs_error"
       },
       "dropped": [
         "zabaputil_cl_ajson_refinitlib",
@@ -27,18 +27,18 @@
       "repo": "abap-util/mirror-srtti",
       "target": "src/util/srt",
       "names": {
-        "zabaputil_cl_srt_typedescr": "z2ui5_cl_uik_srt_type",
-        "zabaputil_cl_srt_datadescr": "z2ui5_cl_uik_srt_data",
-        "zabaputil_cl_srt_elemdescr": "z2ui5_cl_uik_srt_elem",
-        "zabaputil_cl_srt_complexdescr": "z2ui5_cl_uik_srt_complex",
-        "zabaputil_cl_srt_structdescr": "z2ui5_cl_uik_srt_struct",
-        "zabaputil_cl_srt_tabledescr": "z2ui5_cl_uik_srt_table",
-        "zabaputil_cl_srt_refdescr": "z2ui5_cl_uik_srt_ref",
-        "zabaputil_cl_srt_objectdescr": "z2ui5_cl_uik_srt_object",
-        "zabaputil_cl_srt_classdescr": "z2ui5_cl_uik_srt_class",
-        "zabaputil_cl_srt_intfdescr": "z2ui5_cl_uik_srt_intf",
-        "zabaputil_cl_srt_aunit": "z2ui5_cl_uik_srt_aunit",
-        "zabaputil_cx_srt": "z2ui5_cx_uik_srt"
+        "zabaputil_cl_srt_typedescr": "z2ui5_cl_gui_srt_type",
+        "zabaputil_cl_srt_datadescr": "z2ui5_cl_gui_srt_data",
+        "zabaputil_cl_srt_elemdescr": "z2ui5_cl_gui_srt_elem",
+        "zabaputil_cl_srt_complexdescr": "z2ui5_cl_gui_srt_complex",
+        "zabaputil_cl_srt_structdescr": "z2ui5_cl_gui_srt_struct",
+        "zabaputil_cl_srt_tabledescr": "z2ui5_cl_gui_srt_table",
+        "zabaputil_cl_srt_refdescr": "z2ui5_cl_gui_srt_ref",
+        "zabaputil_cl_srt_objectdescr": "z2ui5_cl_gui_srt_object",
+        "zabaputil_cl_srt_classdescr": "z2ui5_cl_gui_srt_class",
+        "zabaputil_cl_srt_intfdescr": "z2ui5_cl_gui_srt_intf",
+        "zabaputil_cl_srt_aunit": "z2ui5_cl_gui_srt_aunit",
+        "zabaputil_cx_srt": "z2ui5_cx_gui_srt"
       }
     }
   ]
