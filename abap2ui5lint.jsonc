@@ -60,10 +60,10 @@
     "lifecycle-is-initial": false,
     "render-error": {
       "exclude": [
-        "z2ui5_cl_uik_pop_img_edit\\.",
-        "z2ui5_cl_uik_pop_demo_out\\.",
-        "z2ui5_cl_uik_pop_js_load\\.",
-        "z2ui5_cl_uik_pop_pdf\\."
+        "z2ui5_cl_utk_pop_img_edit\\.",
+        "z2ui5_cl_utk_pop_demo_out\\.",
+        "z2ui5_cl_utk_pop_js_load\\.",
+        "z2ui5_cl_utk_pop_pdf\\."
       ]
     }
   },

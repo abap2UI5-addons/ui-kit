@@ -1,13 +1,14 @@
 {
-  // main is 7.02 code, generated with abaplint (npm run downport): every
-  // change is written in - or downported to - the syntax of NetWeaver 7.02,
-  // which runs on every later release as well. ABAP Cloud gets the branch
-  // cloud, built from main (.github/scripts/build-cloud.mjs, ci-cloud.yaml)
+  // The inner loop: the sources as written - v750 syntax with strict ABAP SQL
+  // (the @ of the host variables), which the downport rule keeps downportable
+  // to 7.02. The two release gates run from .github/abaplint: abap_cloud.jsonc
+  // (ABAP Cloud, released APIs only) and abap_702.jsonc (the downported copy,
+  // .github/scripts/check-702.sh, published as the branch 702)
   "global": {
     "files": "/src/**/*.*",
-    // the vendored ajson and S-RTTI copies (src/util/ajs, src/util/srt,
+    // the vendored ajson and S-RTTI copies (src/00/ajs, src/00/srt,
     // .github/scripts/vendor-mirror.mjs) - never edited here
-    "noIssues": ["/src/util/ajs/", "/src/util/srt/"]
+    "noIssues": ["/src/00/ajs/", "/src/00/srt/"]
   },
   "dependencies": [
     {
@@ -17,13 +18,13 @@
     },
     {
       "url": "https://github.com/abap2UI5/abap2UI5",
-      "branch": "1.151.0-702",
+      "branch": "1.151.0",
       "folder": "/abap2UI5",
       "files": "/src/**/*.*"
     }
   ],
   "syntax": {
-    "version": "v702",
+    "version": "v750",
     "errorNamespace": "."
   },
   "rules": {
