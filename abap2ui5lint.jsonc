@@ -63,7 +63,34 @@
         "z2ui5_cl_gui_pop_img_edit\\.",
         "z2ui5_cl_gui_pop_demo_out\\.",
         "z2ui5_cl_gui_pop_js_load\\.",
-        "z2ui5_cl_gui_pop_pdf\\."
+        "z2ui5_cl_gui_pop_pdf\\.",
+        // the WRITE list builds its view from the report's output
+        "z2ui5_cl_gui_list\\."
+      ]
+    },
+    // the report runtime (src/rep, from abap-cloud-gui): the selection
+    // screen, the list and the ALV are views of the report, displayed by
+    // z2ui5_cl_gui_report - never by themselves
+    "view-never-displayed": {
+      "exclude": [
+        "z2ui5_cl_gui_selscreen\\.",
+        "z2ui5_cl_gui_list\\.",
+        "z2ui5_cl_gui_alv\\."
+      ]
+    },
+    // the report runtime keeps its state in the base class of every report:
+    // attributes for the subclasses, not for a binding
+    "unbound-public-attribute": { "exclude": ["z2ui5_cl_gui_report\\."] },
+    "nonpublic-data-reference": { "exclude": ["z2ui5_cl_gui_report\\."] },
+    "nonserializable-attribute": { "exclude": ["z2ui5_cl_gui_report\\."] },
+    // the downport turns a COND #( ) around client->_bind( ) into a variable;
+    // the binding is still the one the ALV, the list and the selection
+    // screen wrote in place before (abap-cloud-gui, v750)
+    "client-handle-capture": {
+      "exclude": [
+        "z2ui5_cl_gui_alv\\.",
+        "z2ui5_cl_gui_list\\.",
+        "z2ui5_cl_gui_selscreen\\."
       ]
     }
   },
