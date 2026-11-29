@@ -22,7 +22,7 @@ lives in:
 
 | Area | Package | Objects |
 |---|---|---|
-| `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no interface |
+| `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; two hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`) and `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers). Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
 | `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_utk1` / `z2ui5_utk2` and the cell-control structures `z2ui5_utk_s_*` |
 | `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_utk3` |
 | `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/ajs`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/srt`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
