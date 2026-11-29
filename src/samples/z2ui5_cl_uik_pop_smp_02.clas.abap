@@ -47,20 +47,28 @@ CLASS z2ui5_cl_uik_pop_smp_02 IMPLEMENTATION.
 
   METHOD render_main.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA temp1 TYPE string_table.
+    view = z2ui5_cl_ui5_view_builder=>factory(
                      )->ele( n = `View` ns = `mvc`
                      )->a( n = `xmlns` v = `sap.m`
                      )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
                      )->a( n = `xmlns:form` v = `sap.ui.layout.form`
                      )->a( n = `displayBlock` v = `true`
                      )->a( n = `height` v = `100%` ).
-    DATA(page) = view->ele( `Shell`
+
+    page = view->ele( `Shell`
                      )->ele( `Page`
                      )->a( n = `title` v = `Search-Help`
                      )->a( n = `navButtonPress` v = client->_event( 'BACK' )
                      )->a( n = `showNavButton` b = client->check_app_prev_stack( )
                      )->a( n = `class` v = `sapUiContentPadding` ).
 
+
+    CLEAR temp1.
+    INSERT `SPLD` INTO TABLE temp1.
+    INSERT `USR01` INTO TABLE temp1.
     page->ele( n = `SimpleForm` ns = `form`
         )->a( n = `title` v = `Search-Help`
         )->a( n = `editable` b = abap_true
@@ -73,7 +81,7 @@ CLASS z2ui5_cl_uik_pop_smp_02 IMPLEMENTATION.
         )->a( n = `value` v = client->_bind( ms_usr01-spld )
         )->a( n = `showValueHelp` b = abap_true
         )->a( n = `valueHelpRequest` v = client->_event( val   = 'CALL_POPUP_SEARCH'
-                                                                     t_arg = VALUE #( ( `SPLD` ) ( `USR01` ) ) ) ).
+                                                                     t_arg = temp1 ) ).
 
     client->view_display( view->stringify( ) ).
 
@@ -82,15 +90,15 @@ CLASS z2ui5_cl_uik_pop_smp_02 IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     me->client = client.
 
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       on_init( ).
 
-    ELSEIF client->check_on_nav_back( ).
+    ELSEIF client->check_on_nav_back( ) IS NOT INITIAL.
       " back from the search help: read its result, then show the view again
       on_after_search( ).
       render_main( ).
 
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       " a restored draft - the view is shown again
       render_main( ).
 
@@ -102,21 +110,64 @@ CLASS z2ui5_cl_uik_pop_smp_02 IMPLEMENTATION.
 
   METHOD call_search.
 
-    DATA(lt_arg) = client->get( )-t_event_arg.
-    DATA(search_field) = VALUE string( lt_arg[ 1 ] ).
-    DATA(search_table) = VALUE string( lt_arg[ 2 ] ).
+    DATA lt_arg TYPE string_table.
+    DATA temp3 TYPE string.
+    FIELD-SYMBOLS <temp1> LIKE LINE OF lt_arg.
+    DATA temp2 LIKE sy-tabix.
+    DATA search_field LIKE temp3.
+    DATA temp4 TYPE string.
+    FIELD-SYMBOLS <temp3> LIKE LINE OF lt_arg.
+    DATA temp6 LIKE sy-tabix.
+    DATA search_table LIKE temp4.
+    DATA temp5 LIKE REF TO ms_usr01.
+DATA temp7 TYPE string.
+    lt_arg = client->get( )-t_event_arg.
 
-    client->nav_app_call( z2ui5_cl_uik_pop_shlp=>factory( i_table = search_table
+    CLEAR temp3.
+
+
+    temp2 = sy-tabix.
+    READ TABLE lt_arg INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp2.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    temp3 = <temp1>.
+
+    search_field = temp3.
+
+    CLEAR temp4.
+
+
+    temp6 = sy-tabix.
+    READ TABLE lt_arg INDEX 2 ASSIGNING <temp3>.
+    sy-tabix = temp6.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    temp4 = <temp3>.
+
+    search_table = temp4.
+
+
+    GET REFERENCE OF ms_usr01 INTO temp5.
+
+temp7 = ms_usr01-spld.
+client->nav_app_call( z2ui5_cl_uik_pop_shlp=>factory( i_table = search_table
                                                              i_fname = search_field
-                                                             i_value = CONV #( ms_usr01-spld )
-                                                             i_data  = REF #( ms_usr01 ) ) ).
+                                                             i_value = temp7
+                                                             i_data  = temp5 ) ).
 
   ENDMETHOD.
 
   METHOD on_after_search.
 
     " every popup hands its result over through z2ui5_if_uik_pop_result
-    DATA(popup) = CAST z2ui5_if_uik_pop_result( client->get_app_prev( ) ).
+    DATA temp6 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA popup LIKE temp6.
+    temp6 ?= client->get_app_prev( ).
+
+    popup = temp6.
     IF popup->check_confirmed( ) = abap_true.
       ms_usr01-spld = popup->value_string( ).
     ENDIF.

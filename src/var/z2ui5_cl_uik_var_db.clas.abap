@@ -4,7 +4,7 @@ CLASS z2ui5_cl_uik_var_db DEFINITION
 
   PUBLIC SECTION.
     TYPES ty_s_db TYPE z2ui5_t_uk3.
-    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_t_uk3 WITH EMPTY KEY.
+    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_t_uk3 WITH DEFAULT KEY.
 
     CLASS-METHODS db_read_default
       IMPORTING
@@ -55,6 +55,7 @@ ENDCLASS.
 CLASS z2ui5_cl_uik_var_db IMPLEMENTATION.
 
   METHOD db_read.
+      DATA lv_uname LIKE sy-uname.
 
     " the user's own variants and the ones saved for everybody (no user),
     " of exactly this caller - all three handles. The own ones also for a
@@ -62,24 +63,26 @@ CLASS z2ui5_cl_uik_var_db IMPLEMENTATION.
     " stores a variant under the user then, and db_read_default( ) applies
     " it - it has to be in the list as well
     IF s_info-uname IS INITIAL.
-      DATA(lv_uname) = sy-uname.
+
+      lv_uname = sy-uname.
     ELSE.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT * FROM z2ui5_t_uk3
-      WHERE ( uname = @lv_uname OR uname = @space )
-        AND handle01 = @s_info-handle01
-        AND handle02 = @s_info-handle02
-        AND handle03 = @s_info-handle03
+    SELECT * FROM z2ui5_t_uk3 INTO CORRESPONDING FIELDS OF TABLE result
+      WHERE ( uname = lv_uname OR uname = space )
+        AND handle01 = s_info-handle01
+        AND handle02 = s_info-handle02
+        AND handle03 = s_info-handle03
       ORDER BY PRIMARY KEY
-      INTO CORRESPONDING FIELDS OF TABLE @result ##SUBRC_OK.
+       ##SUBRC_OK.
 
   ENDMETHOD.
 
   METHOD db_save.
 
-    DATA(ls_db) = s_info.
+    DATA ls_db LIKE s_info.
+    ls_db = s_info.
 
     " saving under a name that exists replaces that variant
     ls_db-uuid = get_uuid( s_info ).
@@ -92,46 +95,51 @@ CLASS z2ui5_cl_uik_var_db IMPLEMENTATION.
     " one default per scope - same user (or shared) and handles: a new
     " default takes the flag from the variant that had it
     IF ls_db-check_def = abap_true.
-      UPDATE z2ui5_t_uk3 SET check_def = @abap_false
-        WHERE uname    = @s_info-uname
-          AND handle01 = @s_info-handle01
-          AND handle02 = @s_info-handle02
-          AND handle03 = @s_info-handle03
-          AND uuid    <> @ls_db-uuid ##SUBRC_OK.
+      UPDATE z2ui5_t_uk3 SET check_def = abap_false
+        WHERE uname    = s_info-uname
+          AND handle01 = s_info-handle01
+          AND handle02 = s_info-handle02
+          AND handle03 = s_info-handle03
+          AND uuid    <> ls_db-uuid ##SUBRC_OK.
     ENDIF.
 
-    MODIFY z2ui5_t_uk3 FROM @ls_db ##SUBRC_OK.
+    MODIFY z2ui5_t_uk3 FROM ls_db ##SUBRC_OK.
     COMMIT WORK AND WAIT.
 
   ENDMETHOD.
 
   METHOD db_check_exists.
 
-    result = xsdbool( get_uuid( s_info ) IS NOT INITIAL ).
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( get_uuid( s_info ) IS NOT INITIAL ).
+    result = temp1.
 
   ENDMETHOD.
 
   METHOD get_uuid.
 
-    SELECT SINGLE uuid FROM z2ui5_t_uk3
-      WHERE uname    = @s_info-uname
-        AND handle01 = @s_info-handle01
-        AND handle02 = @s_info-handle02
-        AND handle03 = @s_info-handle03
-        AND name     = @s_info-name
-      INTO @result ##SUBRC_OK.                          "#EC CI_NOORDER
+    SELECT SINGLE uuid FROM z2ui5_t_uk3 INTO result
+      WHERE uname    = s_info-uname
+        AND handle01 = s_info-handle01
+        AND handle02 = s_info-handle02
+        AND handle03 = s_info-handle03
+        AND name     = s_info-name
+       ##SUBRC_OK.                          "#EC CI_NOORDER
 
   ENDMETHOD.
 
   METHOD db_delete.
+    DATA temp2 TYPE xsdboolean.
 
     IF uuid IS INITIAL.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_t_uk3 WHERE uuid  = @uuid
-                             AND uname = @sy-uname.
-    result = xsdbool( sy-subrc = 0 ).
+    DELETE FROM z2ui5_t_uk3 WHERE uuid  = uuid
+                             AND uname = sy-uname.
+
+    temp2 = boolc( sy-subrc = 0 ).
+    result = temp2.
     IF result = abap_true.
       COMMIT WORK AND WAIT.
     ENDIF.
@@ -139,32 +147,34 @@ CLASS z2ui5_cl_uik_var_db IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD db_read_default.
+      DATA lv_uname LIKE sy-uname.
 
     IF s_info-uname IS INITIAL.
-      DATA(lv_uname) = sy-uname.
+
+      lv_uname = sy-uname.
     ELSE.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_t_uk3
-      WHERE uname     = @lv_uname
-        AND handle01  = @s_info-handle01
-        AND handle02  = @s_info-handle02
-        AND handle03  = @s_info-handle03
-        AND check_def = @abap_true
-      INTO CORRESPONDING FIELDS OF @result.             "#EC CI_NOORDER
+    SELECT SINGLE * FROM z2ui5_t_uk3 INTO CORRESPONDING FIELDS OF result
+      WHERE uname     = lv_uname
+        AND handle01  = s_info-handle01
+        AND handle02  = s_info-handle02
+        AND handle03  = s_info-handle03
+        AND check_def = abap_true
+      .             "#EC CI_NOORDER
 
     IF sy-subrc = 0.
       RETURN.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_t_uk3
-      WHERE uname     = @space
-        AND handle01  = @s_info-handle01
-        AND handle02  = @s_info-handle02
-        AND handle03  = @s_info-handle03
-        AND check_def = @abap_true
-      INTO CORRESPONDING FIELDS OF @result ##SUBRC_OK.  "#EC CI_NOORDER
+    SELECT SINGLE * FROM z2ui5_t_uk3 INTO CORRESPONDING FIELDS OF result
+      WHERE uname     = space
+        AND handle01  = s_info-handle01
+        AND handle02  = s_info-handle02
+        AND handle03  = s_info-handle03
+        AND check_def = abap_true
+       ##SUBRC_OK.  "#EC CI_NOORDER
 
   ENDMETHOD.
 

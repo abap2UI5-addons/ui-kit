@@ -13,11 +13,33 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_factory.
 
-    DATA(lt_filter) = VALUE z2ui5_cl_uik_util_context=>ty_t_filter_multi(
-      ( name = `CARRID` t_range = VALUE #( ( sign = `I` option = `EQ` low = `AA` ) ) )
-      ( name = `CONNID` ) ).
+    DATA temp1 TYPE z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA temp3 TYPE z2ui5_cl_uik_util_context=>ty_t_range.
+    DATA temp4 LIKE LINE OF temp3.
+    DATA lt_filter LIKE temp1.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    CLEAR temp1.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_filter=>factory( lt_filter ).
+    CLEAR temp2.
+    temp2-name = `CARRID`.
+
+    CLEAR temp3.
+
+    temp4-sign = `I`.
+    temp4-option = `EQ`.
+    temp4-low = `AA`.
+    INSERT temp4 INTO TABLE temp3.
+    temp2-t_range = temp3.
+    INSERT temp2 INTO TABLE temp1.
+    CLEAR temp2.
+    temp2-name = `CONNID`.
+    INSERT temp2 INTO TABLE temp1.
+
+    lt_filter = temp1.
+
+
+    lo_pop = z2ui5_cl_uik_pop_filter=>factory( lt_filter ).
     cl_abap_unit_assert=>assert_bound( lo_pop ).
     cl_abap_unit_assert=>assert_false( lo_pop->mo_multiselect->mv_check_variant ).
 
@@ -25,11 +47,22 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_result_initial.
 
-    DATA(lt_filter) = VALUE z2ui5_cl_uik_util_context=>ty_t_filter_multi(
-      ( name = `FIELD1` ) ).
+    DATA temp3 TYPE z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA temp4 LIKE LINE OF temp3.
+    DATA lt_filter LIKE temp3.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_filter=>ty_s_result.
+    CLEAR temp3.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_filter=>factory( lt_filter ).
-    DATA(ls_result) = lo_pop->result( ).
+    temp4-name = `FIELD1`.
+    INSERT temp4 INTO TABLE temp3.
+
+    lt_filter = temp3.
+
+
+    lo_pop = z2ui5_cl_uik_pop_filter=>factory( lt_filter ).
+
+    ls_result = lo_pop->result( ).
     cl_abap_unit_assert=>assert_false( ls_result-check_confirmed ).
     cl_abap_unit_assert=>assert_equals( exp = 1
                                         act = lines( ls_result-t_filter ) ).
@@ -73,12 +106,29 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_create.
 
-    ro_pop = z2ui5_cl_uik_pop_filter=>factory( VALUE #(
-        ( name    = `MATNR`
-          t_range = VALUE #( ( sign = `I` option = `EQ` low = `100` ) ) ) ) ).
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp5 TYPE z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA temp6 LIKE LINE OF temp5.
+    DATA temp7 TYPE z2ui5_cl_uik_util_context=>ty_t_range.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA temp9 TYPE REF TO z2ui5_cl_ui5_handler.
+    CLEAR temp5.
+
+    temp6-name = `MATNR`.
+
+    CLEAR temp7.
+
+    temp8-sign = `I`.
+    temp8-option = `EQ`.
+    temp8-low = `100`.
+    INSERT temp8 INTO TABLE temp7.
+    temp6-t_range = temp7.
+    INSERT temp6 INTO TABLE temp5.
+    ro_pop = z2ui5_cl_uik_pop_filter=>factory( temp5 ).
+
+    CREATE OBJECT temp9 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp9.
     mo_action->mo_app->mo_app = ro_pop.
-    mi_client = NEW z2ui5_cl_ui5_client( mo_action ).
+    CREATE OBJECT mi_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
 
     ro_pop->z2ui5_if_app~main( mi_client ).
     mo_action->mo_app->mv_check_initialized = abap_true.
@@ -87,38 +137,68 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_init_displays_popup.
 
-    DATA(lo_pop) = popup_create( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA lv_xml TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    lo_pop = popup_create( ).
 
     cl_abap_unit_assert=>assert_bound( lo_pop ).
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `Define Filter Conditions` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp1 = boolc( lv_xml CS `Define Filter Conditions` ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
     " the filter names live in the model, the table only carries the binding
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `T_FILTER` ) ).
+
+    temp2 = boolc( lv_xml CS `T_FILTER` ).
+    cl_abap_unit_assert=>assert_true( temp2 ).
 
   ENDMETHOD.
 
   METHOD test_no_variant_buttons.
+    DATA lv_xml TYPE string.
+    DATA temp3 TYPE xsdboolean.
+    DATA temp4 TYPE xsdboolean.
 
     " factory( ) is the popup for a filter the caller keeps - no variants
     popup_create( ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `BUTTON_LOAD` ) ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `BUTTON_SAVE` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp3 = boolc( lv_xml CS `BUTTON_LOAD` ).
+    cl_abap_unit_assert=>assert_false( temp3 ).
+
+    temp4 = boolc( lv_xml CS `BUTTON_SAVE` ).
+    cl_abap_unit_assert=>assert_false( temp4 ).
 
   ENDMETHOD.
 
   METHOD test_confirm.
 
-    DATA(lo_pop) = popup_create( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_filter=>ty_s_result.
+    FIELD-SYMBOLS <temp7> LIKE LINE OF ls_result-t_filter.
+    DATA temp8 LIKE sy-tabix.
+    lo_pop = popup_create( ).
 
     mo_action->ms_actual-event = `BUTTON_CONFIRM`.
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(ls_result) = lo_pop->result( ).
+
+    ls_result = lo_pop->result( ).
     cl_abap_unit_assert=>assert_true( ls_result-check_confirmed ).
+
+
+    temp8 = sy-tabix.
+    READ TABLE ls_result-t_filter INDEX 1 ASSIGNING <temp7>.
+    sy-tabix = temp8.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MATNR`
-                                        act = ls_result-t_filter[ 1 ]-name ).
+                                        act = <temp7>-name ).
     cl_abap_unit_assert=>assert_true( popup_destroyed( ) ).
     cl_abap_unit_assert=>assert_bound( mo_action->ms_next-o_app_leave ).
 
@@ -126,30 +206,53 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_cancel_keeps_filter.
 
-    DATA(lo_pop) = popup_create( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_filter=>ty_s_result.
+    FIELD-SYMBOLS <temp9> LIKE LINE OF ls_result-t_filter.
+    DATA temp10 LIKE sy-tabix.
+    lo_pop = popup_create( ).
 
     mo_action->ms_actual-event = `DELETE_ALL`.
     lo_pop->z2ui5_if_app~main( mi_client ).
     mo_action->ms_actual-event = `BUTTON_CANCEL`.
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(ls_result) = lo_pop->result( ).
+
+    ls_result = lo_pop->result( ).
     cl_abap_unit_assert=>assert_false( ls_result-check_confirmed ).
+
+
+    temp10 = sy-tabix.
+    READ TABLE ls_result-t_filter INDEX 1 ASSIGNING <temp9>.
+    sy-tabix = temp10.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( ls_result-t_filter[ 1 ]-t_range ) ).
+                                        act = lines( <temp9>-t_range ) ).
     cl_abap_unit_assert=>assert_true( popup_destroyed( ) ).
 
   ENDMETHOD.
 
   METHOD test_list_open_calls_pop.
 
-    DATA(lo_pop) = popup_create( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA temp11 TYPE string_table.
+    DATA temp13 TYPE REF TO z2ui5_cl_uik_pop_range.
+    DATA lo_range_pop LIKE temp13.
+    lo_pop = popup_create( ).
 
     mo_action->ms_actual-event = `LIST_OPEN`.
-    mo_action->ms_actual-t_event_arg = VALUE #( ( `MATNR` ) ).
+
+    CLEAR temp11.
+    INSERT `MATNR` INTO TABLE temp11.
+    mo_action->ms_actual-t_event_arg = temp11.
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lo_range_pop) = CAST z2ui5_cl_uik_pop_range( mo_action->ms_next-o_app_call ).
+
+    temp13 ?= mo_action->ms_next-o_app_call.
+
+    lo_range_pop = temp13.
     cl_abap_unit_assert=>assert_bound( lo_range_pop ).
 
   ENDMETHOD.
@@ -158,10 +261,15 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
     " the name comes from the client - one that is no filter calls nothing
     " instead of raising CX_SY_ITAB_LINE_NOT_FOUND
-    DATA(lo_pop) = popup_create( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA temp14 TYPE string_table.
+    lo_pop = popup_create( ).
 
     mo_action->ms_actual-event = `LIST_OPEN`.
-    mo_action->ms_actual-t_event_arg = VALUE #( ( `UNKNOWN` ) ).
+
+    CLEAR temp14.
+    INSERT `UNKNOWN` INTO TABLE temp14.
+    mo_action->ms_actual-t_event_arg = temp14.
     lo_pop->z2ui5_if_app~main( mi_client ).
 
     cl_abap_unit_assert=>assert_not_bound( mo_action->ms_next-o_app_call ).
@@ -170,18 +278,30 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_delete_all.
 
-    DATA(lo_pop) = popup_create( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    FIELD-SYMBOLS <temp16> LIKE LINE OF lo_pop->mo_multiselect->ms_result-t_filter.
+    DATA temp17 LIKE sy-tabix.
+    lo_pop = popup_create( ).
 
     mo_action->ms_actual-event = `DELETE_ALL`.
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    cl_abap_unit_assert=>assert_initial( lo_pop->mo_multiselect->ms_result-t_filter[ 1 ]-t_range ).
+
+
+    temp17 = sy-tabix.
+    READ TABLE lo_pop->mo_multiselect->ms_result-t_filter INDEX 1 ASSIGNING <temp16>.
+    sy-tabix = temp17.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_initial( <temp16>-t_range ).
 
   ENDMETHOD.
 
   METHOD popup_xml.
 
-    LOOP AT mo_action->ms_next-t_action_front INTO DATA(ls_action)
+    DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
+    LOOP AT mo_action->ms_next-t_action_front INTO ls_action
          WHERE slot = z2ui5_if_client=>cs_view-popup AND method = `display`.
       result = ls_action-xml.
     ENDLOOP.
@@ -190,8 +310,13 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_destroyed.
 
-    result = xsdbool( line_exists( mo_action->ms_next-t_action_front[ slot   = z2ui5_if_client=>cs_view-popup
-                                                                      method = `destroy` ] ) ).
+    DATA temp18 LIKE sy-subrc.
+    DATA temp5 TYPE xsdboolean.
+    READ TABLE mo_action->ms_next-t_action_front WITH KEY slot = z2ui5_if_client=>cs_view-popup method = `destroy` TRANSPORTING NO FIELDS.
+    temp18 = sy-subrc.
+
+    temp5 = boolc( temp18 = 0 ).
+    result = temp5.
 
   ENDMETHOD.
 
@@ -223,19 +348,47 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     " a roundtrip with an event, after the first one - as the button press
     " of the user
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp10 TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA temp19 TYPE REF TO z2ui5_cl_ui5_client.
+    CREATE OBJECT temp10 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp10.
     mo_action->mo_app->mo_app = io_app.
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = iv_event.
     mo_action->ms_actual-t_event_arg = it_arg.
-    io_app->main( NEW z2ui5_cl_ui5_client( mo_action ) ).
+
+    CREATE OBJECT temp19 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
+    io_app->main( temp19 ).
 
   ENDMETHOD.
 
   METHOD test_initial_not_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_filter=>factory( VALUE #( ( name = `MATNR` t_range = VALUE #( ( sign = `I` option = `EQ` low = `1` ) ) ) ) ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+    DATA temp20 TYPE z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA temp21 LIKE LINE OF temp20.
+    DATA temp11 TYPE z2ui5_cl_uik_util_context=>ty_t_range.
+    DATA temp12 LIKE LINE OF temp11.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA temp22 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp22.
+    CLEAR temp20.
+
+    temp21-name = `MATNR`.
+
+    CLEAR temp11.
+
+    temp12-sign = `I`.
+    temp12-option = `EQ`.
+    temp12-low = `1`.
+    INSERT temp12 INTO TABLE temp11.
+    temp21-t_range = temp11.
+    INSERT temp21 INTO TABLE temp20.
+
+    lo_pop = z2ui5_cl_uik_pop_filter=>factory( temp20 ).
+
+    temp22 ?= lo_pop.
+
+    li_result = temp22.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 
@@ -243,25 +396,86 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_filter=>factory( VALUE #( ( name = `MATNR` t_range = VALUE #( ( sign = `I` option = `EQ` low = `1` ) ) ) ) ).
+    DATA temp23 TYPE z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA temp24 LIKE LINE OF temp23.
+    DATA temp13 TYPE z2ui5_cl_uik_util_context=>ty_t_range.
+    DATA temp14 LIKE LINE OF temp13.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA temp25 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp25.
+    DATA temp26 TYPE REF TO z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA lr_filter LIKE temp26.
+    FIELD-SYMBOLS <temp27> LIKE LINE OF lr_filter->*.
+    DATA temp28 LIKE sy-tabix.
+    CLEAR temp23.
+
+    temp24-name = `MATNR`.
+
+    CLEAR temp13.
+
+    temp14-sign = `I`.
+    temp14-option = `EQ`.
+    temp14-low = `1`.
+    INSERT temp14 INTO TABLE temp13.
+    temp24-t_range = temp13.
+    INSERT temp24 INTO TABLE temp23.
+
+    lo_pop = z2ui5_cl_uik_pop_filter=>factory( temp23 ).
     roundtrip( io_app   = lo_pop
                iv_event = `BUTTON_CONFIRM` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp25 ?= lo_pop.
+
+    li_result = temp25.
 
     cl_abap_unit_assert=>assert_true( li_result->check_confirmed( ) ).
-    DATA(lr_filter) = CAST z2ui5_cl_uik_util_context=>ty_t_filter_multi( li_result->value( ) ).
+
+    temp26 ?= li_result->value( ).
+
+    lr_filter = temp26.
+
+
+    temp28 = sy-tabix.
+    READ TABLE lr_filter->* INDEX 1 ASSIGNING <temp27>.
+    sy-tabix = temp28.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
     cl_abap_unit_assert=>assert_equals( exp = `MATNR`
-                                        act = lr_filter->*[ 1 ]-name ).
+                                        act = <temp27>-name ).
     cl_abap_unit_assert=>assert_initial( li_result->value_string( ) ).
 
   ENDMETHOD.
 
   METHOD test_cancelled.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_filter=>factory( VALUE #( ( name = `MATNR` t_range = VALUE #( ( sign = `I` option = `EQ` low = `1` ) ) ) ) ).
+    DATA temp29 TYPE z2ui5_cl_uik_util_context=>ty_t_filter_multi.
+    DATA temp30 LIKE LINE OF temp29.
+    DATA temp15 TYPE z2ui5_cl_uik_util_context=>ty_t_range.
+    DATA temp16 LIKE LINE OF temp15.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_filter.
+    DATA temp31 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp31.
+    CLEAR temp29.
+
+    temp30-name = `MATNR`.
+
+    CLEAR temp15.
+
+    temp16-sign = `I`.
+    temp16-option = `EQ`.
+    temp16-low = `1`.
+    INSERT temp16 INTO TABLE temp15.
+    temp30-t_range = temp15.
+    INSERT temp30 INTO TABLE temp29.
+
+    lo_pop = z2ui5_cl_uik_pop_filter=>factory( temp29 ).
     roundtrip( io_app   = lo_pop
                iv_event = `BUTTON_CANCEL` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp31 ?= lo_pop.
+
+    li_result = temp31.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 

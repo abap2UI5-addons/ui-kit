@@ -21,10 +21,23 @@ CLASS ltcl_test IMPLEMENTATION.
         name  TYPE string,
         value TYPE string,
       END OF ty_row.
-    DATA lt_tab TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
-    lt_tab = VALUE #( ( name = `A` value = `1` ) ( name = `B` value = `2` ) ).
+    TYPES temp3 TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA lt_tab TYPE temp3.
+    DATA temp1 LIKE lt_tab.
+    DATA temp2 LIKE LINE OF temp1.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    CLEAR temp1.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+    temp2-name = `A`.
+    temp2-value = `1`.
+    INSERT temp2 INTO TABLE temp1.
+    temp2-name = `B`.
+    temp2-value = `2`.
+    INSERT temp2 INTO TABLE temp1.
+    lt_tab = temp1.
+
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
 
     cl_abap_unit_assert=>assert_bound( lo_pop ).
     cl_abap_unit_assert=>assert_bound( lo_pop->mr_tab ).
@@ -36,10 +49,19 @@ CLASS ltcl_test IMPLEMENTATION.
       BEGIN OF ty_row,
         col TYPE string,
       END OF ty_row.
-    DATA lt_tab TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
-    lt_tab = VALUE #( ( col = `X` ) ).
+    TYPES temp5 TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA lt_tab TYPE temp5.
+    DATA temp3 LIKE lt_tab.
+    DATA temp4 LIKE LINE OF temp3.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    CLEAR temp3.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( i_tab   = lt_tab
+    temp4-col = `X`.
+    INSERT temp4 INTO TABLE temp3.
+    lt_tab = temp3.
+
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( i_tab   = lt_tab
                                                 i_title = `Custom Title` ).
 
     cl_abap_unit_assert=>assert_equals( exp = `Custom Title`
@@ -51,10 +73,14 @@ CLASS ltcl_test IMPLEMENTATION.
       BEGIN OF ty_row,
         col TYPE string,
       END OF ty_row.
-    DATA lt_tab TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
+    TYPES temp6 TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA lt_tab TYPE temp6.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
-    DATA(ls_result) = lo_pop->result( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_table=>ty_s_result.
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+
+    ls_result = lo_pop->result( ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = ls_result-check_confirmed ).
@@ -65,11 +91,22 @@ CLASS ltcl_test IMPLEMENTATION.
       BEGIN OF ty_row,
         col TYPE string,
       END OF ty_row.
-    DATA lt_tab TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
-    lt_tab = VALUE #( ( col = `X` ) ).
+    TYPES temp7 TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA lt_tab TYPE temp7.
+    DATA temp5 LIKE lt_tab.
+    DATA temp6 LIKE LINE OF temp5.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_table=>ty_s_result.
+    CLEAR temp5.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
-    DATA(ls_result) = lo_pop->result( ).
+    temp6-col = `X`.
+    INSERT temp6 INTO TABLE temp5.
+    lt_tab = temp5.
+
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+
+    ls_result = lo_pop->result( ).
 
     cl_abap_unit_assert=>assert_bound( ls_result-row ).
   ENDMETHOD.
@@ -80,14 +117,29 @@ CLASS ltcl_test IMPLEMENTATION.
         name  TYPE string,
         value TYPE string,
       END OF ty_row.
-    DATA lt_tab TYPE STANDARD TABLE OF ty_row WITH EMPTY KEY.
-    lt_tab = VALUE #( ( name = `A` value = `1` )
-                      ( name = `B` value = `2` )
-                      ( name = `C` value = `3` ) ).
-
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
-
+    TYPES temp9 TYPE STANDARD TABLE OF ty_row WITH DEFAULT KEY.
+DATA lt_tab TYPE temp9.
+    DATA temp7 LIKE lt_tab.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
     FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+    CLEAR temp7.
+
+    temp8-name = `A`.
+    temp8-value = `1`.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-name = `B`.
+    temp8-value = `2`.
+    INSERT temp8 INTO TABLE temp7.
+    temp8-name = `C`.
+    temp8-value = `3`.
+    INSERT temp8 INTO TABLE temp7.
+    lt_tab = temp7.
+
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+
+
     ASSIGN lo_pop->mr_tab->* TO <tab>.
 
     cl_abap_unit_assert=>assert_equals( exp = 3
@@ -106,7 +158,7 @@ CLASS ltcl_test_roundtrip DEFINITION FINAL
         name  TYPE string,
         count TYPE i,
       END OF ty_s_row.
-    TYPES ty_t_tab TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+    TYPES ty_t_tab TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
 
     DATA mo_action TYPE REF TO z2ui5_cl_ui5_action.
     DATA mi_client TYPE REF TO z2ui5_if_client.
@@ -141,9 +193,11 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD client_create.
 
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp1 TYPE REF TO z2ui5_cl_ui5_handler.
+    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp1.
     mo_action->mo_app->mo_app = io_app.
-    mi_client = NEW z2ui5_cl_ui5_client( mo_action ).
+    CREATE OBJECT mi_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
 
@@ -158,54 +212,123 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_init_displays_table.
 
-    DATA(lt_tab) = VALUE ty_t_tab( ( name = `row1` count = 1 )
-                                   ( name = `row2` count = 2 ) ).
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( i_tab   = lt_tab
+    DATA temp9 TYPE ty_t_tab.
+    DATA temp10 LIKE LINE OF temp9.
+    DATA lt_tab LIKE temp9.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA lv_xml TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    DATA temp3 TYPE xsdboolean.
+    CLEAR temp9.
+
+    temp10-name = `row1`.
+    temp10-count = 1.
+    INSERT temp10 INTO TABLE temp9.
+    temp10-name = `row2`.
+    temp10-count = 2.
+    INSERT temp10 INTO TABLE temp9.
+
+    lt_tab = temp9.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( i_tab   = lt_tab
                                                 i_title = `Pick a row` ).
     client_create( lo_pop ).
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `Pick a row` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `{NAME}` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `{COUNT}` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp1 = boolc( lv_xml CS `Pick a row` ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
+
+    temp2 = boolc( lv_xml CS `{NAME}` ).
+    cl_abap_unit_assert=>assert_true( temp2 ).
+
+    temp3 = boolc( lv_xml CS `{COUNT}` ).
+    cl_abap_unit_assert=>assert_true( temp3 ).
 
   ENDMETHOD.
 
   METHOD test_growing.
 
-    DATA(lt_tab) = VALUE ty_t_tab( ( name = `row1` count = 1 ) ).
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( i_tab              = lt_tab
+    DATA temp11 TYPE ty_t_tab.
+    DATA temp12 LIKE LINE OF temp11.
+    DATA lt_tab LIKE temp11.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA lv_xml TYPE string.
+    DATA temp4 TYPE xsdboolean.
+    DATA temp5 TYPE xsdboolean.
+    CLEAR temp11.
+
+    temp12-name = `row1`.
+    temp12-count = 1.
+    INSERT temp12 INTO TABLE temp11.
+
+    lt_tab = temp11.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( i_tab              = lt_tab
                                                   i_growing          = abap_true
                                                   i_growingthreshold = `5` ).
     client_create( lo_pop ).
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `growing="true"` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `growingThreshold="5"` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp4 = boolc( lv_xml CS `growing="true"` ).
+    cl_abap_unit_assert=>assert_true( temp4 ).
+
+    temp5 = boolc( lv_xml CS `growingThreshold="5"` ).
+    cl_abap_unit_assert=>assert_true( temp5 ).
 
   ENDMETHOD.
 
   METHOD test_growing_default_off.
 
-    DATA(lt_tab) = VALUE ty_t_tab( ( name = `row1` count = 1 ) ).
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+    DATA temp13 TYPE ty_t_tab.
+    DATA temp14 LIKE LINE OF temp13.
+    DATA lt_tab LIKE temp13.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA lv_xml TYPE string.
+    DATA temp6 TYPE xsdboolean.
+    CLEAR temp13.
+
+    temp14-name = `row1`.
+    temp14-count = 1.
+    INSERT temp14 INTO TABLE temp13.
+
+    lt_tab = temp13.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
     client_create( lo_pop ).
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_false( xsdbool( lv_xml CS `growing="true"` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp6 = boolc( lv_xml CS `growing="true"` ).
+    cl_abap_unit_assert=>assert_false( temp6 ).
 
   ENDMETHOD.
 
   METHOD test_confirm.
 
-    DATA(lt_tab) = VALUE ty_t_tab( ( name = `row1` ) ).
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+    DATA temp15 TYPE ty_t_tab.
+    DATA temp16 LIKE LINE OF temp15.
+    DATA lt_tab LIKE temp15.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    CLEAR temp15.
+
+    temp16-name = `row1`.
+    INSERT temp16 INTO TABLE temp15.
+
+    lt_tab = temp15.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
     roundtrip_event( io_app   = lo_pop
                      iv_event = `BUTTON_CONFIRM` ).
 
@@ -217,8 +340,18 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_cancel.
 
-    DATA(lt_tab) = VALUE ty_t_tab( ( name = `row1` ) ).
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
+    DATA temp17 TYPE ty_t_tab.
+    DATA temp18 LIKE LINE OF temp17.
+    DATA lt_tab LIKE temp17.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    CLEAR temp17.
+
+    temp18-name = `row1`.
+    INSERT temp18 INTO TABLE temp17.
+
+    lt_tab = temp17.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( lt_tab ).
     roundtrip_event( io_app   = lo_pop
                      iv_event = `CANCEL` ).
 
@@ -230,7 +363,8 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_xml.
 
-    LOOP AT mo_action->ms_next-t_action_front INTO DATA(ls_action)
+    DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
+    LOOP AT mo_action->ms_next-t_action_front INTO ls_action
          WHERE slot = z2ui5_if_client=>cs_view-popup AND method = `display`.
       result = ls_action-xml.
     ENDLOOP.
@@ -239,8 +373,13 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_destroyed.
 
-    result = xsdbool( line_exists( mo_action->ms_next-t_action_front[ slot   = z2ui5_if_client=>cs_view-popup
-                                                                      method = `destroy` ] ) ).
+    DATA temp19 LIKE sy-subrc.
+    DATA temp7 TYPE xsdboolean.
+    READ TABLE mo_action->ms_next-t_action_front WITH KEY slot = z2ui5_if_client=>cs_view-popup method = `destroy` TRANSPORTING NO FIELDS.
+    temp19 = sy-subrc.
+
+    temp7 = boolc( temp19 = 0 ).
+    result = temp7.
 
   ENDMETHOD.
 
@@ -272,19 +411,34 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     " a roundtrip with an event, after the first one - as the button press
     " of the user
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp2 TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA temp20 TYPE REF TO z2ui5_cl_ui5_client.
+    CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp2.
     mo_action->mo_app->mo_app = io_app.
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = iv_event.
     mo_action->ms_actual-t_event_arg = it_arg.
-    io_app->main( NEW z2ui5_cl_ui5_client( mo_action ) ).
+
+    CREATE OBJECT temp20 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
+    io_app->main( temp20 ).
 
   ENDMETHOD.
 
   METHOD test_initial_not_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( VALUE string_table( ( `a` ) ) ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+    DATA temp21 TYPE string_table.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA temp23 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp23.
+    CLEAR temp21.
+    INSERT `a` INTO TABLE temp21.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( temp21 ).
+
+    temp23 ?= lo_pop.
+
+    li_result = temp23.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 
@@ -292,10 +446,20 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( VALUE string_table( ( `a` ) ) ).
+    DATA temp24 TYPE string_table.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA temp26 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp26.
+    CLEAR temp24.
+    INSERT `a` INTO TABLE temp24.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( temp24 ).
     roundtrip( io_app   = lo_pop
                iv_event = `BUTTON_CONFIRM` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp26 ?= lo_pop.
+
+    li_result = temp26.
 
     cl_abap_unit_assert=>assert_true( li_result->check_confirmed( ) ).
     cl_abap_unit_assert=>assert_bound( li_result->value( ) ).
@@ -305,10 +469,20 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_cancelled.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_table=>factory( VALUE string_table( ( `a` ) ) ).
+    DATA temp27 TYPE string_table.
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_table.
+    DATA temp29 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp29.
+    CLEAR temp27.
+    INSERT `a` INTO TABLE temp27.
+
+    lo_pop = z2ui5_cl_uik_pop_table=>factory( temp27 ).
     roundtrip( io_app   = lo_pop
                iv_event = `CANCEL` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp29 ?= lo_pop.
+
+    li_result = temp29.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 

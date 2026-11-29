@@ -50,9 +50,14 @@
     "sap.suite.ui.commons.imageeditor.ImageEditor"
   ],
 
-  // views the headless render cannot load: the image editor (SAPUI5 only),
-  // a CL_DEMO_OUTPUT page, a script loader and a PDF frame - from popups
+  // render-error: views the headless render cannot load - the image editor
+  // (SAPUI5 only), a CL_DEMO_OUTPUT page, a script loader and a PDF frame
   "rules": {
+    // main is 7.02 code generated with abaplint: 7.02 has neither xsdbool( )
+    // nor a predicative method call, so the downport writes boolc( ) and
+    // IF client->check_on_init( ) IS NOT INITIAL - by design here
+    "boolc-instead-of-xsdbool": false,
+    "lifecycle-is-initial": false,
     "render-error": {
       "exclude": [
         "z2ui5_cl_uik_pop_img_edit\\.",

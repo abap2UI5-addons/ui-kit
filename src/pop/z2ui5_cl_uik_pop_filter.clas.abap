@@ -60,7 +60,7 @@ CLASS z2ui5_cl_uik_pop_filter IMPLEMENTATION.
 
   METHOD factory.
 
-    r_result = NEW #( ).
+    CREATE OBJECT r_result.
     r_result->mo_multiselect = z2ui5_cl_uik_var_filter=>factory_by_filter( val         = val
                                                                        check_popup = abap_true ).
     " result( ) carries the caller's filter until OK replaces it - Cancel
@@ -70,13 +70,21 @@ CLASS z2ui5_cl_uik_pop_filter IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory_by_data.
+    DATA temp17 LIKE r_result->ms_variant-uname.
 
-    r_result = NEW #( ).
+    CREATE OBJECT r_result.
 
-    r_result->ms_variant = VALUE #( uname    = COND #( WHEN var_check_user = abap_true THEN sy-uname )
-                                    handle01 = var_handle1
-                                    handle02 = var_handle2
-                                    handle03 = var_handle3 ).
+    CLEAR r_result->ms_variant.
+
+    IF var_check_user = abap_true.
+      temp17 = sy-uname.
+    ELSE.
+      CLEAR temp17.
+    ENDIF.
+    r_result->ms_variant-uname = temp17.
+    r_result->ms_variant-handle01 = var_handle1.
+    r_result->ms_variant-handle02 = var_handle2.
+    r_result->ms_variant-handle03 = var_handle3.
 
     r_result->mo_multiselect = z2ui5_cl_uik_var_filter=>factory_by_data( val         = data
                                                                        s_variant   = r_result->ms_variant
@@ -92,7 +100,8 @@ CLASS z2ui5_cl_uik_pop_filter IMPLEMENTATION.
 
   METHOD popup_display.
 
-    DATA(lo_popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA lo_popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    lo_popup = z2ui5_cl_ui5_view_builder=>factory(
                          )->ele( n = `FragmentDefinition` ns = `core`
                          )->a( n = `xmlns` v = `sap.m`
                          )->a( n = `xmlns:core` v = `sap.ui.core` ).
@@ -126,19 +135,19 @@ CLASS z2ui5_cl_uik_pop_filter IMPLEMENTATION.
   METHOD z2ui5_if_app~main.
     me->client = client.
 
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       init( ).
       RETURN.
     ENDIF.
 
-    IF mo_multiselect->main( client ).
+    IF mo_multiselect->main( client ) IS NOT INITIAL.
       IF client->get( )-check_on_navigated = abap_true.
         popup_display( ).
       ENDIF.
       RETURN.
     ENDIF.
 
-    IF client->check_on_navigated( ).
+    IF client->check_on_navigated( ) IS NOT INITIAL.
       " a restored draft (browser Forward, a reload): the popup went with
       " the page - show it again
       popup_display( ).
@@ -169,7 +178,7 @@ CLASS z2ui5_cl_uik_pop_filter IMPLEMENTATION.
 
   METHOD z2ui5_if_uik_pop_result~value.
 
-    result = REF #( ms_result-t_filter ).
+    GET REFERENCE OF ms_result-t_filter INTO result.
 
   ENDMETHOD.
 

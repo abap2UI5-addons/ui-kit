@@ -20,8 +20,8 @@ abap2UI5's transpiled Node runtime.
 
 | Gate | What it proves |
 | --- | --- |
-| `npm run lint` | abaplint: syntax and style, resolved against the abap2UI5 core |
-| `npm run check:cloud` | the same source compiles under ABAP Cloud restrictions |
+| `npm run lint` | abaplint: 7.02 syntax (main is 7.02 code - `npm run downport` converts newer syntax), resolved against the abap2UI5 core |
+| `npm run check:cloud` | the branch `cloud`, built from the source (`.github/scripts/build-cloud.mjs`), compiles under ABAP Cloud restrictions |
 | `npm run check:abap2ui5` | [abap2UI5-linter](https://github.com/abap2UI5/linter): the app class and the view it builds, judged together — controls, members, bindings, the UI5 version floor, and a headless render of every view |
 | `npm run unit` | the ABAP Unit tests, transpiled and run on Node (`.github/scripts/unit.mjs`) |
 | `npm run rename` | the namespace rename still applies cleanly |

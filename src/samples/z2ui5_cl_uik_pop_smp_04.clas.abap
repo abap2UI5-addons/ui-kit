@@ -26,7 +26,8 @@ CLASS z2ui5_cl_uik_pop_smp_04 IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    view = z2ui5_cl_ui5_view_builder=>factory(
                      )->ele( n = `View` ns = `mvc`
                      )->a( n = `xmlns` v = `sap.m`
                      )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
@@ -47,9 +48,11 @@ CLASS z2ui5_cl_uik_pop_smp_04 IMPLEMENTATION.
 
 
   METHOD on_event.
+      DATA lo_app TYPE REF TO z2ui5_cl_uik_pop_html.
 
     IF client->get( )-event = `POPUP`.
-      DATA(lo_app) = z2ui5_cl_uik_pop_html=>factory( `<h2>HTML Links</h2>` && |\n| &&
+
+      lo_app = z2ui5_cl_uik_pop_html=>factory( `<h2>HTML Links</h2>` && |\n| &&
                                                    `<p>HTML links are defined with the a tag:</p>` && |\n| &&
                                                    |\n| &&
                                                    `<a href="https://www.w3schools.com" target="_blank">This is a link</a>` ).
@@ -63,11 +66,11 @@ CLASS z2ui5_cl_uik_pop_smp_04 IMPLEMENTATION.
 
     me->client = client.
 
-    IF client->check_on_navigated( ).
+    IF client->check_on_navigated( ) IS NOT INITIAL.
       view_display( ).
       " true only on the way back from the popup - not on the first start
       " or on a restore, where get_app_prev( ) is no popup
-      IF client->check_on_nav_back( ).
+      IF client->check_on_nav_back( ) IS NOT INITIAL.
         on_navigation( ).
       ENDIF.
       RETURN.

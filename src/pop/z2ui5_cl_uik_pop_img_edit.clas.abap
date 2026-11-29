@@ -57,7 +57,7 @@ CLASS z2ui5_cl_uik_pop_img_edit IMPLEMENTATION.
 
   METHOD factory.
 
-    r_result = NEW #( ).
+    CREATE OBJECT r_result.
     r_result->mv_image                 = iv_image.
     r_result->mv_title                 = iv_title.
     r_result->mv_cancel_text           = iv_cancel_text.
@@ -76,10 +76,10 @@ CLASS z2ui5_cl_uik_pop_img_edit IMPLEMENTATION.
 
     me->client = client.
 
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       display( ).
       RETURN.
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       " a restored draft (browser Forward, a reload): the popup went with
       " the page - show it again
       display( ).
@@ -106,7 +106,8 @@ CLASS z2ui5_cl_uik_pop_img_edit IMPLEMENTATION.
 
   METHOD display.
 
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    popup = z2ui5_cl_ui5_view_builder=>factory(
                       )->ele( n = `FragmentDefinition` ns = `core`
                       )->a( n = `xmlns` v = `sap.m`
                       )->a( n = `xmlns:core` v = `sap.ui.core`
@@ -167,7 +168,7 @@ CLASS z2ui5_cl_uik_pop_img_edit IMPLEMENTATION.
 
   METHOD z2ui5_if_uik_pop_result~value.
 
-    result = REF #( mv_image ).
+    GET REFERENCE OF mv_image INTO result.
 
   ENDMETHOD.
 

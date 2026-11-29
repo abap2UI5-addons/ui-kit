@@ -10,7 +10,8 @@ ENDCLASS.
 CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_factory.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory(
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory(
       iv_image       = `data:image/png;base64,AAAA`
       iv_title       = `Edit`
       iv_save_text   = `Done`
@@ -20,14 +21,18 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_factory_defaults.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `test_img` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `test_img` ).
 
     cl_abap_unit_assert=>assert_bound( lo_pop ).
   ENDMETHOD.
 
   METHOD test_result_initial.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `test_img` ).
-    DATA(ls_result) = lo_pop->result( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_img_edit=>t_result.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `test_img` ).
+
+    ls_result = lo_pop->result( ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = ls_result-check_confirmed ).
@@ -68,34 +73,50 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD client_create.
 
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp1 TYPE REF TO z2ui5_cl_ui5_handler.
+    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp1.
     mo_action->mo_app->mo_app = io_app.
-    mi_client = NEW z2ui5_cl_ui5_client( mo_action ).
+    CREATE OBJECT mi_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
 
   METHOD test_init_displays_popup.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( iv_image = `data:image/png;base64,OLD`
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    DATA lv_xml TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( iv_image = `data:image/png;base64,OLD`
                                                        iv_title = `Image Title` ).
     client_create( lo_pop ).
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `Image Title` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp1 = boolc( lv_xml CS `Image Title` ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
     " Esc closes the dialog - it has to raise CANCEL as the button does
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `afterClose` ) ).
+
+    temp2 = boolc( lv_xml CS `afterClose` ).
+    cl_abap_unit_assert=>assert_true( temp2 ).
 
   ENDMETHOD.
 
   METHOD test_save.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    DATA temp1 TYPE string_table.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
     client_create( lo_pop ).
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = `SAVE`.
-    mo_action->ms_actual-t_event_arg = VALUE #( ( `data:image/png;base64,NEW` ) ).
+
+    CLEAR temp1.
+    INSERT `data:image/png;base64,NEW` INTO TABLE temp1.
+    mo_action->ms_actual-t_event_arg = temp1.
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
@@ -108,7 +129,8 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_cancel.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
     client_create( lo_pop ).
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = `CANCEL`.
@@ -123,7 +145,8 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_xml.
 
-    LOOP AT mo_action->ms_next-t_action_front INTO DATA(ls_action)
+    DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
+    LOOP AT mo_action->ms_next-t_action_front INTO ls_action
          WHERE slot = z2ui5_if_client=>cs_view-popup AND method = `display`.
       result = ls_action-xml.
     ENDLOOP.
@@ -132,8 +155,13 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_destroyed.
 
-    result = xsdbool( line_exists( mo_action->ms_next-t_action_front[ slot   = z2ui5_if_client=>cs_view-popup
-                                                                      method = `destroy` ] ) ).
+    DATA temp3 LIKE sy-subrc.
+    DATA temp4 TYPE xsdboolean.
+    READ TABLE mo_action->ms_next-t_action_front WITH KEY slot = z2ui5_if_client=>cs_view-popup method = `destroy` TRANSPORTING NO FIELDS.
+    temp3 = sy-subrc.
+
+    temp4 = boolc( temp3 = 0 ).
+    result = temp4.
 
   ENDMETHOD.
 
@@ -165,19 +193,30 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     " a roundtrip with an event, after the first one - as the button press
     " of the user
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp2 TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA temp4 TYPE REF TO z2ui5_cl_ui5_client.
+    CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp2.
     mo_action->mo_app->mo_app = io_app.
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = iv_event.
     mo_action->ms_actual-t_event_arg = it_arg.
-    io_app->main( NEW z2ui5_cl_ui5_client( mo_action ) ).
+
+    CREATE OBJECT temp4 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
+    io_app->main( temp4 ).
 
   ENDMETHOD.
 
   METHOD test_initial_not_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    DATA temp5 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp5.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
+
+    temp5 ?= lo_pop.
+
+    li_result = temp5.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 
@@ -185,16 +224,31 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    DATA temp6 TYPE string_table.
+    DATA temp8 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp8.
+    DATA temp9 TYPE REF TO string.
+    DATA lr_value LIKE temp9.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
+
+    CLEAR temp6.
+    INSERT `data:image/png;base64,NEW` INTO TABLE temp6.
     roundtrip( io_app   = lo_pop
                iv_event = `SAVE`
-               it_arg   = VALUE #( ( `data:image/png;base64,NEW` ) ) ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+               it_arg   = temp6 ).
+
+    temp8 ?= lo_pop.
+
+    li_result = temp8.
 
     cl_abap_unit_assert=>assert_true( li_result->check_confirmed( ) ).
     cl_abap_unit_assert=>assert_equals( exp = `data:image/png;base64,NEW`
                                         act = li_result->value_string( ) ).
-    DATA(lr_value) = CAST string( li_result->value( ) ).
+
+    temp9 ?= li_result->value( ).
+
+    lr_value = temp9.
     cl_abap_unit_assert=>assert_equals( exp = `data:image/png;base64,NEW`
                                         act = lr_value->* ).
 
@@ -202,10 +256,16 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_cancelled.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_img_edit.
+    DATA temp10 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp10.
+    lo_pop = z2ui5_cl_uik_pop_img_edit=>factory( `data:image/png;base64,OLD` ).
     roundtrip( io_app   = lo_pop
                iv_event = `CANCEL` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp10 ?= lo_pop.
+
+    li_result = temp10.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 

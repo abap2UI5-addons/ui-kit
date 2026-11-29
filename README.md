@@ -1,18 +1,18 @@
 # ui-kit
 
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-addon-1873b4)](https://github.com/abap2UI5-addons)
-[![ABAP](https://img.shields.io/badge/ABAP-Cloud%20%7C%20Standard%20%E2%89%A5%207.50%20%7C%207.02-blue)](#installation)
+[![ABAP](https://img.shields.io/badge/ABAP-7.02%2B%20%7C%20Cloud-blue)](#installation)
 [![abap2UI5](https://img.shields.io/badge/requires-abap2UI5-blue)](https://github.com/abap2UI5/abap2UI5)
 [![License](https://img.shields.io/github/license/abap2UI5-addons/ui-kit)](LICENSE)
 <br>
 [![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-kit/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/ui-kit/actions/workflows/ci.yaml)
-[![ABAP 7.02](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-kit/ci-702.yaml?branch=main&label=ABAP%207.02)](https://github.com/abap2UI5-addons/ui-kit/actions/workflows/ci-702.yaml)
+[![ABAP Cloud](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-kit/ci-cloud.yaml?branch=main&label=ABAP%20Cloud)](https://github.com/abap2UI5-addons/ui-kit/actions/workflows/ci-cloud.yaml)
 
 **The building blocks most abap2UI5 apps need - in one addon.** Popups for
 confirming, choosing, entering and uploading; tables and forms users lay out
 themselves and save as layout variants; select-options for every field of a
 table with saved selection variants. For developers of abap2UI5 apps, on ABAP
-Cloud as well as on Standard ABAP and 7.02.
+Cloud as well as on every Standard ABAP release from 7.02 on.
 
 > Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/ui-kit](https://abap2ui5-addons.github.io/ui-kit/).
 
@@ -39,13 +39,19 @@ installs next to them and an app switches when it is ready - see
 
 **Requirements**
 
-- ABAP Cloud (S/4 Public Cloud, BTP ABAP Environment), S/4 Private Cloud or
-  On-Premise, or SAP NetWeaver AS ABAP 7.50 or higher; NetWeaver 7.02 - 7.40
-  with the downported branch `702`
+- SAP NetWeaver AS ABAP 7.02 or higher, S/4HANA (On-Premise, Private Cloud):
+  the branch `main`. It is written in 7.02 syntax - generated with abaplint -
+  so one branch serves every release
+- ABAP Cloud (S/4 Public Cloud, BTP ABAP Environment, ABAP for Cloud
+  Development): the branch `cloud`, built from `main` on every push with its
+  SQL in ABAP Cloud syntax
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5) - nothing else
 
 **Steps** - with [abapGit](https://abapgit.org): abap2UI5, then this
-repository - branch `main`, or `702` on NetWeaver 7.02 - 7.40.
+repository - branch `main`, or `cloud` on ABAP Cloud.
+
+**Switched (2026-11-29).** The branch `702` is no more: `main` is 7.02 code
+itself now. A system on `702` switches its abapGit repository to `main`.
 
 **Start** - run a sample like any abap2UI5 app, e.g.
 `?app_start=z2ui5_cl_uik_pop_smp_05` (confirm) or
@@ -1028,12 +1034,12 @@ all - the table does not say who saved it.
 ```bash
 npm ci
 npm run check           # all gates below, as in CI
-npm run lint            # abaplint, Standard ABAP (v750)
-npm run check:cloud     # abaplint, ABAP Cloud
+npm run lint            # abaplint, 7.02 (main is 7.02 code)
+npm run check:cloud     # the branch cloud built into build/cloud, abaplint ABAP Cloud
 npm run check:abap2ui5  # abap2UI5-linter over apps and views
 npm run rename          # namespace rename check
 npm run unit            # ABAP Unit tests on abap2UI5's transpiled Node runtime
-npm run downport        # downport the source to 7.02 syntax
+npm run downport        # turn newer syntax in src/ into 7.02 - run it after every change
 npm run site            # the GitHub Pages site (VitePress) into build/site
 npm run site:dev        # the same with the VitePress dev server
 ```

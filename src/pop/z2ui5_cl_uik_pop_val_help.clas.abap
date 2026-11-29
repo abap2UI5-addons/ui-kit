@@ -108,7 +108,7 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
     me->client = client.
 
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       on_init( ).
 
       IF mv_check_tab IS INITIAL.
@@ -126,6 +126,7 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_init.
+    DATA result TYPE string.
 
     get_dfies( ).
 
@@ -136,7 +137,8 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
     create_objects( ).
     prefill_inputs( ).
 
-    DATA(result) = z2ui5_cl_uik_util_context=>tab_get_where_by_dfies( mv_check_tab_field = mv_check_tab_field
+
+    result = z2ui5_cl_uik_util_context=>tab_get_where_by_dfies( mv_check_tab_field = mv_check_tab_field
                                                               ms_data_row        = ms_data_row
                                                               it_dfies           = mt_dfies ).
 
@@ -148,18 +150,33 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
   METHOD create_objects.
 
     DATA index TYPE int4.
+        DATA temp10 TYPE cl_abap_structdescr=>component_table.
+        DATA temp11 LIKE LINE OF temp10.
+        DATA temp3 TYPE REF TO cl_abap_datadescr.
+        DATA comp LIKE temp10.
+        DATA new_struct_desc TYPE REF TO cl_abap_structdescr.
+        DATA new_table_desc TYPE REF TO cl_abap_tabledescr.
 
     TRY.
 
-        DATA(comp) = VALUE cl_abap_structdescr=>component_table(
-                               ( name = 'ROW_ID'
-                                 type = CAST #( cl_abap_datadescr=>describe_by_data( index ) ) ) ).
+
+        CLEAR temp10.
+
+        temp11-name = 'ROW_ID'.
+
+        temp3 ?= cl_abap_datadescr=>describe_by_data( index ).
+        temp11-type = temp3.
+        INSERT temp11 INTO TABLE temp10.
+
+        comp = temp10.
 
         INSERT LINES OF z2ui5_cl_uik_util_context=>rtti_get_t_attri_by_table_name( mv_check_tab  ) INTO TABLE comp.
 
-        DATA(new_struct_desc) = cl_abap_structdescr=>create( comp ).
 
-        DATA(new_table_desc) = cl_abap_tabledescr=>create( p_line_type  = new_struct_desc
+        new_struct_desc = cl_abap_structdescr=>create( comp ).
+
+
+        new_table_desc = cl_abap_tabledescr=>create( p_line_type  = new_struct_desc
                                                            p_table_kind = cl_abap_tabledescr=>tablekind_std ).
 
         CREATE DATA mt_data     TYPE HANDLE new_table_desc.
@@ -185,10 +202,10 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
         ASSIGN mt_data->* TO <table>.
 
         SELECT *
-          FROM (mv_check_tab)
+          FROM (mv_check_tab) UP TO mv_rows ROWS INTO CORRESPONDING FIELDS OF TABLE <table>
           WHERE (where)
-          INTO CORRESPONDING FIELDS OF TABLE @<table>
-          UP TO @mv_rows ROWS.
+
+          .
 
         IF sy-subrc <> 0.
           client->message_toast_display( 'No entries found.' ).
@@ -204,23 +221,37 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD render_view.
 
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA simple_form TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA temp12 LIKE LINE OF mt_dfies.
+    DATA dfies LIKE REF TO temp12.
+      FIELD-SYMBOLS <row> TYPE data.
+      FIELD-SYMBOLS <val> TYPE any.
+    FIELD-SYMBOLS <table> TYPE data.
+    DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA header TYPE REF TO z2ui5_cl_ui5_view_builder.
+    popup = z2ui5_cl_ui5_view_builder=>factory(
                       )->ele( n = `FragmentDefinition` ns = `core`
                       )->a( n = `xmlns` v = `sap.m`
                       )->a( n = `xmlns:core` v = `sap.ui.core`
                       )->a( n = `xmlns:form` v = `sap.ui.layout.form` ).
 
-    DATA(dialog) = popup->ele( `Dialog`
+
+    dialog = popup->ele( `Dialog`
                           )->a( n = `title` v = z2ui5_cl_uik_util_context=>rtti_get_data_element_texts( `/IWFND/SU_GWC_RH_VH`  )-medium
                           )->a( n = `contentWidth` v = `90%`
                           )->a( n = `afterClose` v = client->_event( 'F4_CLOSE' ) ).
 
-    DATA(simple_form) = dialog->ele( n = `SimpleForm` ns = `form`
+
+    simple_form = dialog->ele( n = `SimpleForm` ns = `form`
                                 )->a( n = `layout` v = `ResponsiveGridLayout`
                                 )->a( n = `editable` b = abap_true
                                 )->ele( n = `content` ns = `form` ).
 
-    LOOP AT mt_dfies REFERENCE INTO DATA(dfies).
+
+
+    LOOP AT mt_dfies REFERENCE INTO dfies.
 
       IF dfies->fieldname = `MANDT`.
         CONTINUE.
@@ -229,9 +260,11 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
         CONTINUE.
       ENDIF.
 
-      ASSIGN ms_data_row->* TO FIELD-SYMBOL(<row>).
 
-      ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <row> TO FIELD-SYMBOL(<val>).
+      ASSIGN ms_data_row->* TO <row>.
+
+
+      ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <row> TO <val>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
@@ -255,15 +288,18 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
         )->a( n = `submit` v = client->_event( 'F4_INPUT_DONE' )
         )->a( n = `maxLength` v = `3` ).
 
-    ASSIGN mt_data->* TO FIELD-SYMBOL(<table>).
 
-    DATA(table) = dialog->ele( `Table`
+    ASSIGN mt_data->* TO <table>.
+
+
+    table = dialog->ele( `Table`
                       )->a( n = `growing`    v = `true`
                       )->a( n = `width`      v = `auto`
                       )->a( n = `items`      v = client->_bind( val = <table> )
                       )->a( n = `headerText` t = mv_check_tab ).
 
-    DATA(header) = table->ele( `headerToolbar`
+
+    header = table->ele( `headerToolbar`
                        )->ele( `OverflowToolbar`
                        )->tag( `Title`
                        )->a( n = `text` t = mv_check_tab
@@ -286,6 +322,7 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
     DATA lv_value TYPE string.
     DATA lv_found TYPE abap_bool.
+        DATA result TYPE string.
 
     CASE client->get( )-event.
 
@@ -315,7 +352,8 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
       WHEN 'F4_INPUT_DONE'.
 
-        DATA(result) = z2ui5_cl_uik_util_context=>tab_get_where_by_dfies( mv_check_tab_field = mv_check_tab_field
+
+        result = z2ui5_cl_uik_util_context=>tab_get_where_by_dfies( mv_check_tab_field = mv_check_tab_field
                                                                   ms_data_row        = ms_data_row
                                                                   it_dfies           = mt_dfies ).
 
@@ -334,14 +372,18 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
     FIELD-SYMBOLS <tab>  TYPE STANDARD TABLE.
     FIELD-SYMBOLS <line> TYPE any.
+      DATA lv_tabix LIKE sy-tabix.
+      FIELD-SYMBOLS <row> TYPE any.
 
     ASSIGN mt_data->* TO <tab>.
 
     LOOP AT <tab> ASSIGNING <line>.
 
-      DATA(lv_tabix) = sy-tabix.
 
-      ASSIGN COMPONENT 'ROW_ID' OF STRUCTURE <line> TO FIELD-SYMBOL(<row>).
+      lv_tabix = sy-tabix.
+
+
+      ASSIGN COMPONENT 'ROW_ID' OF STRUCTURE <line> TO <row>.
       IF sy-subrc = 0.
         <row> = lv_tabix.
       ENDIF.
@@ -351,7 +393,7 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD factory.
 
-    result = NEW #( ).
+    CREATE OBJECT result.
 
     result->mv_table = i_table.
     result->mv_field = i_fname.
@@ -361,9 +403,17 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD get_dfies.
 
-    DATA(t_dfies) = z2ui5_cl_uik_util_context=>rtti_get_t_dfies_by_table_name( mv_table ).
+    DATA t_dfies TYPE z2ui5_cl_uik_util_context=>ty_t_dfies.
+    FIELD-SYMBOLS <dfies> TYPE z2ui5_cl_uik_util_context=>ty_s_dfies.
+    DATA temp13 TYPE string.
+    DATA temp14 TYPE string.
+    DATA temp15 TYPE z2ui5_cl_uik_util_context=>ty_s_dfies.
+      DATA temp16 TYPE string.
+      DATA temp17 TYPE z2ui5_cl_uik_util_context=>ty_s_dfies.
+    t_dfies = z2ui5_cl_uik_util_context=>rtti_get_t_dfies_by_table_name( mv_table ).
 
-    ASSIGN t_dfies[ fieldname = mv_field ] TO FIELD-SYMBOL(<dfies>).
+
+    READ TABLE t_dfies WITH KEY fieldname = mv_field ASSIGNING <dfies>.
     IF <dfies> IS NOT ASSIGNED.
 
       client->popup_destroy( ).
@@ -380,14 +430,30 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    mt_dfies = z2ui5_cl_uik_util_context=>rtti_get_t_dfies_by_table_name( CONV #( <dfies>-checktable ) ).
+
+    temp13 = <dfies>-checktable.
+    mt_dfies = z2ui5_cl_uik_util_context=>rtti_get_t_dfies_by_table_name( temp13 ).
 
     " determine the field of the check table, first via the data element
-    mv_check_tab_field = VALUE #( mt_dfies[ rollname = <dfies>-rollname ]-fieldname OPTIONAL ).
+
+    CLEAR temp14.
+
+    READ TABLE mt_dfies INTO temp15 WITH KEY rollname = <dfies>-rollname.
+    IF sy-subrc = 0.
+      temp14 = temp15-fieldname.
+    ENDIF.
+    mv_check_tab_field = temp14.
 
     " as a fallback, try to find it via the domain
     IF mv_check_tab_field IS INITIAL.
-      mv_check_tab_field = VALUE #( mt_dfies[ domname = <dfies>-domname ]-fieldname OPTIONAL ).
+
+      CLEAR temp16.
+
+      READ TABLE mt_dfies INTO temp17 WITH KEY domname = <dfies>-domname.
+      IF sy-subrc = 0.
+        temp16 = temp17-fieldname.
+      ENDIF.
+      mv_check_tab_field = temp16.
     ENDIF.
     mv_check_tab = <dfies>-checktable.
 
@@ -395,15 +461,21 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD prefill_inputs.
 
-    LOOP AT mt_dfies REFERENCE INTO DATA(dfies).
+    DATA temp18 LIKE LINE OF mt_dfies.
+    DATA dfies LIKE REF TO temp18.
+      FIELD-SYMBOLS <row> TYPE data.
+      FIELD-SYMBOLS <val> TYPE any.
+    LOOP AT mt_dfies REFERENCE INTO dfies.
 
       IF NOT ( dfies->keyflag = abap_true OR dfies->fieldname = mv_check_tab_field ).
         CONTINUE.
       ENDIF.
 
-      ASSIGN ms_data_row->* TO FIELD-SYMBOL(<row>).
 
-      ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <row> TO FIELD-SYMBOL(<val>).
+      ASSIGN ms_data_row->* TO <row>.
+
+
+      ASSIGN COMPONENT dfies->fieldname OF STRUCTURE <row> TO <val>.
       IF sy-subrc <> 0.
         CONTINUE.
       ENDIF.
@@ -419,13 +491,15 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_after_layout.
+    DATA layout TYPE REF TO z2ui5_cl_uik_layo_manager.
 
     " only relevant when returning from another app - or on a restored draft
     IF client->check_on_navigated( ) = abap_false OR mv_check_tab IS INITIAL.
       RETURN.
     ENDIF.
 
-    DATA(layout) = get_layout_back( client ).
+
+    layout = get_layout_back( client ).
     IF layout IS BOUND.
       mo_layout = layout.
     ENDIF.
@@ -437,7 +511,8 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD get_layout.
 
-    DATA(class) = z2ui5_cl_uik_util_context=>rtti_get_classname_by_ref( me ).
+    DATA class TYPE string.
+    class = z2ui5_cl_uik_util_context=>rtti_get_classname_by_ref( me ).
 
     " the layout belongs to the check table whose rows it shows - under the
     " table of the field, the fields of one table with different check
@@ -452,11 +527,26 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD render_columns.
 
-    DATA(columns) = table->ele( `columns` ).
+    DATA columns TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA temp19 LIKE LINE OF layout->ms_layout-t_layout.
+    DATA position LIKE REF TO temp19.
+      DATA lv_index LIKE sy-tabix.
+      DATA temp20 TYPE string.
+    DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
+    columns = table->ele( `columns` ).
 
-    LOOP AT layout->ms_layout-t_layout REFERENCE INTO DATA(position).
-      DATA(lv_index) = sy-tabix.
 
+
+    LOOP AT layout->ms_layout-t_layout REFERENCE INTO position.
+
+      lv_index = sy-tabix.
+
+
+      IF label_by_rollname = abap_true.
+        temp20 = z2ui5_cl_uik_util_context=>rtti_get_data_element_text_l( position->rollname ).
+      ELSE.
+        temp20 = position->tlabel.
+      ENDIF.
       columns->ele( `Column`
           )->a( n = `visible` v = client->_bind( val       = position->visible
                                                         tab       = layout->ms_layout-t_layout
@@ -468,13 +558,12 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
                                                         tab       = layout->ms_layout-t_layout
                                                         tab_index = lv_index )
           )->tag( `Text`
-          )->a( n = `text` v = COND string( WHEN label_by_rollname = abap_true
-                                            THEN z2ui5_cl_uik_util_context=>rtti_get_data_element_text_l( position->rollname )
-                                            ELSE position->tlabel ) ).
+          )->a( n = `text` t = temp20 ).
 
     ENDLOOP.
 
-    DATA(cells) = columns->end(
+
+    cells = columns->end(
                       )->ele( `items`
                       )->ele( `ColumnListItem`
                       )->a( n = `vAlign` v = `Middle`
@@ -497,19 +586,33 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
     FIELD-SYMBOLS <tab>   TYPE STANDARD TABLE.
     FIELD-SYMBOLS <row>   TYPE any.
     FIELD-SYMBOLS <value> TYPE any.
+    DATA temp21 TYPE string.
+    DATA temp22 TYPE string.
+    DATA lv_arg LIKE temp21.
+    DATA temp4 TYPE i.
 
     CLEAR: value, found.
 
     " the index comes from the client: an event without it raised
     " CX_SY_ITAB_LINE_NOT_FOUND, one that is no number a conversion error,
     " and a row that is not there must not reach ASSIGN COMPONENT
-    DATA(lv_arg) = VALUE string( t_arg[ 1 ] OPTIONAL ).
+
+    CLEAR temp21.
+
+    READ TABLE t_arg INTO temp22 INDEX 1.
+    IF sy-subrc = 0.
+      temp21 = temp22.
+    ENDIF.
+
+    lv_arg = temp21.
     IF lv_arg IS INITIAL OR lv_arg CN `0123456789` OR strlen( lv_arg ) > 9.
       RETURN.
     ENDIF.
 
     ASSIGN data->* TO <tab>.
-    ASSIGN <tab>[ CONV i( lv_arg ) ] TO <row>.
+
+    temp4 = lv_arg.
+    READ TABLE <tab> INDEX temp4 ASSIGNING <row>.
     IF <row> IS NOT ASSIGNED.
       RETURN.
     ENDIF.
@@ -525,6 +628,8 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD get_layout_back.
+        DATA temp23 TYPE REF TO z2ui5_cl_uik_layo_pop.
+        DATA app LIKE temp23.
 
     " only relevant when returning from another app
     IF client->get( )-check_on_navigated = abap_false.
@@ -533,7 +638,10 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
     TRY.
         " the previous app was the layout popup - or any other, then nothing
-        DATA(app) = CAST z2ui5_cl_uik_layo_pop( client->get_app( client->get( )-s_draft-id_prev_app ) ).
+
+        temp23 ?= client->get_app( client->get( )-s_draft-id_prev_app ).
+
+        app = temp23.
         result = app->mo_layout.
       CATCH cx_root ##NO_HANDLER.
     ENDTRY.
@@ -548,7 +656,7 @@ CLASS z2ui5_cl_uik_pop_val_help IMPLEMENTATION.
 
   METHOD z2ui5_if_uik_pop_result~value.
 
-    result = REF #( mv_return_value ).
+    GET REFERENCE OF mv_return_value INTO result.
 
   ENDMETHOD.
 

@@ -17,14 +17,16 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_factory.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_inform=>factory( `Info message` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_inform.
+    lo_pop = z2ui5_cl_uik_pop_inform=>factory( `Info message` ).
     cl_abap_unit_assert=>assert_bound( lo_pop ).
 
   ENDMETHOD.
 
   METHOD test_factory_defaults.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_inform=>factory( `Hello` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_inform.
+    lo_pop = z2ui5_cl_uik_pop_inform=>factory( `Hello` ).
 
     cl_abap_unit_assert=>assert_equals( exp = `Hello`
                                         act = lo_pop->question_text ).
@@ -39,7 +41,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_factory_custom.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_inform=>factory(
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_inform.
+    lo_pop = z2ui5_cl_uik_pop_inform=>factory(
       i_text        = `Custom Info`
       i_title       = `My Title`
       i_icon        = `sap-icon://hint`
@@ -93,9 +96,11 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD client_create.
 
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp1 TYPE REF TO z2ui5_cl_ui5_handler.
+    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp1.
     mo_action->mo_app->mo_app = io_app.
-    mi_client = NEW z2ui5_cl_ui5_client( mo_action ).
+    CREATE OBJECT mi_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
 
@@ -110,21 +115,31 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_init_displays_popup.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_inform=>factory( i_text  = `All done!`
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_inform.
+    DATA lv_xml TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    lo_pop = z2ui5_cl_uik_pop_inform=>factory( i_text  = `All done!`
                                                     i_title = `Info Title` ).
     client_create( lo_pop ).
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `All done!` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `Info Title` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp1 = boolc( lv_xml CS `All done!` ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
+
+    temp2 = boolc( lv_xml CS `Info Title` ).
+    cl_abap_unit_assert=>assert_true( temp2 ).
 
   ENDMETHOD.
 
   METHOD test_confirm_closes.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_inform=>factory( `All done!` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_inform.
+    lo_pop = z2ui5_cl_uik_pop_inform=>factory( `All done!` ).
     roundtrip_event( io_app   = lo_pop
                      iv_event = `BUTTON_CONFIRM` ).
 
@@ -135,7 +150,8 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_xml.
 
-    LOOP AT mo_action->ms_next-t_action_front INTO DATA(ls_action)
+    DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
+    LOOP AT mo_action->ms_next-t_action_front INTO ls_action
          WHERE slot = z2ui5_if_client=>cs_view-popup AND method = `display`.
       result = ls_action-xml.
     ENDLOOP.
@@ -144,8 +160,13 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_destroyed.
 
-    result = xsdbool( line_exists( mo_action->ms_next-t_action_front[ slot   = z2ui5_if_client=>cs_view-popup
-                                                                      method = `destroy` ] ) ).
+    DATA temp1 LIKE sy-subrc.
+    DATA temp3 TYPE xsdboolean.
+    READ TABLE mo_action->ms_next-t_action_front WITH KEY slot = z2ui5_if_client=>cs_view-popup method = `destroy` TRANSPORTING NO FIELDS.
+    temp1 = sy-subrc.
+
+    temp3 = boolc( temp1 = 0 ).
+    result = temp3.
 
   ENDMETHOD.
 
@@ -165,8 +186,14 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_closed_is_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_inform=>factory( `Done` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_inform.
+    DATA temp2 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp2.
+    lo_pop = z2ui5_cl_uik_pop_inform=>factory( `Done` ).
+
+    temp2 ?= lo_pop.
+
+    li_result = temp2.
 
     cl_abap_unit_assert=>assert_true( li_result->check_confirmed( ) ).
     cl_abap_unit_assert=>assert_not_bound( li_result->value( ) ).

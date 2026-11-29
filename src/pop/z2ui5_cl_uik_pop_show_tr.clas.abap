@@ -31,7 +31,8 @@ CLASS z2ui5_cl_uik_pop_show_tr DEFINITION
         is_transport TYPE z2ui5_cl_uik_util_context=>ty_s_transport
         iv_commit    TYPE abap_bool DEFAULT abap_true.
 
-    DATA mt_data TYPE STANDARD TABLE OF z2ui5_cl_uik_util_context=>ty_s_transport WITH EMPTY KEY.
+    TYPES temp1_7099f8a651 TYPE STANDARD TABLE OF z2ui5_cl_uik_util_context=>ty_s_transport WITH DEFAULT KEY.
+DATA mt_data TYPE temp1_7099f8a651.
 
     CLASS-METHODS factory
       RETURNING
@@ -56,10 +57,10 @@ CLASS z2ui5_cl_uik_pop_show_tr IMPLEMENTATION.
 
     me->client = client.
 
-    IF client->check_on_init( ).
+    IF client->check_on_init( ) IS NOT INITIAL.
       on_init( ).
       render_view( ).
-    ELSEIF client->check_on_navigated( ).
+    ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
       render_view( ).
     ELSE.
       on_event( ).
@@ -76,7 +77,8 @@ CLASS z2ui5_cl_uik_pop_show_tr IMPLEMENTATION.
 
   METHOD render_view.
 
-    DATA(popup) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
+    popup = z2ui5_cl_ui5_view_builder=>factory(
                       )->ele( n = `FragmentDefinition` ns = `core`
                       )->a( n = `xmlns` v = `sap.m`
                       )->a( n = `xmlns:core` v = `sap.ui.core` ).
@@ -125,6 +127,9 @@ CLASS z2ui5_cl_uik_pop_show_tr IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD on_event.
+        DATA lv_index TYPE i.
+        DATA temp3 LIKE sy-subrc.
+          FIELD-SYMBOLS <line> TYPE z2ui5_cl_uik_util_context=>ty_s_transport.
     CASE client->get( )-event.
 
       WHEN `CLOSE`.
@@ -138,9 +143,14 @@ CLASS z2ui5_cl_uik_pop_show_tr IMPLEMENTATION.
         " the request and task come from what bus_tr_read( ) offered, not
         " from the bound row: a crafted request could otherwise name any
         " task, and add_data_to_tranport( ) records on it
-        DATA(lv_index) = line_index( mt_data[ selkz = abap_true ] ).
+
+
+        READ TABLE mt_data WITH KEY selkz = abap_true TRANSPORTING NO FIELDS.
+        temp3 = sy-tabix.
+        lv_index = temp3.
         IF lv_index > 0.
-          ASSIGN mt_data_read[ lv_index ] TO FIELD-SYMBOL(<line>).
+
+          READ TABLE mt_data_read INDEX lv_index ASSIGNING <line>.
           IF <line> IS ASSIGNED.
             ms_transport = <line>.
             ms_transport-selkz = abap_true.
@@ -163,7 +173,7 @@ CLASS z2ui5_cl_uik_pop_show_tr IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD factory.
-    result = NEW #( ).
+    CREATE OBJECT result.
   ENDMETHOD.
 
   METHOD add_data_to_tranport.
@@ -181,13 +191,15 @@ CLASS z2ui5_cl_uik_pop_show_tr IMPLEMENTATION.
 
   METHOD z2ui5_if_uik_pop_result~check_confirmed.
 
-    result = xsdbool( ms_transport IS NOT INITIAL ).
+    DATA temp1 TYPE xsdboolean.
+    temp1 = boolc( ms_transport IS NOT INITIAL ).
+    result = temp1.
 
   ENDMETHOD.
 
   METHOD z2ui5_if_uik_pop_result~value.
 
-    result = REF #( ms_transport ).
+    GET REFERENCE OF ms_transport INTO result.
 
   ENDMETHOD.
 

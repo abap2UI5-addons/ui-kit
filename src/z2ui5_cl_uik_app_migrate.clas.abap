@@ -20,7 +20,7 @@ CLASS z2ui5_cl_uik_app_migrate DEFINITION
         found  TYPE i,
         copied TYPE i,
       END OF ty_s_count.
-    TYPES ty_t_count TYPE STANDARD TABLE OF ty_s_count WITH EMPTY KEY.
+    TYPES ty_t_count TYPE STANDARD TABLE OF ty_s_count WITH DEFAULT KEY.
 
     "! the rows of each old table, and how many of them were copied
     DATA mt_count TYPE ty_t_count.
@@ -83,14 +83,14 @@ CLASS z2ui5_cl_uik_app_migrate IMPLEMENTATION.
                              sub  = suffix_new
                              with = suffix_old ).
 
-    CREATE DATA lr_rows TYPE STANDARD TABLE OF (result-target) WITH EMPTY KEY.
+    CREATE DATA lr_rows TYPE STANDARD TABLE OF (result-target) WITH DEFAULT KEY.
     ASSIGN lr_rows->* TO <rows>.
 
     " the old table is not there when its addon was never installed
     TRY.
-        SELECT * FROM (result-source)
+        SELECT * FROM (result-source) INTO CORRESPONDING FIELDS OF TABLE <rows>
           ORDER BY PRIMARY KEY
-          INTO CORRESPONDING FIELDS OF TABLE @<rows> ##SUBRC_OK.
+           ##SUBRC_OK.
       CATCH cx_sy_dynamic_osql_error.
         RETURN.
     ENDTRY.
@@ -101,16 +101,17 @@ CLASS z2ui5_cl_uik_app_migrate IMPLEMENTATION.
     ENDIF.
 
     " a key that is there already stays - sy-subrc 4 then, by design
-    INSERT (result-target) FROM TABLE @<rows> ACCEPTING DUPLICATE KEYS ##SUBRC_OK.
+    INSERT (result-target) FROM TABLE <rows> ACCEPTING DUPLICATE KEYS ##SUBRC_OK.
     result-copied = sy-dbcnt.
 
   ENDMETHOD.
 
   METHOD z2ui5_if_app~main.
+            DATA lx_error TYPE REF TO cx_root.
 
     me->client = client.
 
-    IF client->check_on_navigated( ).
+    IF client->check_on_navigated( ) IS NOT INITIAL.
       view_display( ).
       RETURN.
     ENDIF.
@@ -120,7 +121,8 @@ CLASS z2ui5_cl_uik_app_migrate IMPLEMENTATION.
         TRY.
             mt_count = copy( ).
             client->message_toast_display( `Copied - the old tables are unchanged` ).
-          CATCH cx_root INTO DATA(lx_error).
+
+          CATCH cx_root INTO lx_error.
             client->message_box_display( text = lx_error->get_text( )
                                          type = `error` ).
         ENDTRY.
@@ -132,14 +134,18 @@ CLASS z2ui5_cl_uik_app_migrate IMPLEMENTATION.
 
   METHOD view_display.
 
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory(
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA page TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA table TYPE REF TO z2ui5_cl_ui5_view_builder.
+    view = z2ui5_cl_ui5_view_builder=>factory(
                      )->ele( n = `View` ns = `mvc`
                      )->a( n = `xmlns` v = `sap.m`
                      )->a( n = `xmlns:mvc` v = `sap.ui.core.mvc`
                      )->a( n = `displayBlock` v = `true`
                      )->a( n = `height` v = `100%` ).
 
-    DATA(page) = view->ele( `Page`
+
+    page = view->ele( `Page`
                      )->a( n = `title` v = `ui-kit - copy layouts and selection variants`
                      )->a( n = `navButtonPress` v = client->_event( `BACK` )
                      )->a( n = `showNavButton` b = client->check_app_prev_stack( ) ).
@@ -150,7 +156,8 @@ CLASS z2ui5_cl_uik_app_migrate IMPLEMENTATION.
         )->a( n = `showIcon` b = abap_true
         )->a( n = `class` v = `sapUiSmallMargin` ).
 
-    DATA(table) = page->ele( `Table`
+
+    table = page->ele( `Table`
                       )->a( n = `items` v = client->_bind( mt_count ) ).
     table->ele( `columns`
         )->ele( `Column`

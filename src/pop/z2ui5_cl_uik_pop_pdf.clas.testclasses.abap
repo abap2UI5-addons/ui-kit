@@ -11,7 +11,8 @@ ENDCLASS.
 CLASS ltcl_test IMPLEMENTATION.
 
   METHOD test_factory.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory(
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory(
       i_title = `My PDF`
       i_pdf   = `data:application/pdf;base64,AAAA` ).
 
@@ -21,7 +22,8 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_factory_defaults.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `test_data` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `test_data` ).
 
     cl_abap_unit_assert=>assert_bound( lo_pop ).
     cl_abap_unit_assert=>assert_equals( exp = `test_data`
@@ -29,8 +31,11 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_result_initial.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `test` ).
-    DATA(ls_result) = lo_pop->result( ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    DATA ls_result TYPE z2ui5_cl_uik_pop_pdf=>ty_s_result.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `test` ).
+
+    ls_result = lo_pop->result( ).
 
     cl_abap_unit_assert=>assert_equals( exp = abap_false
                                         act = ls_result-check_confirmed ).
@@ -38,7 +43,8 @@ CLASS ltcl_test IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD test_factory_label.
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory(
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory(
       i_pdf   = `test_pdf`
       i_label = `Page 1 of 3` ).
 
@@ -83,9 +89,11 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD client_create.
 
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp1 TYPE REF TO z2ui5_cl_ui5_handler.
+    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp1.
     mo_action->mo_app->mo_app = io_app.
-    mi_client = NEW z2ui5_cl_ui5_client( mo_action ).
+    CREATE OBJECT mi_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
 
   ENDMETHOD.
 
@@ -100,21 +108,31 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_init_displays_popup.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( i_pdf   = `data:application/pdf;base64,ABC`
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    DATA lv_xml TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    DATA temp2 TYPE xsdboolean.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( i_pdf   = `data:application/pdf;base64,ABC`
                                               i_title = `PDF Title` ).
     client_create( lo_pop ).
 
     lo_pop->z2ui5_if_app~main( mi_client ).
 
-    DATA(lv_xml) = popup_xml( ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `PDF Title` ) ).
-    cl_abap_unit_assert=>assert_true( xsdbool( lv_xml CS `iframe` ) ).
+
+    lv_xml = popup_xml( ).
+
+    temp1 = boolc( lv_xml CS `PDF Title` ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
+
+    temp2 = boolc( lv_xml CS `iframe` ).
+    cl_abap_unit_assert=>assert_true( temp2 ).
 
   ENDMETHOD.
 
   METHOD test_confirm.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,ABC` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,ABC` ).
     roundtrip_event( io_app   = lo_pop
                      iv_event = `BUTTON_CONFIRM` ).
 
@@ -126,7 +144,8 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD test_cancel.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,ABC` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,ABC` ).
     roundtrip_event( io_app   = lo_pop
                      iv_event = `BUTTON_CANCEL` ).
 
@@ -137,7 +156,8 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_xml.
 
-    LOOP AT mo_action->ms_next-t_action_front INTO DATA(ls_action)
+    DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
+    LOOP AT mo_action->ms_next-t_action_front INTO ls_action
          WHERE slot = z2ui5_if_client=>cs_view-popup AND method = `display`.
       result = ls_action-xml.
     ENDLOOP.
@@ -146,8 +166,13 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
 
   METHOD popup_destroyed.
 
-    result = xsdbool( line_exists( mo_action->ms_next-t_action_front[ slot   = z2ui5_if_client=>cs_view-popup
-                                                                      method = `destroy` ] ) ).
+    DATA temp1 LIKE sy-subrc.
+    DATA temp3 TYPE xsdboolean.
+    READ TABLE mo_action->ms_next-t_action_front WITH KEY slot = z2ui5_if_client=>cs_view-popup method = `destroy` TRANSPORTING NO FIELDS.
+    temp1 = sy-subrc.
+
+    temp3 = boolc( temp1 = 0 ).
+    result = temp3.
 
   ENDMETHOD.
 
@@ -179,19 +204,30 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
     " a roundtrip with an event, after the first one - as the button press
     " of the user
-    mo_action = NEW #( NEW z2ui5_cl_ui5_handler( `` ) ).
+    DATA temp3 TYPE REF TO z2ui5_cl_ui5_handler.
+    DATA temp2 TYPE REF TO z2ui5_cl_ui5_client.
+    CREATE OBJECT temp3 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
+    CREATE OBJECT mo_action EXPORTING VAL = temp3.
     mo_action->mo_app->mo_app = io_app.
     mo_action->mo_app->mv_check_initialized = abap_true.
     mo_action->ms_actual-event = iv_event.
     mo_action->ms_actual-t_event_arg = it_arg.
-    io_app->main( NEW z2ui5_cl_ui5_client( mo_action ) ).
+
+    CREATE OBJECT temp2 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
+    io_app->main( temp2 ).
 
   ENDMETHOD.
 
   METHOD test_initial_not_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,AA==` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    DATA temp3 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp3.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,AA==` ).
+
+    temp3 ?= lo_pop.
+
+    li_result = temp3.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 
@@ -199,10 +235,16 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_confirmed.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,AA==` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    DATA temp4 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp4.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,AA==` ).
     roundtrip( io_app   = lo_pop
                iv_event = `BUTTON_CONFIRM` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp4 ?= lo_pop.
+
+    li_result = temp4.
 
     cl_abap_unit_assert=>assert_true( li_result->check_confirmed( ) ).
     cl_abap_unit_assert=>assert_not_bound( li_result->value( ) ).
@@ -212,10 +254,16 @@ CLASS ltcl_popup_result IMPLEMENTATION.
 
   METHOD test_cancelled.
 
-    DATA(lo_pop) = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,AA==` ).
+    DATA lo_pop TYPE REF TO z2ui5_cl_uik_pop_pdf.
+    DATA temp5 TYPE REF TO z2ui5_if_uik_pop_result.
+    DATA li_result LIKE temp5.
+    lo_pop = z2ui5_cl_uik_pop_pdf=>factory( `data:application/pdf;base64,AA==` ).
     roundtrip( io_app   = lo_pop
                iv_event = `BUTTON_CANCEL` ).
-    DATA(li_result) = CAST z2ui5_if_uik_pop_result( lo_pop ).
+
+    temp5 ?= lo_pop.
+
+    li_result = temp5.
 
     cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
 
