@@ -11,7 +11,8 @@ CLASS ltcl_migrate IMPLEMENTATION.
 
   METHOD three_tables_without_old.
 
-    " no old table in this system: three rows, nothing found, nothing copied
+    " no old table in this system: a row per table, nothing found, nothing
+    " copied - the three of the old addons, the variants of abap-cloud-gui
     DATA lt_count TYPE z2ui5_cl_gui_app_migrate=>ty_t_count.
     FIELD-SYMBOLS <temp1> LIKE LINE OF lt_count.
     DATA temp2 LIKE sy-tabix.
@@ -21,8 +22,15 @@ CLASS ltcl_migrate IMPLEMENTATION.
     DATA temp6 LIKE sy-tabix.
     lt_count = z2ui5_cl_gui_app_migrate=>copy( ).
 
-    cl_abap_unit_assert=>assert_equals( exp = 3
+    cl_abap_unit_assert=>assert_equals( exp = 4
                                         act = lines( lt_count ) ).
+    READ TABLE lt_count INDEX 4 ASSIGNING <temp5>.
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_T_19`
+                                        act = to_upper( <temp5>-source ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `Z2UI5_T_UK3`
+                                        act = to_upper( <temp5>-target ) ).
+    cl_abap_unit_assert=>assert_equals( exp = 0
+                                        act = <temp5>-copied ).
 
 
     temp2 = sy-tabix.

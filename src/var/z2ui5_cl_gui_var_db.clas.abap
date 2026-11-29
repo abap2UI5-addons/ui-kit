@@ -74,6 +74,7 @@ CLASS z2ui5_cl_gui_var_db IMPLEMENTATION.
         AND handle01 = s_info-handle01
         AND handle02 = s_info-handle02
         AND handle03 = s_info-handle03
+        AND handle04 = space
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
 
@@ -100,6 +101,7 @@ CLASS z2ui5_cl_gui_var_db IMPLEMENTATION.
           AND handle01 = s_info-handle01
           AND handle02 = s_info-handle02
           AND handle03 = s_info-handle03
+          AND handle04 = space
           AND uuid    <> ls_db-uuid ##SUBRC_OK.
     ENDIF.
 
@@ -123,6 +125,7 @@ CLASS z2ui5_cl_gui_var_db IMPLEMENTATION.
         AND handle01 = s_info-handle01
         AND handle02 = s_info-handle02
         AND handle03 = s_info-handle03
+        AND handle04 = space
         AND name     = s_info-name
        ##SUBRC_OK.                          "#EC CI_NOORDER
 

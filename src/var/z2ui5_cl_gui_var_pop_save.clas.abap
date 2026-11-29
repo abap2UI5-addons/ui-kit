@@ -65,9 +65,9 @@ CLASS z2ui5_cl_gui_var_pop_save DEFINITION
 
   PRIVATE SECTION.
     " the lengths of NAME and DESCR of z2ui5_t_uk3 - a longer input was cut
-    " off silently, and two names alike in their first ten characters
+    " off silently, and two names alike in their first characters
     " replaced each other
-    CONSTANTS cv_name_length  TYPE i VALUE 10.
+    CONSTANTS cv_name_length  TYPE i VALUE 40.
     CONSTANTS cv_descr_length TYPE i VALUE 50.
 
     "! the variant as it goes into the table
