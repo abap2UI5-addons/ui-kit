@@ -12,6 +12,7 @@ CLASS z2ui5_cl_utk_pop_attach DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
+    " abap2ui5lint-disable unbound-public-attribute -- a popup's attributes are its interface to the app that called it, which reads them once the popup returns
     INTERFACES z2ui5_if_app.
     " check_confirmed( ) - a file was uploaded or deleted; value( ) - REF TO
     " z2ui5_cl_utk_util_context=>ty_t_gos, the attachments as last read
