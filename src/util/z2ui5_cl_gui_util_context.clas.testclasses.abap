@@ -249,3 +249,230 @@ CLASS ltcl_filter_where IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+"! ================================================================
+"! ZIP, the XML reader and the type kinds - the tests came along from abap-cloud-gui (2026-11)
+"! ================================================================
+CLASS ltcl_xml_reader DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+
+    METHODS read
+      IMPORTING
+        xml           TYPE string
+      RETURNING
+        VALUE(result) TYPE string.
+
+    METHODS nodes_in_order                 FOR TESTING.
+    METHODS attributes                     FOR TESTING.
+    METHODS entities_and_blanks            FOR TESTING.
+    METHODS namespace_prefix               FOR TESTING.
+    METHODS broken_document                FOR TESTING.
+
+ENDCLASS.
+
+CLASS ltcl_xml_reader IMPLEMENTATION.
+
+  METHOD read.
+    " every node as one token: +name[attr=value] for an opening, =value for
+    " a text, -name for an end
+    DATA lv_kind  TYPE string.
+    DATA lv_name  TYPE string.
+    DATA lv_value TYPE string.
+    DATA lt_attr  TYPE z2ui5_cl_gui_util_context=>ty_t_xml_attribute.
+
+    DATA lo_reader TYPE REF TO object.
+          DATA ls_attr LIKE LINE OF lt_attr.
+    lo_reader = z2ui5_cl_gui_util_context=>xml_reader_create(
+                          z2ui5_cl_gui_util_context=>conv_get_xstring_by_string( xml ) ).
+    DO.
+      z2ui5_cl_gui_util_context=>xml_reader_next( EXPORTING reader      = lo_reader
+                                                  IMPORTING kind        = lv_kind
+                                                            name        = lv_name
+                                                            value       = lv_value
+                                                            t_attribute = lt_attr ).
+      CASE lv_kind.
+        WHEN z2ui5_cl_gui_util_context=>cs_xml_node-open.
+          result = |{ result }+{ lv_name }|.
+
+          LOOP AT lt_attr INTO ls_attr.
+            result = |{ result }[{ ls_attr-name }={ ls_attr-value }]|.
+          ENDLOOP.
+        WHEN z2ui5_cl_gui_util_context=>cs_xml_node-value.
+          result = |{ result }={ lv_value }|.
+        WHEN z2ui5_cl_gui_util_context=>cs_xml_node-close.
+          result = |{ result }-{ lv_name }|.
+        WHEN OTHERS.
+          EXIT.
+      ENDCASE.
+    ENDDO.
+  ENDMETHOD.
+
+  METHOD nodes_in_order.
+    cl_abap_unit_assert=>assert_equals( exp = `+a+b=1-b+c-c-a`
+                                        act = read( `<a><b>1</b><c/></a>` ) ).
+  ENDMETHOD.
+
+  METHOD attributes.
+    cl_abap_unit_assert=>assert_equals(
+        exp = `+row[r=2][spans=1:3]+c[r=A2][t=s]-c-row`
+        act = read( `<?xml version="1.0" encoding="UTF-8"?><row r="2" spans="1:3"><c r="A2" t="s"/></row>` ) ).
+  ENDMETHOD.
+
+  METHOD entities_and_blanks.
+    " an entity arrives decoded, and a text of blanks only is kept
+    cl_abap_unit_assert=>assert_equals( exp = `+a+t=a&b<c-t+t=  -t-a`
+                                        act = read( `<a><t>a&amp;b&lt;c</t><t>  </t></a>` ) ).
+  ENDMETHOD.
+
+  METHOD namespace_prefix.
+    " the name without its prefix, on an element and on an attribute
+    DATA lv_act TYPE string.
+    DATA temp1 TYPE xsdboolean.
+    lv_act = read( `<x:a xmlns:x="urn:x" xmlns:r="urn:r"><x:b r:id="rId1"/></x:a>` ).
+
+    temp1 = boolc( lv_act CS `+b[id=rId1]-b-a` ).
+    cl_abap_unit_assert=>assert_true( temp1 ).
+    cl_abap_unit_assert=>assert_equals( exp = `+a`
+                                        act = substring( val = lv_act
+                                                         len = 2 ) ).
+  ENDMETHOD.
+
+  METHOD broken_document.
+    TRY.
+        read( `<a><b></a>` ).
+        cl_abap_unit_assert=>fail( `a document that is not well-formed has to raise` ).
+      CATCH z2ui5_cx_gui_util_error ##NO_HANDLER.
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.
+
+CLASS ltcl_tab_by_names DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+
+    METHODS string_columns                 FOR TESTING.
+    METHODS type_kinds                     FOR TESTING.
+
+ENDCLASS.
+
+CLASS ltcl_tab_by_names IMPLEMENTATION.
+
+  METHOD string_columns.
+    FIELD-SYMBOLS <tab> TYPE STANDARD TABLE.
+
+    DATA temp1 TYPE string_table.
+    DATA lr_tab TYPE REF TO data.
+    FIELD-SYMBOLS <row> TYPE any.
+    FIELD-SYMBOLS <text> TYPE any.
+    CLEAR temp1.
+    INSERT `ORDER_ID` INTO TABLE temp1.
+    INSERT `TEXT` INTO TABLE temp1.
+
+    lr_tab = z2ui5_cl_gui_util_context=>rtti_create_tab_by_names(
+                       temp1 ).
+    ASSIGN lr_tab->* TO <tab>.
+    cl_abap_unit_assert=>assert_initial( <tab> ).
+
+
+    INSERT INITIAL LINE INTO TABLE <tab> ASSIGNING <row>.
+
+    ASSIGN COMPONENT `TEXT` OF STRUCTURE <row> TO <text>.
+    cl_abap_unit_assert=>assert_subrc( ).
+    " a string: nothing of a long value is cut off
+    <text> = repeat( val = `x`
+                     occ = 500 ).
+    cl_abap_unit_assert=>assert_equals( exp = 500
+                                        act = strlen( <text> ) ).
+    " two names, two components
+    ASSIGN COMPONENT 3 OF STRUCTURE <row> TO <text>.
+    cl_abap_unit_assert=>assert_subrc( exp = 4 ).
+  ENDMETHOD.
+
+  METHOD type_kinds.
+    DATA lv_char   TYPE c LENGTH 3.
+    DATA lv_numc   TYPE n LENGTH 3.
+    DATA lv_string TYPE string.
+    DATA lv_hex    TYPE x LENGTH 2.
+    DATA lv_bytes  TYPE xstring.
+    DATA lv_packed TYPE p LENGTH 8 DECIMALS 2.
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_gui_util_context=>cv_typedescr_typekind_char
+                                        act = z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_char ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_gui_util_context=>cv_typedescr_typekind_num
+                                        act = z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_numc ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_gui_util_context=>cv_typedescr_typekind_string
+                                        act = z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_string ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_gui_util_context=>cv_typedescr_typekind_hex
+                                        act = z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_hex ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_gui_util_context=>cv_typedescr_typekind_xstring
+                                        act = z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_bytes ) ).
+
+    " a number by its type kind - a NUMC and a text are none
+    cl_abap_unit_assert=>assert_true( z2ui5_cl_gui_util_context=>rtti_check_typekind_number(
+                                          z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_packed ) ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_gui_util_context=>rtti_check_typekind_number(
+                                           z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_numc ) ) ).
+    cl_abap_unit_assert=>assert_false( z2ui5_cl_gui_util_context=>rtti_check_typekind_number(
+                                           z2ui5_cl_gui_util_context=>rtti_get_type_kind( lv_string ) ) ).
+  ENDMETHOD.
+
+ENDCLASS.
+
+CLASS ltcl_zip DEFINITION FINAL
+  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+
+  PRIVATE SECTION.
+
+    METHODS roundtrip                      FOR TESTING.
+    METHODS unpack_no_archive              FOR TESTING.
+
+ENDCLASS.
+
+CLASS ltcl_zip IMPLEMENTATION.
+
+  METHOD roundtrip.
+    DATA temp3 TYPE z2ui5_cl_gui_util_context=>ty_t_zip_file.
+    DATA temp4 LIKE LINE OF temp3.
+    DATA temp1 TYPE xstring.
+    DATA temp2 TYPE xstring.
+    DATA lt_in LIKE temp3.
+    DATA lt_out TYPE z2ui5_cl_gui_util_context=>ty_t_zip_file.
+    CLEAR temp3.
+
+    temp4-name = `a.txt`.
+
+    temp1 = `414141`.
+    temp4-content = temp1.
+    INSERT temp4 INTO TABLE temp3.
+    temp4-name = `b/c.txt`.
+
+    temp2 = `424242`.
+    temp4-content = temp2.
+    INSERT temp4 INTO TABLE temp3.
+
+    lt_in = temp3.
+
+
+    lt_out = z2ui5_cl_gui_util_context=>zip_unpack( z2ui5_cl_gui_util_context=>zip_pack( lt_in ) ).
+    cl_abap_unit_assert=>assert_equals( exp = lt_in
+                                        act = lt_out ).
+  ENDMETHOD.
+
+  METHOD unpack_no_archive.
+        DATA temp5 TYPE xstring.
+    " bytes that are no archive raise the exception of this addon - the ZIP
+    " class reports them with a classic exception, which ends in a dump
+    TRY.
+
+        temp5 = `48656C6C6F2C20776F726C6421`.
+        z2ui5_cl_gui_util_context=>zip_unpack( temp5 ).
+        cl_abap_unit_assert=>fail( `data that is no archive has to raise` ).
+      CATCH z2ui5_cx_gui_util_error ##NO_HANDLER.
+    ENDTRY.
+  ENDMETHOD.
+
+ENDCLASS.

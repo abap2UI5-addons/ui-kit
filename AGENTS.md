@@ -76,14 +76,14 @@ the mirrors); the downported methods then differ from the master in form only.
 [abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
 and ui-kit vendors them **for the addons built on it as well**:
-app-table-cockpit and sql-console call `z2ui5_cl_gui_util_*` instead of
+app-table-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_gui_util_*` instead of
 keeping copies of their own. So the copy holds what ui-kit **and its
 consumers** use, nothing more:
 
 | Object | Copy of | Used by |
 |---|---|---|
 | `z2ui5_cl_gui_util_context` | `zabaputil_cl_util_context`, trimmed to the methods reached plus their helpers | all |
-| `z2ui5_cl_gui_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import) |
+| `z2ui5_cl_gui_util_xlsx` | `zabaputil_cl_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
 | `z2ui5_cl_gui_util_db` / `z2ui5_t_uk4` | `zabaputil_cl_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
 | `z2ui5_cx_gui_util_error` | `zabaputil_cx_util_error`, as-is | all |
 | `src/util/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
