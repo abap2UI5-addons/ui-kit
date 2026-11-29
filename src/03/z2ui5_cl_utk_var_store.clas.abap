@@ -1,6 +1,6 @@
-"! Selection variants on the server - kept in table Z2UI5_UTK3, one
-"! namespace per app as in the classic variant maintenance (HANDLE01 the
-"! app, HANDLE04 cv_kind). A variant belongs to the user who saved it
+"! Selection variants on the server - kept in table Z2UI5_UTK1 through
+"! z2ui5_cl_utk_layo_db (CONTROL VARIANT), one namespace per app as in the
+"! classic variant maintenance (HANDLE01 the app, HANDLE04 cv_kind). A variant belongs to the user who saved it
 "! first; shared it is seen by every user, protected only its owner changes
 "! or deletes it, private nobody else touches it. The texts of its refusals
 "! are set with factory( texts ). Another store - another table, a RAP
@@ -84,7 +84,7 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE abap_bool.
 
-    "! the variants of this store among the rows of Z2UI5_UTK3 (HANDLE04)
+    "! the variants of this store among the variants of Z2UI5_UTK1 (HANDLE04)
     CONSTANTS cv_kind TYPE string VALUE `SELSCREEN`.
 
     TYPES:
@@ -129,7 +129,7 @@ CLASS z2ui5_cl_utk_var_store DEFINITION PUBLIC CREATE PUBLIC.
         app           TYPE clike
         name          TYPE clike
       RETURNING
-        VALUE(result) TYPE z2ui5_utk3.
+        VALUE(result) TYPE z2ui5_utk_s_var_head.
 
     METHODS refusal
       IMPORTING
@@ -192,29 +192,18 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
   METHOD row_read.
 
-    DATA temp16 TYPE z2ui5_utk3-handle01.
-    DATA lv_app LIKE temp16.
-    DATA temp17 TYPE z2ui5_utk3-handle04.
-    DATA lv_kind LIKE temp17.
-    DATA temp18 TYPE z2ui5_utk3-name.
-    DATA lv_name LIKE temp18.
-    temp16 = to_upper( app ).
+    DATA lt_head TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA ls_head LIKE LINE OF lt_head.
 
-    lv_app = temp16.
-
-    temp17 = cv_kind.
-
-    lv_kind = temp17.
-
-    temp18 = name.
-
-    lv_name = temp18.
-
-    SELECT SINGLE * FROM z2ui5_utk3 INTO @result
-      WHERE handle01 = @lv_app
-        AND handle04 = @lv_kind
-        AND name     = @lv_name
-      .
+    lt_head = z2ui5_cl_utk_layo_db=>select(
+        control  = VALUE #( ( sign = `I` option = `EQ` low = z2ui5_cl_utk_layo_db=>cv_control_variant ) )
+        handle01 = VALUE #( ( sign = `I` option = `EQ` low = to_upper( app ) ) )
+        handle04 = VALUE #( ( sign = `I` option = `EQ` low = cv_kind ) )
+        layout   = VALUE #( ( sign = `I` option = `EQ` low = name ) ) ).
+    READ TABLE lt_head INTO ls_head INDEX 1.
+    IF sy-subrc = 0.
+      result = z2ui5_cl_utk_layo_db=>variant_of_head( ls_head ).
+    ENDIF.
 
   ENDMETHOD.
 
@@ -237,52 +226,27 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
   METHOD load.
 
     DATA ls_variant TYPE z2ui5_cl_utk_var_store=>ty_s_variant.
+    DATA lt_head    TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA ls_head    LIKE LINE OF lt_head.
+    DATA lv_user    TYPE string.
 
-    DATA temp19 TYPE z2ui5_utk3-handle01.
-    DATA lv_app LIKE temp19.
-    DATA temp20 TYPE z2ui5_utk3-handle04.
-    DATA lv_kind LIKE temp20.
-    DATA temp21 TYPE z2ui5_utk3-owner.
-    DATA lv_user LIKE temp21.
-    TYPES temp1 TYPE STANDARD TABLE OF z2ui5_utk3 WITH DEFAULT KEY.
-DATA lt_db TYPE temp1.
-    DATA temp23 LIKE LINE OF lt_db.
-    DATA lr_db LIKE REF TO temp23.
-      DATA temp2 TYPE xsdboolean.
-    temp19 = to_upper( app ).
+    lv_user = user( ).
 
-    lv_app = temp19.
+    lt_head = z2ui5_cl_utk_layo_db=>select(
+        control  = VALUE #( ( sign = `I` option = `EQ` low = z2ui5_cl_utk_layo_db=>cv_control_variant ) )
+        handle01 = VALUE #( ( sign = `I` option = `EQ` low = to_upper( app ) ) )
+        handle04 = VALUE #( ( sign = `I` option = `EQ` low = cv_kind ) ) ).
+    SORT lt_head BY layout.
 
-    temp20 = cv_kind.
-
-    lv_kind = temp20.
-
-    temp21 = user( ).
-
-    lv_user = temp21.
-
-
-
-    SELECT * FROM z2ui5_utk3 INTO TABLE @lt_db
-      WHERE handle01 = @lv_app
-        AND handle04 = @lv_kind
-        AND ( owner = @lv_user OR uname = @space )
-      ORDER BY name
-      .
-
-
-
-    LOOP AT lt_db REFERENCE INTO lr_db.
-      ls_variant = variant_of_data( lr_db->data ).
-      IF ls_variant IS INITIAL AND lr_db->data IS NOT INITIAL.
+    LOOP AT lt_head INTO ls_head WHERE owner = lv_user OR uname IS INITIAL.
+      ls_variant = variant_of_data( ls_head-data ).
+      IF ls_variant IS INITIAL AND ls_head-data IS NOT INITIAL.
         CONTINUE.
       ENDIF.
-      ls_variant-name      = lr_db->name.
-      ls_variant-owner     = lr_db->owner.
-
-      temp2 = boolc( lr_db->uname IS INITIAL ).
-      ls_variant-shared    = temp2.
-      ls_variant-protected = lr_db->protected.
+      ls_variant-name      = ls_head-layout.
+      ls_variant-owner     = ls_head-owner.
+      ls_variant-shared    = boolc( ls_head-uname IS INITIAL ).
+      ls_variant-protected = ls_head-protected.
       INSERT ls_variant INTO TABLE result.
     ENDLOOP.
 
@@ -290,67 +254,60 @@ DATA lt_db TYPE temp1.
 
   METHOD save.
 
-    DATA ls_db TYPE z2ui5_utk3.
+    DATA ls_head   TYPE z2ui5_cl_utk_layo_db=>ty_s_head.
     DATA lv_shared TYPE abap_bool.
+    DATA lv_user   TYPE string.
+    DATA ls_old    TYPE z2ui5_utk_s_var_head.
 
-    DATA lv_user TYPE string.
-    DATA ls_old TYPE z2ui5_utk3.
-      DATA temp3 TYPE xsdboolean.
-    DATA temp4 TYPE xsdboolean.
     lv_user = user( ).
 
     ls_old = row_read( app  = app
-                             name = variant-name ).
+                       name = variant-name ).
     IF ls_old IS NOT INITIAL.
-      " another user's private variant is not in this user's list - saved
-      " over, it was lost and the new one went to its owner, out of sight
-      IF ls_old-uname IS NOT INITIAL AND ls_old-owner <> lv_user.
-        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
-          EXPORTING
-            val = refusal( text  = ms_texts-private
-                           name  = variant-name
-                           owner = ls_old-owner ).
-      ENDIF.
-      IF ls_old-protected = abap_true AND ls_old-owner <> lv_user.
-        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
-          EXPORTING
-            val = refusal( text  = ms_texts-protected
-                           name  = variant-name
-                           owner = ls_old-owner ).
-      ENDIF.
-      ls_db = ls_old.
+      ls_head = z2ui5_cl_utk_layo_db=>head_of_variant( ls_old ).
+      CASE z2ui5_cl_utk_layo_db=>check_change( old  = ls_head
+                                               user = lv_user ).
+        WHEN z2ui5_cl_utk_layo_db=>cs_refusal-private.
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+            EXPORTING
+              val = refusal( text  = ms_texts-private
+                             name  = variant-name
+                             owner = ls_old-owner ).
+        WHEN z2ui5_cl_utk_layo_db=>cs_refusal-protected.
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+            EXPORTING
+              val = refusal( text  = ms_texts-protected
+                             name  = variant-name
+                             owner = ls_old-owner ).
+      ENDCASE.
     ELSE.
-      ls_db-uuid      = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
-      ls_db-handle01  = to_upper( app ).
-      ls_db-handle04  = cv_kind.
-      ls_db-classname = to_upper( app ).
-      ls_db-name      = variant-name.
-      ls_db-owner     = lv_user.
+      ls_head-guid     = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
+      ls_head-control  = z2ui5_cl_utk_layo_db=>cv_control_variant.
+      ls_head-handle01 = to_upper( app ).
+      ls_head-handle04 = cv_kind.
+      ls_head-layout   = variant-name.
+      ls_head-owner    = lv_user.
     ENDIF.
 
     " sharing and protection belong to the owner - another user keeps them
     " as they are: a shared variant saved over stays in everyone's list
-    IF ls_db-owner = lv_user.
-      lv_shared       = variant-shared.
-      ls_db-protected = variant-protected.
+    IF ls_head-owner = lv_user.
+      lv_shared         = variant-shared.
+      ls_head-protected = variant-protected.
     ELSE.
-
-      temp3 = boolc( ls_old-uname IS INITIAL ).
-      lv_shared = temp3.
+      lv_shared = boolc( ls_old-uname IS INITIAL ).
     ENDIF.
     IF lv_shared = abap_true.
-      CLEAR ls_db-uname.
+      CLEAR ls_head-uname.
     ELSE.
-      ls_db-uname = ls_db-owner.
+      ls_head-uname = ls_head-owner.
     ENDIF.
 
-    temp4 = boolc( lv_shared = abap_false ).
-    ls_db-check_usr = temp4.
-    ls_db-descr = variant-text.
-    GET TIME STAMP FIELD ls_db-changed_at.
-    ls_db-data = data_of_variant( variant ).
+    ls_head-descr = variant-text.
+    GET TIME STAMP FIELD ls_head-changed_at.
+    ls_head-data = data_of_variant( variant ).
 
-    MODIFY z2ui5_utk3 FROM ls_db.
+    z2ui5_cl_utk_layo_db=>save( ls_head ).
     " abap2UI5 rolls back what an app leaves open after its main( )
     COMMIT WORK.
 
@@ -358,22 +315,28 @@ DATA lt_db TYPE temp1.
 
   METHOD delete.
 
-    DATA ls_old TYPE z2ui5_utk3.
+    DATA ls_old TYPE z2ui5_utk_s_var_head.
+
     ls_old = row_read( app  = app
-                             name = name ).
-    " another user's private variant is none of this user's business
-    IF ls_old IS INITIAL OR ( ls_old-uname IS NOT INITIAL AND ls_old-owner <> user( ) ).
+                       name = name ).
+    IF ls_old IS INITIAL.
       RETURN.
     ENDIF.
-    IF ls_old-protected = abap_true AND ls_old-owner <> user( ).
-      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
-        EXPORTING
-          val = refusal( text  = ms_texts-protected
-                         name  = name
-                         owner = ls_old-owner ).
-    ENDIF.
 
-    DELETE FROM z2ui5_utk3 WHERE uuid = @ls_old-uuid.
+    CASE z2ui5_cl_utk_layo_db=>check_change( old  = z2ui5_cl_utk_layo_db=>head_of_variant( ls_old )
+                                             user = user( ) ).
+      WHEN z2ui5_cl_utk_layo_db=>cs_refusal-private.
+        " another user's private variant is none of this user's business
+        RETURN.
+      WHEN z2ui5_cl_utk_layo_db=>cs_refusal-protected.
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val = refusal( text  = ms_texts-protected
+                           name  = name
+                           owner = ls_old-owner ).
+    ENDCASE.
+
+    z2ui5_cl_utk_layo_db=>delete( ls_old-uuid ).
     COMMIT WORK.
 
   ENDMETHOD.

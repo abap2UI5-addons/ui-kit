@@ -1,5 +1,5 @@
 " the server store of the selection variants against its table - DANGEROUS,
-" it writes Z2UI5_UTK3; every row of the test app goes in teardown
+" it writes Z2UI5_UTK1; every row of the test app goes in teardown
 CLASS ltcl_test DEFINITION FINAL FOR TESTING
   DURATION SHORT
   RISK LEVEL DANGEROUS.
@@ -51,12 +51,13 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD delete_test_rows.
 
-    DATA temp1 TYPE z2ui5_utk3-handle01.
+    DATA temp1 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp1.
     temp1 = cv_app.
 
     lv_app = temp1.
-    DELETE FROM z2ui5_utk3 WHERE handle01 = @lv_app.
+    DELETE FROM z2ui5_utk1 WHERE handle01 = @lv_app
+                             AND control  = @z2ui5_cl_utk_layo_db=>cv_control_variant.
     " the store commits its writes, so the cleanup commits too
     COMMIT WORK.
 
@@ -96,7 +97,8 @@ CLASS ltcl_test IMPLEMENTATION.
 
   METHOD row_of_other.
 
-    DATA ls_db TYPE z2ui5_utk3.
+    DATA ls_db TYPE z2ui5_utk_s_var_head.
+    DATA ls_head TYPE z2ui5_utk1.
 
     ls_db-uuid      = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
     ls_db-handle01  = cv_app.
@@ -108,7 +110,8 @@ CLASS ltcl_test IMPLEMENTATION.
       ls_db-uname = `ZZ_OTHER`.
     ENDIF.
     ls_db-data = z2ui5_cl_utk_var_store=>data_of_variant( variant( name ) ).
-    MODIFY z2ui5_utk3 FROM ls_db.
+    ls_head = z2ui5_cl_utk_layo_db=>head_of_variant( ls_db ).
+    MODIFY z2ui5_utk1 FROM ls_head.
 
   ENDMETHOD.
 
@@ -214,17 +217,17 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lt_variant TYPE z2ui5_cl_utk_var_store=>ty_t_variant.
     FIELD-SYMBOLS <temp11> LIKE LINE OF lt_variant.
     DATA temp12 LIKE sy-tabix.
-    DATA temp13 TYPE z2ui5_utk3-handle01.
+    DATA temp13 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp13.
-    DATA temp14 TYPE z2ui5_utk3-name.
+    DATA temp14 TYPE z2ui5_utk1-layout.
     DATA lv_private LIKE temp14.
-    DATA lv_owner TYPE z2ui5_utk3-owner.
+    DATA lv_owner TYPE z2ui5_utk1-owner.
     DATA ls_open TYPE z2ui5_cl_utk_var_store=>ty_s_variant.
-    DATA temp15 TYPE z2ui5_utk3-name.
+    DATA temp15 TYPE z2ui5_utk1-layout.
     DATA lv_open LIKE temp15.
 DATA BEGIN OF ls_saved.
-DATA owner TYPE z2ui5_utk3-owner.
-DATA uname TYPE z2ui5_utk3-uname.
+DATA owner TYPE z2ui5_utk1-owner.
+DATA uname TYPE z2ui5_utk1-uname.
 DATA END OF ls_saved.
 
     " a protected, shared variant of another user and a private one
@@ -284,8 +287,8 @@ DATA END OF ls_saved.
 
     lv_private = temp14.
 
-    SELECT SINGLE owner FROM z2ui5_utk3 INTO @lv_owner
-      WHERE handle01 = @lv_app AND name = @lv_private
+    SELECT SINGLE owner FROM z2ui5_utk1 INTO @lv_owner
+      WHERE handle01 = @lv_app AND layout = @lv_private
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
     cl_abap_unit_assert=>assert_equals( act = lv_owner
@@ -306,8 +309,8 @@ DATA END OF ls_saved.
 
     lv_open = temp15.
 
-    SELECT SINGLE owner uname FROM z2ui5_utk3 INTO @ls_saved
-      WHERE handle01 = @lv_app AND name = @lv_open
+    SELECT SINGLE owner uname FROM z2ui5_utk1 INTO @ls_saved
+      WHERE handle01 = @lv_app AND layout = @lv_open
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
     cl_abap_unit_assert=>assert_equals( act = ls_saved-owner

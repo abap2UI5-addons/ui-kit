@@ -1,7 +1,7 @@
-"! Layouts of a list on the server - kept in tables Z2UI5_UTK1 (the
-"! layout: CONTROL cv_control, HANDLE01 the app, HANDLE02 the list) and
-"! Z2UI5_UTK2 (a row per column: VISIBLE, SEQUENCE, SORTING, SORT_SEQ,
-"! TOTAL, SUBTOTAL). A layout belongs to the user who saved it first;
+"! Layouts of a list on the server - kept in table Z2UI5_UTK1 through
+"! z2ui5_cl_utk_layo_db (CONTROL cv_control, HANDLE01 the app, HANDLE02 the
+"! list; the columns in DATA: VISIBLE, SEQUENCE, SORTING, SORT_SEQ, TOTAL,
+"! SUBTOTAL). A layout belongs to the user who saved it first;
 "! shared every user sees it, protected only its owner changes or deletes
 "! it, private nobody else touches it; the default is the owner's - every
 "! user has one of his own. The texts of its refusals are set with
@@ -94,8 +94,8 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
         protected TYPE string,
       END OF ty_s_texts.
 
-    "! the rows of Z2UI5_UTK2 of a layout
-    TYPES ty_t_position TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
+    "! the columns of a layout as z2ui5_cl_utk_layo_db keeps them
+    TYPES ty_t_position TYPE z2ui5_cl_utk_layo_db=>ty_t_position.
 
     CLASS-METHODS factory
       IMPORTING
@@ -103,7 +103,7 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE REF TO z2ui5_cl_utk_layo_store.
 
-    "! the rows of Z2UI5_UTK2 of the columns of a layout - guid the layout
+    "! the positions of the columns of a layout - guid the layout
     CLASS-METHODS positions_of_columns
       IMPORTING
         guid          TYPE clike
@@ -111,7 +111,7 @@ CLASS z2ui5_cl_utk_layo_store DEFINITION PUBLIC CREATE PUBLIC.
       RETURNING
         VALUE(result) TYPE ty_t_position.
 
-    "! the columns of a layout from its rows of Z2UI5_UTK2
+    "! the columns of a layout from its positions
     CLASS-METHODS columns_of_positions
       IMPORTING
         positions     TYPE ty_t_position
@@ -181,7 +181,7 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
   METHOD positions_of_columns.
 
-    DATA ls_position TYPE z2ui5_utk2.
+    DATA ls_position TYPE z2ui5_cl_utk_layo_db=>ty_s_position.
 
     DATA ls_column LIKE LINE OF columns.
       DATA temp1 TYPE xsdboolean.
@@ -238,36 +238,14 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
   METHOD head_read.
 
-    DATA temp23 TYPE z2ui5_utk1-control.
-    DATA lv_control LIKE temp23.
-    DATA temp24 TYPE z2ui5_utk1-handle01.
-    DATA lv_app LIKE temp24.
-    DATA temp25 TYPE z2ui5_utk1-handle02.
-    DATA lv_handle LIKE temp25.
-    DATA temp26 TYPE z2ui5_utk1-layout.
-    DATA lv_name LIKE temp26.
-    temp23 = cv_control.
+    DATA lt_head TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
 
-    lv_control = temp23.
-
-    temp24 = to_upper( app ).
-
-    lv_app = temp24.
-
-    temp25 = to_upper( handle ).
-
-    lv_handle = temp25.
-
-    temp26 = name.
-
-    lv_name = temp26.
-
-    SELECT SINGLE * FROM z2ui5_utk1 INTO @result
-      WHERE control  = @lv_control
-        AND handle01 = @lv_app
-        AND handle02 = @lv_handle
-        AND layout   = @lv_name
-      .
+    lt_head = z2ui5_cl_utk_layo_db=>select(
+        control  = VALUE #( ( sign = `I` option = `EQ` low = cv_control ) )
+        handle01 = VALUE #( ( sign = `I` option = `EQ` low = to_upper( app ) ) )
+        handle02 = VALUE #( ( sign = `I` option = `EQ` low = to_upper( handle ) ) )
+        layout   = VALUE #( ( sign = `I` option = `EQ` low = name ) ) ).
+    READ TABLE lt_head INTO result INDEX 1.
 
   ENDMETHOD.
 
@@ -279,62 +257,28 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
   METHOD load.
 
-    DATA ls_saved     TYPE z2ui5_cl_utk_layo_store=>ty_s_saved.
-    DATA lt_other     TYPE z2ui5_cl_utk_layo_store=>ty_t_saved.
-    DATA lt_positions TYPE ty_t_position.
+    DATA ls_saved TYPE z2ui5_cl_utk_layo_store=>ty_s_saved.
+    DATA lt_other TYPE z2ui5_cl_utk_layo_store=>ty_t_saved.
+    DATA lt_head  TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA ls_head  LIKE LINE OF lt_head.
+    DATA lv_user  TYPE string.
 
-    DATA temp27 TYPE z2ui5_utk1-control.
-    DATA lv_control LIKE temp27.
-    DATA temp28 TYPE z2ui5_utk1-handle01.
-    DATA lv_app LIKE temp28.
-    DATA temp29 TYPE z2ui5_utk1-handle02.
-    DATA lv_handle LIKE temp29.
-    DATA temp30 TYPE z2ui5_utk1-owner.
-    DATA lv_user LIKE temp30.
-    TYPES temp1 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
-DATA lt_head TYPE temp1.
-    DATA ls_head LIKE LINE OF lt_head.
-      DATA temp3 TYPE xsdboolean.
-    temp27 = cv_control.
+    lv_user = user( ).
 
-    lv_control = temp27.
-
-    temp28 = to_upper( app ).
-
-    lv_app = temp28.
-
-    temp29 = to_upper( handle ).
-
-    lv_handle = temp29.
-
-    temp30 = user( ).
-
-    lv_user = temp30.
-
-
-
-    SELECT * FROM z2ui5_utk1 INTO TABLE @lt_head
-      WHERE control  = @lv_control
-        AND handle01 = @lv_app
-        AND handle02 = @lv_handle
-        AND ( owner = @lv_user OR uname = @space )
-      ORDER BY layout
-      .
+    lt_head = z2ui5_cl_utk_layo_db=>select(
+        control  = VALUE #( ( sign = `I` option = `EQ` low = cv_control ) )
+        handle01 = VALUE #( ( sign = `I` option = `EQ` low = to_upper( app ) ) )
+        handle02 = VALUE #( ( sign = `I` option = `EQ` low = to_upper( handle ) ) ) ).
+    SORT lt_head BY layout.
 
     " the own layouts first, then the shared ones of the other users
-
-    LOOP AT lt_head INTO ls_head.
-      SELECT * FROM z2ui5_utk2 INTO TABLE @lt_positions
-        WHERE guid = @ls_head-guid
-        .
+    LOOP AT lt_head INTO ls_head WHERE owner = lv_user OR uname IS INITIAL.
       CLEAR ls_saved.
       ls_saved-name      = ls_head-layout.
       ls_saved-owner     = ls_head-owner.
-
-      temp3 = boolc( ls_head-uname IS INITIAL ).
-      ls_saved-shared    = temp3.
+      ls_saved-shared    = boolc( ls_head-uname IS INITIAL ).
       ls_saved-protected = ls_head-protected.
-      ls_saved-layout    = columns_of_positions( lt_positions ).
+      ls_saved-layout    = columns_of_positions( z2ui5_cl_utk_layo_db=>positions( ls_head ) ).
       IF ls_head-owner = lv_user.
         ls_saved-is_default = ls_head-def.
         INSERT ls_saved INTO TABLE result.
@@ -350,33 +294,30 @@ DATA lt_head TYPE temp1.
 
     DATA ls_head   TYPE z2ui5_utk1.
     DATA lv_shared TYPE abap_bool.
+    DATA lv_user   TYPE string.
+    DATA ls_old    TYPE z2ui5_utk1.
 
-    DATA lv_user TYPE string.
-    DATA ls_old TYPE z2ui5_utk1.
-      DATA temp4 TYPE xsdboolean.
-    DATA lt_positions TYPE z2ui5_cl_utk_layo_store=>ty_t_position.
     lv_user = user( ).
 
     ls_old = head_read( app    = app
-                              handle = handle
-                              name   = layout-name ).
+                        handle = handle
+                        name   = layout-name ).
     IF ls_old IS NOT INITIAL.
-      " another user's private layout is not in this user's list - saved
-      " over, it was lost and the new one went to its owner, out of sight
-      IF ls_old-uname IS NOT INITIAL AND ls_old-owner <> lv_user.
-        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
-          EXPORTING
-            val = refusal( text  = ms_texts-private
-                           name  = layout-name
-                           owner = ls_old-owner ).
-      ENDIF.
-      IF ls_old-protected = abap_true AND ls_old-owner <> lv_user.
-        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
-          EXPORTING
-            val = refusal( text  = ms_texts-protected
-                           name  = layout-name
-                           owner = ls_old-owner ).
-      ENDIF.
+      CASE z2ui5_cl_utk_layo_db=>check_change( old  = ls_old
+                                               user = lv_user ).
+        WHEN z2ui5_cl_utk_layo_db=>cs_refusal-private.
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+            EXPORTING
+              val = refusal( text  = ms_texts-private
+                             name  = layout-name
+                             owner = ls_old-owner ).
+        WHEN z2ui5_cl_utk_layo_db=>cs_refusal-protected.
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+            EXPORTING
+              val = refusal( text  = ms_texts-protected
+                             name  = layout-name
+                             owner = ls_old-owner ).
+      ENDCASE.
       ls_head = ls_old.
     ELSE.
       ls_head-guid     = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
@@ -390,13 +331,11 @@ DATA lt_head TYPE temp1.
     " sharing, protection and default belong to the owner - another user
     " keeps them: a shared layout saved over stays in everyone's list
     IF ls_head-owner = lv_user.
-      lv_shared       = layout-shared.
+      lv_shared         = layout-shared.
       ls_head-protected = layout-protected.
       ls_head-def       = layout-is_default.
     ELSE.
-
-      temp4 = boolc( ls_old-uname IS INITIAL ).
-      lv_shared = temp4.
+      lv_shared = boolc( ls_old-uname IS INITIAL ).
     ENDIF.
     IF lv_shared = abap_true.
       CLEAR ls_head-uname.
@@ -404,24 +343,17 @@ DATA lt_head TYPE temp1.
       ls_head-uname = ls_head-owner.
     ENDIF.
     GET TIME STAMP FIELD ls_head-changed_at.
+    ls_head-data = z2ui5_cl_utk_layo_db=>data_of_positions(
+                       positions_of_columns( guid    = ls_head-guid
+                                             columns = layout-layout ) ).
 
     " one default layout per user
-    IF ls_head-def = abap_true AND ls_head-owner = lv_user.
-      UPDATE z2ui5_utk1 SET def = @abap_false
-        WHERE control  = @ls_head-control
-          AND handle01 = @ls_head-handle01
-          AND handle02 = @ls_head-handle02
-          AND owner    = @ls_head-owner
-          AND def      = @abap_true
-          AND guid    <> @ls_head-guid.
+    IF ls_head-owner = lv_user.
+      z2ui5_cl_utk_layo_db=>demote_defaults( head     = ls_head
+                                             by_owner = abap_true ).
     ENDIF.
 
-    MODIFY z2ui5_utk1 FROM ls_head.
-    DELETE FROM z2ui5_utk2 WHERE guid = @ls_head-guid.
-
-    lt_positions = positions_of_columns( guid    = ls_head-guid
-                                               columns = layout-layout ).
-    INSERT z2ui5_utk2 FROM TABLE @lt_positions.
+    z2ui5_cl_utk_layo_db=>save( ls_head ).
     " abap2UI5 rolls back what an app leaves open after its main( )
     COMMIT WORK.
 
@@ -430,23 +362,28 @@ DATA lt_head TYPE temp1.
   METHOD delete.
 
     DATA ls_old TYPE z2ui5_utk1.
+
     ls_old = head_read( app    = app
-                              handle = handle
-                              name   = name ).
-    " another user's private layout is none of this user's business
-    IF ls_old IS INITIAL OR ( ls_old-uname IS NOT INITIAL AND ls_old-owner <> user( ) ).
+                        handle = handle
+                        name   = name ).
+    IF ls_old IS INITIAL.
       RETURN.
     ENDIF.
-    IF ls_old-protected = abap_true AND ls_old-owner <> user( ).
-      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
-        EXPORTING
-          val = refusal( text  = ms_texts-protected
-                         name  = name
-                         owner = ls_old-owner ).
-    ENDIF.
 
-    DELETE FROM z2ui5_utk1 WHERE guid = @ls_old-guid.
-    DELETE FROM z2ui5_utk2 WHERE guid = @ls_old-guid.
+    CASE z2ui5_cl_utk_layo_db=>check_change( old  = ls_old
+                                             user = user( ) ).
+      WHEN z2ui5_cl_utk_layo_db=>cs_refusal-private.
+        " another user's private layout is none of this user's business
+        RETURN.
+      WHEN z2ui5_cl_utk_layo_db=>cs_refusal-protected.
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val = refusal( text  = ms_texts-protected
+                           name  = name
+                           owner = ls_old-owner ).
+    ENDCASE.
+
+    z2ui5_cl_utk_layo_db=>delete( ls_old-guid ).
     COMMIT WORK.
 
   ENDMETHOD.

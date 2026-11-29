@@ -3,31 +3,31 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
   CREATE PUBLIC.
 
   PUBLIC SECTION.
-    TYPES ty_s_db TYPE z2ui5_utk3.
-    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_utk3 WITH DEFAULT KEY.
+    TYPES ty_s_db TYPE z2ui5_utk_s_var_head.
+    TYPES ty_t_db TYPE STANDARD TABLE OF z2ui5_utk_s_var_head WITH DEFAULT KEY.
 
     CLASS-METHODS db_read_default
       IMPORTING
-        s_info        TYPE z2ui5_utk3
+        s_info        TYPE z2ui5_utk_s_var_head
       RETURNING
         VALUE(result) TYPE ty_s_db.
 
     CLASS-METHODS db_read
       IMPORTING
-        s_info        TYPE z2ui5_utk3
+        s_info        TYPE z2ui5_utk_s_var_head
       RETURNING
         VALUE(result) TYPE ty_t_db.
 
     CLASS-METHODS db_save
       IMPORTING
-        s_info TYPE z2ui5_utk3
+        s_info TYPE z2ui5_utk_s_var_head
         data   TYPE data.
 
     "! abap_true when a variant of the name in s_info exists in its scope -
     "! the same user (or shared) and handles - which db_save( ) replaces
     CLASS-METHODS db_check_exists
       IMPORTING
-        s_info        TYPE z2ui5_utk3
+        s_info        TYPE z2ui5_utk_s_var_head
       RETURNING
         VALUE(result) TYPE abap_bool.
 
@@ -36,18 +36,25 @@ CLASS z2ui5_cl_utk_var_db DEFINITION
     "! could be told from everybody else
     CLASS-METHODS db_delete
       IMPORTING
-        uuid          TYPE z2ui5_utk3-uuid
+        uuid          TYPE z2ui5_utk_s_var_head-uuid
       RETURNING
         VALUE(result) TYPE abap_bool.
 
   PROTECTED SECTION.
   PRIVATE SECTION.
+    "! the variants of the handles of s_info - every user's
+    CLASS-METHODS scope_read
+      IMPORTING
+        s_info        TYPE z2ui5_utk_s_var_head
+      RETURNING
+        VALUE(result) TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+
     "! the variant of the name in s_info in its scope, initial when none
     CLASS-METHODS get_uuid
       IMPORTING
-        s_info        TYPE z2ui5_utk3
+        s_info        TYPE z2ui5_utk_s_var_head
       RETURNING
-        VALUE(result) TYPE z2ui5_utk3-uuid.
+        VALUE(result) TYPE z2ui5_utk_s_var_head-uuid.
 
 ENDCLASS.
 
@@ -55,7 +62,10 @@ ENDCLASS.
 CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
 
   METHOD db_read.
-      DATA lv_uname LIKE sy-uname.
+
+    DATA lv_uname LIKE sy-uname.
+    DATA lt_head  TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA ls_head  LIKE LINE OF lt_head.
 
     " the user's own variants and the ones saved for everybody (no user),
     " of exactly this caller - all three handles. The own ones also for a
@@ -63,121 +73,124 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
     " stores a variant under the user then, and db_read_default( ) applies
     " it - it has to be in the list as well
     IF s_info-uname IS INITIAL.
-
       lv_uname = sy-uname.
     ELSE.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF TABLE @result
-      WHERE ( uname = @lv_uname OR uname = @space )
-        AND handle01 = @s_info-handle01
-        AND handle02 = @s_info-handle02
-        AND handle03 = @s_info-handle03
-        AND handle04 = @space
-      ORDER BY PRIMARY KEY
-       ##SUBRC_OK.
+    lt_head = scope_read( s_info ).
+    LOOP AT lt_head INTO ls_head WHERE uname = lv_uname OR uname IS INITIAL.
+      INSERT z2ui5_cl_utk_layo_db=>variant_of_head( ls_head ) INTO TABLE result.
+    ENDLOOP.
 
   ENDMETHOD.
 
   METHOD db_save.
 
     DATA ls_db LIKE s_info.
+    DATA ls_head TYPE z2ui5_cl_utk_layo_db=>ty_s_head.
+
     ls_db = s_info.
+    CLEAR ls_db-handle04.
 
     " saving under a name that exists replaces that variant
     ls_db-uuid = get_uuid( s_info ).
     IF ls_db-uuid IS INITIAL.
       ls_db-uuid = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
     ENDIF.
-
     ls_db-data = z2ui5_cl_utk_util_context=>xml_stringify( data ).
+    GET TIME STAMP FIELD ls_db-changed_at.
+
+    ls_head = z2ui5_cl_utk_layo_db=>head_of_variant( ls_db ).
+    IF ls_head-owner IS INITIAL.
+      ls_head-owner = sy-uname.
+    ENDIF.
 
     " one default per scope - same user (or shared) and handles: a new
     " default takes the flag from the variant that had it
-    IF ls_db-check_def = abap_true.
-      UPDATE z2ui5_utk3 SET check_def = @abap_false
-        WHERE uname    = @s_info-uname
-          AND handle01 = @s_info-handle01
-          AND handle02 = @s_info-handle02
-          AND handle03 = @s_info-handle03
-          AND handle04 = @space
-          AND uuid    <> @ls_db-uuid ##SUBRC_OK.
-    ENDIF.
-
-    MODIFY z2ui5_utk3 FROM ls_db ##SUBRC_OK.
-    COMMIT WORK AND WAIT.
+    TRY.
+        z2ui5_cl_utk_layo_db=>save( ls_head ).
+        z2ui5_cl_utk_layo_db=>demote_defaults( ls_head ).
+        COMMIT WORK AND WAIT.
+      CATCH z2ui5_cx_utk_util_error.
+        " the save popup says nothing either way - as before
+        ROLLBACK WORK.
+    ENDTRY.
 
   ENDMETHOD.
 
   METHOD db_check_exists.
 
-    DATA temp1 TYPE xsdboolean.
-    temp1 = boolc( get_uuid( s_info ) IS NOT INITIAL ).
-    result = temp1.
+    result = boolc( get_uuid( s_info ) IS NOT INITIAL ).
 
   ENDMETHOD.
 
   METHOD get_uuid.
 
-    SELECT SINGLE uuid FROM z2ui5_utk3 INTO @result
-      WHERE uname    = @s_info-uname
-        AND handle01 = @s_info-handle01
-        AND handle02 = @s_info-handle02
-        AND handle03 = @s_info-handle03
-        AND handle04 = @space
-        AND name     = @s_info-name
-       ##SUBRC_OK.                          "#EC CI_NOORDER
+    DATA lt_head TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA ls_head LIKE LINE OF lt_head.
+
+    lt_head = scope_read( s_info ).
+    READ TABLE lt_head INTO ls_head WITH KEY uname  = s_info-uname
+                                             layout = s_info-name.
+    IF sy-subrc = 0.
+      result = ls_head-guid.
+    ENDIF.
 
   ENDMETHOD.
 
   METHOD db_delete.
-    DATA temp2 TYPE xsdboolean.
 
-    IF uuid IS INITIAL.
+    DATA ls_head TYPE z2ui5_cl_utk_layo_db=>ty_s_head.
+
+    ls_head = z2ui5_cl_utk_layo_db=>read( uuid ).
+    IF ls_head IS INITIAL
+        OR ls_head-control <> z2ui5_cl_utk_layo_db=>cv_control_variant
+        OR ls_head-uname <> sy-uname.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_utk3 WHERE uuid  = @uuid
-                             AND uname = @sy-uname.
-
-    temp2 = boolc( sy-subrc = 0 ).
-    result = temp2.
-    IF result = abap_true.
-      COMMIT WORK AND WAIT.
-    ENDIF.
+    z2ui5_cl_utk_layo_db=>delete( ls_head-guid ).
+    COMMIT WORK AND WAIT.
+    result = abap_true.
 
   ENDMETHOD.
 
   METHOD db_read_default.
-      DATA lv_uname LIKE sy-uname.
+
+    DATA lv_uname LIKE sy-uname.
+    DATA lt_head  TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA ls_head  LIKE LINE OF lt_head.
 
     IF s_info-uname IS INITIAL.
-
       lv_uname = sy-uname.
     ELSE.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF @result
-      WHERE uname     = @lv_uname
-        AND handle01  = @s_info-handle01
-        AND handle02  = @s_info-handle02
-        AND handle03  = @s_info-handle03
-        AND check_def = @abap_true
-      .             "#EC CI_NOORDER
-
-    IF sy-subrc = 0.
-      RETURN.
+    " the user's default first, then the one saved for everybody
+    lt_head = scope_read( s_info ).
+    READ TABLE lt_head INTO ls_head WITH KEY uname = lv_uname
+                                             def   = abap_true.
+    IF sy-subrc <> 0.
+      READ TABLE lt_head INTO ls_head WITH KEY uname = space
+                                               def   = abap_true.
+      IF sy-subrc <> 0.
+        RETURN.
+      ENDIF.
     ENDIF.
+    result = z2ui5_cl_utk_layo_db=>variant_of_head( ls_head ).
 
-    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF @result
-      WHERE uname     = @space
-        AND handle01  = @s_info-handle01
-        AND handle02  = @s_info-handle02
-        AND handle03  = @s_info-handle03
-        AND check_def = @abap_true
-       ##SUBRC_OK.  "#EC CI_NOORDER
+  ENDMETHOD.
+
+  METHOD scope_read.
+
+    result = z2ui5_cl_utk_layo_db=>select(
+        control  = VALUE #( ( sign = `I` option = `EQ` low = z2ui5_cl_utk_layo_db=>cv_control_variant ) )
+        handle01 = VALUE #( ( sign = `I` option = `EQ` low = s_info-handle01 ) )
+        handle02 = VALUE #( ( sign = `I` option = `EQ` low = s_info-handle02 ) )
+        handle03 = VALUE #( ( sign = `I` option = `EQ` low = s_info-handle03 ) )
+        handle04 = VALUE #( ( sign = `I` option = `EQ` low = space ) ) ).
 
   ENDMETHOD.
 

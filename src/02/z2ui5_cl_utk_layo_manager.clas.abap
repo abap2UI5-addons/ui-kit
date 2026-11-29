@@ -62,7 +62,7 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
     TYPES ty_t_sub_columns TYPE STANDARD TABLE OF ty_s_sub_columns WITH DEFAULT KEY.
 
     TYPES  BEGIN OF ty_s_positions.
-             INCLUDE TYPE z2ui5_utk2.
+             INCLUDE TYPE z2ui5_utk_s_layo_pos.
     TYPES:   tlabel            TYPE string,
              t_sub_col         TYPE ty_t_sub_columns,
              grid_layout       TYPE string,
@@ -879,46 +879,20 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
 
     IF layout_guid IS NOT INITIAL.
 
-      SELECT guid
-             layout
-             control
-             handle01
-             handle02
-             handle03
-             handle04
-             screen_format
-             descr
-             def
-             uname
-        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE @result
-        WHERE guid = @layout_guid
-        ORDER BY PRIMARY KEY
-         ##SUBRC_OK.
+      result = z2ui5_cl_utk_layo_db=>select(
+                   guid = VALUE #( ( sign = `I` option = `EQ` low = layout_guid ) ) ).
 
     ELSE.
 
-      SELECT guid
-             layout
-             control
-             handle01
-             handle02
-             handle03
-             handle04
-             screen_format
-             descr
-             def
-             uname
-        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE @result
-        WHERE control  = @control
-          AND handle01 = @handle01
-          AND handle02 = @handle02
-          AND handle03 = @handle03
-          AND handle04 = @handle04
-          " the user's own layouts and the shared ones (no user) - never
-          " another user's personal layout
-          AND ( uname = @sy-uname OR uname = @space )
-        ORDER BY PRIMARY KEY
-         ##SUBRC_OK.
+      result = z2ui5_cl_utk_layo_db=>select(
+                   control  = VALUE #( ( sign = `I` option = `EQ` low = control ) )
+                   handle01 = VALUE #( ( sign = `I` option = `EQ` low = handle01 ) )
+                   handle02 = VALUE #( ( sign = `I` option = `EQ` low = handle02 ) )
+                   handle03 = VALUE #( ( sign = `I` option = `EQ` low = handle03 ) )
+                   handle04 = VALUE #( ( sign = `I` option = `EQ` low = handle04 ) ) ).
+      " the user's own layouts and the shared ones (no user) - never
+      " another user's personal layout
+      DELETE result WHERE uname IS NOT INITIAL AND uname <> sy-uname.
 
     ENDIF.
 
@@ -959,33 +933,16 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
 
   METHOD select_layout_components.
 
-    SELECT guid
-           pos_guid
-           fname
-           rollname
-           visible
-           merge
-           halign
-           importance
-           width
-           sequence
-           alternative_text
-           reference_field
-           subcolumn
-           grid_label_xl
-           grid_value_xl
-           grid_label_l
-           grid_value_l
-           grid_label_m
-           grid_value_m
-           grid_label_s
-           grid_value_s
-           no_convexit
-           sorting
-      FROM z2ui5_utk2 INTO CORRESPONDING FIELDS OF TABLE @result
-      WHERE guid = @layout_guid
-      ORDER BY PRIMARY KEY
-       ##SUBRC_OK.
+    DATA lt_position TYPE z2ui5_cl_utk_layo_db=>ty_t_position.
+    DATA ls_position LIKE LINE OF lt_position.
+    DATA ls_result   LIKE LINE OF result.
+
+    lt_position = z2ui5_cl_utk_layo_db=>positions( z2ui5_cl_utk_layo_db=>read( layout_guid ) ).
+    LOOP AT lt_position INTO ls_position.
+      CLEAR ls_result.
+      MOVE-CORRESPONDING ls_position TO ls_result.
+      INSERT ls_result INTO TABLE result.
+    ENDLOOP.
 
   ENDMETHOD.
 
@@ -1127,22 +1084,8 @@ DATA END OF head.
 
     " Select Layout Heads
 
-    SELECT SINGLE guid
-                  layout
-                  control
-                  handle01
-                  handle02
-                  handle03
-                  handle04
-                  screen_format
-                  descr
-                  def
-                  uname
-      FROM z2ui5_utk1 INTO @head
-      WHERE guid = @layout_guid
-      .
-
-    IF sy-subrc <> 0.
+    MOVE-CORRESPONDING z2ui5_cl_utk_layo_db=>read( layout_guid ) TO head.
+    IF head-guid IS INITIAL.
       RETURN.
     ENDIF.
 
@@ -1988,39 +1931,20 @@ GET REFERENCE OF <temp134> INTO column.
     DATA selected LIKE result.
     DATA head LIKE LINE OF selected.
 
-    IF all_users = abap_true.
+    result = z2ui5_cl_utk_layo_db=>select( guid     = guid
+                                           layout   = layout
+                                           control  = control
+                                           handle01 = handle01
+                                           handle02 = handle02
+                                           handle03 = handle03
+                                           handle04 = handle04
+                                           format   = format
+                                           uname    = uname ).
 
-      SELECT * FROM z2ui5_utk1 INTO TABLE @result
-        WHERE guid          IN @guid
-          AND layout        IN @layout
-          AND control       IN @control
-          AND handle01      IN @handle01
-          AND handle02      IN @handle02
-          AND handle03      IN @handle03
-          AND handle04      IN @handle04
-          AND screen_format IN @format
-          AND uname         IN @uname
-        ORDER BY PRIMARY KEY
-         ##SUBRC_OK.
-
-    ELSE.
-
-      SELECT * FROM z2ui5_utk1 INTO TABLE @result
-        WHERE guid          IN @guid
-          AND layout        IN @layout
-          AND control       IN @control
-          AND handle01      IN @handle01
-          AND handle02      IN @handle02
-          AND handle03      IN @handle03
-          AND handle04      IN @handle04
-          AND screen_format IN @format
-          AND uname         IN @uname
-          " the user's own layouts and the shared ones (no user) - never
-          " another user's personal layout
-          AND ( uname = @sy-uname OR uname = @space )
-        ORDER BY PRIMARY KEY
-         ##SUBRC_OK.
-
+    IF all_users = abap_false.
+      " the user's own layouts and the shared ones (no user) - never
+      " another user's personal layout
+      DELETE result WHERE uname IS NOT INITIAL AND uname <> sy-uname.
     ENDIF.
 
     IF all_users = abap_false OR check_auth = abap_false.
@@ -2046,90 +1970,40 @@ GET REFERENCE OF <temp134> INTO column.
 
   METHOD copy_layouts.
 
-    TYPES temp2 TYPE RANGE OF z2ui5_utk1-guid.
-DATA source_guids TYPE temp2.
-    TYPES temp3 TYPE RANGE OF z2ui5_utk1-guid.
-DATA new_guids    TYPE temp3.
-    TYPES temp4 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
-DATA positions    TYPE temp4.
-    DATA temp137 LIKE source_guids.
-    DATA c LIKE LINE OF t_copy.
-      DATA temp138 LIKE LINE OF temp137.
-    TYPES temp5 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
-DATA sources TYPE temp5.
-    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
-DATA source_positions TYPE temp6.
-    DATA copy LIKE LINE OF t_copy.
-      DATA temp141 TYPE z2ui5_utk1.
-      DATA temp142 TYPE z2ui5_utk1.
-      DATA head LIKE temp141.
-        DATA temp143 TYPE string.
-        DATA action LIKE temp143.
-      DATA position LIKE LINE OF source_positions.
-      DATA temp144 LIKE LINE OF new_guids.
-        DATA x_sql TYPE REF TO cx_sy_open_sql_db.
-    DATA temp145 TYPE ty_t_head.
-    DATA h LIKE LINE OF result.
-    DATA defaults LIKE temp145.
-      TYPES temp7 TYPE RANGE OF z2ui5_utk1-handle03.
-DATA scope03 TYPE temp7.
-      TYPES temp8 TYPE RANGE OF z2ui5_utk1-guid.
-DATA demote TYPE temp8.
-      DATA temp147 LIKE scope03.
-      DATA d LIKE LINE OF defaults.
-        DATA temp148 LIKE LINE OF temp147.
-      TYPES temp9 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
-DATA candidates TYPE temp9.
-      DATA candidate LIKE LINE OF candidates.
-            DATA temp150 LIKE LINE OF demote.
+    DATA source_guids TYPE z2ui5_cl_utk_layo_db=>ty_r_guid.
+    DATA new_guids    TYPE z2ui5_cl_utk_layo_db=>ty_r_guid.
+    DATA sources      TYPE z2ui5_cl_utk_layo_db=>ty_t_head.
+    DATA copy         LIKE LINE OF t_copy.
+    DATA head         TYPE z2ui5_cl_utk_layo_db=>ty_s_head.
+    DATA action       TYPE string.
+    DATA x            TYPE REF TO z2ui5_cx_utk_util_error.
+    DATA positions    TYPE z2ui5_cl_utk_layo_db=>ty_t_position.
+    DATA position     TYPE REF TO z2ui5_cl_utk_layo_db=>ty_s_position.
 
     IF t_copy IS INITIAL.
       RETURN.
     ENDIF.
 
-
-    CLEAR temp137.
-
-    LOOP AT t_copy INTO c.
-
-      temp138-sign = `I`.
-      temp138-option = `EQ`.
-      temp138-low = c-guid.
-      INSERT temp138 INTO TABLE temp137.
+    LOOP AT t_copy INTO copy.
+      INSERT VALUE #( sign = `I` option = `EQ` low = copy-guid ) INTO TABLE source_guids.
     ENDLOOP.
-    source_guids = temp137.
-
-
-
-    SELECT * FROM z2ui5_utk1 INTO TABLE @sources
-      WHERE guid IN @source_guids
-      ORDER BY PRIMARY KEY
-       ##SUBRC_OK.
-
-
-
-    SELECT * FROM z2ui5_utk2 INTO TABLE @source_positions
-      WHERE guid IN @source_guids
-      ORDER BY PRIMARY KEY
-       ##SUBRC_OK.
-
+    sources = z2ui5_cl_utk_layo_db=>select( guid = source_guids ).
 
     LOOP AT t_copy INTO copy.
 
-
-      CLEAR temp141.
-
-      READ TABLE sources INTO temp142 WITH KEY guid = copy-guid.
-      IF sy-subrc = 0.
-        temp141 = temp142.
-      ENDIF.
-
-      head = temp141.
+      CLEAR head.
+      READ TABLE sources INTO head WITH KEY guid = copy-guid.
       IF head IS INITIAL.
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
           EXPORTING val = |Layout { copy-guid } not found|.
       ENDIF.
 
+      " the columns travel in DATA, each with a guid of its own
+      positions = z2ui5_cl_utk_layo_db=>positions( head ).
+      LOOP AT positions REFERENCE INTO position.
+        position->pos_guid = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
+      ENDLOOP.
+      head-data     = z2ui5_cl_utk_layo_db=>data_of_positions( positions ).
       head-guid     = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
       head-handle01 = copy-handle01.
       head-handle02 = copy-handle02.
@@ -2140,121 +2014,42 @@ DATA candidates TYPE temp9.
       ENDIF.
 
       IF check_auth = abap_true.
-
         IF head-uname IS INITIAL.
-          temp143 = z2ui5_if_utk_layo_auth=>cs_action-save_shared.
+          action = z2ui5_if_utk_layo_auth=>cs_action-save_shared.
         ELSE.
-          temp143 = z2ui5_if_utk_layo_auth=>cs_action-save_own.
+          action = z2ui5_if_utk_layo_auth=>cs_action-save_own.
         ENDIF.
-
-        action = temp143.
         IF z2ui5_cl_utk_layo_auth=>check( action = action
-                                      head   = head ) = abap_false.
+                                          head   = head ) = abap_false.
           RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
             EXPORTING val = |Not authorized to save layout { head-layout } for { head-handle01 } { head-handle03 } { head-handle04 }|.
         ENDIF.
       ENDIF.
 
-
-      LOOP AT source_positions INTO position WHERE guid = copy-guid.
-        position-guid     = head-guid.
-        position-pos_guid = z2ui5_cl_utk_util_context=>uuid_get_c32( ).
-        INSERT position INTO TABLE positions.
-      ENDLOOP.
-
       INSERT head INTO TABLE result.
-
-      CLEAR temp144.
-      temp144-sign = `I`.
-      temp144-option = `EQ`.
-      temp144-low = head-guid.
-      INSERT temp144 INTO TABLE new_guids.
+      INSERT VALUE #( sign = `I` option = `EQ` low = head-guid ) INTO TABLE new_guids.
 
     ENDLOOP.
 
     " with iv_commit = abap_false the LUW is the caller's: no ROLLBACK here,
-    " the exception tells the caller to roll back. INSERT FROM TABLE does
-    " not set sy-subrc on a duplicate key - it raises cx_sy_open_sql_db
+    " the exception tells the caller to roll back
     TRY.
-        INSERT z2ui5_utk1 FROM TABLE @result ##SUBRC_OK.
-        IF positions IS NOT INITIAL.
-          INSERT z2ui5_utk2 FROM TABLE @positions ##SUBRC_OK.
-        ENDIF.
-
-      CATCH cx_sy_open_sql_db INTO x_sql.
+        z2ui5_cl_utk_layo_db=>insert( result ).
+      CATCH z2ui5_cx_utk_util_error INTO x.
         IF iv_commit = abap_true.
           ROLLBACK WORK.
         ENDIF.
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
           EXPORTING val      = `Layouts could not be copied`
-                    previous = x_sql.
+                    previous = x.
     ENDTRY.
 
     " a copied default demotes the defaults of its new scope, as a save does
-    " - a layout saved before the screen format existed has none and is a
-    " default of the same scope. One read of the candidates, one update.
-
-    CLEAR temp145.
-
-    LOOP AT result INTO h WHERE def = abap_true.
-      INSERT h INTO TABLE temp145.
+    " - the other copies keep theirs
+    LOOP AT result INTO head WHERE def = abap_true.
+      z2ui5_cl_utk_layo_db=>demote_defaults( head = head
+                                             keep = new_guids ).
     ENDLOOP.
-
-    defaults = temp145.
-    IF defaults IS NOT INITIAL.
-
-
-
-
-
-
-      CLEAR temp147.
-
-      LOOP AT defaults INTO d.
-
-        temp148-sign = `I`.
-        temp148-option = `EQ`.
-        temp148-low = d-handle03.
-        INSERT temp148 INTO TABLE temp147.
-      ENDLOOP.
-      scope03 = temp147.
-
-
-
-      SELECT * FROM z2ui5_utk1 INTO TABLE @candidates
-        WHERE handle03 IN @scope03
-          AND def       = @abap_true
-          AND guid NOT IN @new_guids
-        ORDER BY PRIMARY KEY
-         ##SUBRC_OK.
-
-
-      LOOP AT candidates INTO candidate.
-        LOOP AT defaults INTO head WHERE control  = candidate-control
-                                     AND handle01 = candidate-handle01
-                                     AND handle02 = candidate-handle02
-                                     AND handle03 = candidate-handle03
-                                     AND handle04 = candidate-handle04
-                                     AND uname    = candidate-uname.
-          IF    candidate-screen_format = head-screen_format
-             OR ( head-screen_format = screen_format_l AND candidate-screen_format IS INITIAL )
-             OR ( head-screen_format IS INITIAL AND candidate-screen_format = screen_format_l ).
-
-            CLEAR temp150.
-            temp150-sign = `I`.
-            temp150-option = `EQ`.
-            temp150-low = candidate-guid.
-            INSERT temp150 INTO TABLE demote.
-            EXIT.
-          ENDIF.
-        ENDLOOP.
-      ENDLOOP.
-
-      IF demote IS NOT INITIAL.
-        UPDATE z2ui5_utk1 SET def = @abap_false WHERE guid IN @demote ##SUBRC_OK.
-      ENDIF.
-
-    ENDIF.
 
     IF iv_commit = abap_true.
       COMMIT WORK AND WAIT.

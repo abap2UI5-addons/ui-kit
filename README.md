@@ -29,8 +29,8 @@ installs next to them and an app switches when it is ready - see
 | Package | Prefix | What |
 |---|---|---|
 | `src/01` | `z2ui5_cl_utk_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. Every popup has `check_confirmed( )`, `value( )` and `value_string( )` |
-| `src/02` | `z2ui5_cl_utk_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_utk1`, `z2ui5_utk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_utk_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_utk_layo_store` |
-| `src/03` | `z2ui5_cl_utk_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_utk3`); the store of the selection variants of an app's selection screen `z2ui5_cl_utk_var_store` |
+| `src/02` | `z2ui5_cl_utk_layo_*` | Tables and forms users lay out themselves, saved as layout variants in `z2ui5_utk1` - the one table of layouts and selection variants, `z2ui5_cl_utk_layo_db`; the popup to select rows with a layout; the authorization hook `z2ui5_if_utk_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_utk_layo_store` |
+| `src/03` | `z2ui5_cl_utk_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_utk1`, CONTROL `VARIANT`); the store of the selection variants of an app's selection screen `z2ui5_cl_utk_var_store` |
 | `src/00` | `z2ui5_cl_utk_util_*` | The abap-util classes the addons on ui-toolkit use - context, xlsx, key/value store (`z2ui5_utk4`), exception - with ajson and S-RTTI. An addon on ui-toolkit calls these instead of vendoring its own copies |
 | `src/99` | `z2ui5_cl_utk_app_smp_*` | A sample for every popup, layout and select-option feature |
 
@@ -95,7 +95,7 @@ Differences beyond the names:
 | `z2ui5_cx_sel_error` (range-filter) | `z2ui5_cx_utk_util_error` |
 | `z2ui5_cl_sel_sample_01` (range-filter) | `z2ui5_cl_utk_app_smp_51` |
 | `z2ui5_cl_sel_sample_02` (range-filter) | `z2ui5_cl_utk_app_smp_52` |
-| `z2ui5_t_13` (range-filter) | `z2ui5_utk3` |
+| `z2ui5_t_13` (range-filter) | `z2ui5_utk1` (CONTROL `VARIANT`) |
 | `z2ui5_cl_popup_get_range` (popups) | `z2ui5_cl_utk_pop_range` |
 | `z2ui5_cl_popup_get_ranges` (popups) | `z2ui5_cl_utk_pop_filter` |
 | `z2ui5_cl_layo_auth` | `z2ui5_cl_utk_layo_auth` |
@@ -167,7 +167,7 @@ Differences beyond the names:
 | `z2ui5_if_popup_embed` | - (the attributes `mo_parent_view`, `mv_view_display` of the two searches) |
 | `z2ui5_if_popup_result` | - (`check_confirmed( )`, `value( )`, `value_string( )` of every popup) |
 | `z2ui5_t_11` | `z2ui5_utk1` |
-| `z2ui5_t_12` | `z2ui5_utk2` |
+| `z2ui5_t_12` | `z2ui5_utk1-data` (the columns of a layout, lines of `z2ui5_utk_s_layo_pos`) |
 | `z2ui5_xml_s_button` | `z2ui5_utk_s_button` |
 | `z2ui5_xml_s_generictag` | `z2ui5_utk_s_generictag` |
 | `z2ui5_xml_s_icon` | `z2ui5_utk_s_icon` |
@@ -779,8 +779,8 @@ ENDIF.
 | `z2ui5_cl_utk_pop_filter` | the same as a popup app; returns the filter with `result( )` |
 | `z2ui5_cl_utk_pop_range` | the multiple selection of one field - the lines of a range, F4 on a line (`setting-value_help`, the popup leaves with `result( )-f4`), values pasted from the clipboard, a date or time picker, NO INTERVALS, a check of every value against the range; `rows_to_range( )` and its other helpers are public (opened by the two above as well) |
 | `z2ui5_cl_utk_var_pop_read`, `z2ui5_cl_utk_var_pop_save` | popups to load (and delete) and save a variant |
-| `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_utk3` |
-| `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_utk3` (HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
+| `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_utk1` (CONTROL `VARIANT`) |
+| `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_utk1` (CONTROL `VARIANT`, HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
 | `z2ui5_cl_utk_util_context` | the helpers: `filter_get_sql_where( )`, `filter_itab( )`, RTTI |
 
 The select-options are a building block for an app you build yourself. For
@@ -1038,12 +1038,12 @@ ENDCLASS.
 ```
 
 Shared layouts written before an implementation existed, or by another tool,
-stay in table `z2ui5_utk1` (positions in `z2ui5_utk2`).
+stay in table `z2ui5_utk1`, the columns in its field DATA.
 
-The selection variants (`z2ui5_utk3`) are not covered by `z2ui5_if_utk_layo_auth`.
-Every user may save a variant, user specific or shared; a user deletes only
-variants of their own, and a shared one cannot be deleted in the popup at
-all - the table does not say who saved it.
+The selection variants (`z2ui5_utk1`, CONTROL `VARIANT`) are not covered by
+`z2ui5_if_utk_layo_auth`. Every user may save a variant, user specific or
+shared; a user deletes only variants of their own, and a shared one cannot be
+deleted in the popup at all.
 
 ## Limitations
 
