@@ -275,6 +275,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_mail` | the mail was handed over to the mail system | `z2ui5_cl_utk_pop_mail=>ty_s_mail`, what was sent | the recipients |
 | `z2ui5_cl_utk_pop_job` | the job was scheduled | `z2ui5_cl_utk_util_context=>ty_s_job`, its name and count | the job name |
 | `z2ui5_cl_utk_pop_month` | OK with a month | `string`, the month as YYYYMM | the month as YYYYMM |
+| `z2ui5_cl_utk_pop_print` | Print with a device of the list | `z2ui5_cl_utk_pop_print=>ty_s_result`, device, copies, immediately, delete after output, spool title | the device's short name |
 | `z2ui5_cl_utk_pop_chat` | at least one answer came | `z2ui5_cl_utk_util_ai=>ty_t_message`, the conversation | the last answer |
 | `z2ui5_cl_utk_pop_img_edit` | Save | `string`, the image as data URL | the data URL |
 | `z2ui5_cl_utk_pop_pdf` | OK | - | empty |
@@ -812,8 +813,9 @@ compares the two.
 * Send as Mail - recipient, copy, subject, text and your attachments, sent with `mail_send` (`z2ui5_cl_utk_pop_mail`)
 * Execute in Background - a report as a job at once or at a date and time, once or every hour, day, week or month; Standard ABAP only (`z2ui5_cl_utk_pop_job`)
 * Choose a month - month and year as YYYYMM (`z2ui5_cl_utk_pop_month`)
+* Print parameters - output device from the system's list (the user's SU3 default first), copies, print immediately, delete after output, spool title; Standard ABAP only (`z2ui5_cl_utk_pop_print`)
 * Chat with a language model - as a popup or embedded beside your data (`z2ui5_cl_utk_pop_chat`). The answers come from `z2ui5_cl_utk_util_ai` (Claude, an OpenAI-compatible endpoint such as the Generative AI Hub, or the ABAP AI SDK) with the configuration you pass, or from your own class (`z2ui5_if_utk_pop_chat`) that decides what goes to a model. One answer per roundtrip, no streaming. What the user types leaves the system - offer it only where that is allowed; an answer is shown as text, never run.
-* Samples for all popups (`src/02/`, `z2ui5_cl_popup_sample_*`)
+* A sample for every popup (`src/99/`), all one click away from `z2ui5_cl_utk_app_smp_100`
 * Selecting rows with layout variants (search, column layouts, multi select) is `z2ui5_cl_utk_layo_pop_sel` in this addon
 
 ### Layouts and select-options
@@ -837,6 +839,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 
 | Sample | Shows |
 |---|---|
+| `z2ui5_cl_utk_app_smp_100` | Start page: every popup sample in one list |
 | `z2ui5_cl_utk_app_smp_101` | Value-Help (`z2ui5_cl_utk_pop_val_help`) |
 | `z2ui5_cl_utk_app_smp_102` | Search-Help (`z2ui5_cl_utk_pop_shlp`) |
 | `z2ui5_cl_utk_app_smp_103` | Image editor (`z2ui5_cl_utk_pop_img_edit`) |
@@ -858,6 +861,17 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_124` | Message search (`z2ui5_cl_utk_pop_msg_srch`) |
 | `z2ui5_cl_utk_app_smp_125` | Message popover by a button, and in the app's own view (`z2ui5_cl_utk_pop_popover`) |
 | `z2ui5_cl_utk_app_smp_126` | Attachments of a business object (`z2ui5_cl_utk_pop_attach`) |
+| `z2ui5_cl_utk_app_smp_127` | Chat, answered by the sample itself - no model needed (`z2ui5_cl_utk_pop_chat`) |
+| `z2ui5_cl_utk_app_smp_128` | Show data (`z2ui5_cl_utk_pop_data`) |
+| `z2ui5_cl_utk_app_smp_129` | Decide between options (`z2ui5_cl_utk_pop_decide`) |
+| `z2ui5_cl_utk_app_smp_130` | Execute a report in background (`z2ui5_cl_utk_pop_job`) |
+| `z2ui5_cl_utk_app_smp_131` | Application log, stored or from the app's messages (`z2ui5_cl_utk_pop_log`) |
+| `z2ui5_cl_utk_app_smp_132` | Send as mail (`z2ui5_cl_utk_pop_mail`) |
+| `z2ui5_cl_utk_app_smp_133` | Choose a month (`z2ui5_cl_utk_pop_month`) |
+| `z2ui5_cl_utk_app_smp_134` | Print parameters (`z2ui5_cl_utk_pop_print`) |
+| `z2ui5_cl_utk_app_smp_135` | Select-options for one field (`z2ui5_cl_utk_pop_range`) |
+| `z2ui5_cl_utk_app_smp_136` | Transport request (`z2ui5_cl_utk_pop_show_tr`) |
+| `z2ui5_cl_utk_app_smp_137` | Get values (`z2ui5_cl_utk_pop_values`) |
 | `z2ui5_cl_utk_app_smp_201` | Table with icons, tags, progress indicators, radial charts and status indicators, sorted by a click on a column header |
 | `z2ui5_cl_utk_app_smp_202` | Simple form with the same field types |
 | `z2ui5_cl_utk_app_smp_203` | Table from a database table |
