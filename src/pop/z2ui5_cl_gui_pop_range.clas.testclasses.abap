@@ -1,606 +1,772 @@
+" the client as the popup sees it - events in, popup and navigation out
+CLASS ltcl_client DEFINITION FINAL FOR TESTING.
 
-CLASS ltcl_test DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_client .
+
+    DATA mv_init  TYPE abap_bool.
+    DATA mv_event TYPE string.
+    DATA mt_arg   TYPE string_table.
+    DATA mv_popup TYPE string.
+    DATA mv_left  TYPE abap_bool.
+
+ENDCLASS.
+
+
+CLASS ltcl_client IMPLEMENTATION.
+  METHOD z2ui5_if_client~timer_stop.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~timer_set.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~check_on_nav_back.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~get_nav_tag.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~check_nav_pending.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~check_on_navigated.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~check_app_prev_stack.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~check_on_event.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~follow_up_action.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~window_bind_tab.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~_bind_path.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~_event_client.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~message_toast_display.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~message_box_display.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~nav_app_call.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~_event_nav_app_leave.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~get_app.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~get_start_param.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~get.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~popover_destroy.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~popover_display.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~nest2_view_destroy.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~nest2_view_display.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~nest_view_destroy.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~nest_view_display.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~hash_replace.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~hash_set.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~app_state_get_href.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~app_state_set_active.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~set_session_stateful.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~view_display.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+  METHOD z2ui5_if_client~view_destroy.
+    RETURN. " todo, implement method
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~check_on_init.
+
+    result = mv_init.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~get_event.
+
+    result = mv_event.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~get_event_arg.
+
+    READ TABLE mt_arg INTO result INDEX v.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~get_app_prev ##NEEDED.
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~_bind.
+
+    result = `{/BOUND}`.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~_event.
+
+    result = |EVENT:{ val }|.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~popup_display.
+
+    mv_popup = val.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~popup_destroy.
+
+    CLEAR mv_popup.
+
+  ENDMETHOD.
+
+  METHOD z2ui5_if_client~nav_app_leave.
+
+    mv_left = abap_true.
+
+  ENDMETHOD.
+
+ENDCLASS.
+
+
+CLASS ltcl_test DEFINITION DEFERRED.
+CLASS z2ui5_cl_gui_pop_range DEFINITION LOCAL FRIENDS ltcl_test.
+
+CLASS ltcl_test DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
 
   PRIVATE SECTION.
+    TYPES ty_c4 TYPE c LENGTH 4.
+    TYPES ty_r_c4 TYPE RANGE OF ty_c4.
 
-    METHODS test_factory_empty       FOR TESTING RAISING cx_static_check.
-    METHODS test_factory_w_range     FOR TESTING RAISING cx_static_check.
-    METHODS test_result_initial      FOR TESTING RAISING cx_static_check.
-    METHODS test_factory_range_count FOR TESTING RAISING cx_static_check.
-    METHODS test_factory_empty_row   FOR TESTING RAISING cx_static_check.
-    METHODS test_factory_multi_range FOR TESTING RAISING cx_static_check.
+    DATA mo_client TYPE REF TO ltcl_client.
+
+    METHODS setup.
+
+    METHODS run
+      IMPORTING
+        popup TYPE REF TO z2ui5_cl_gui_pop_range
+        event TYPE string    OPTIONAL
+        args  TYPE string_table OPTIONAL
+        init  TYPE abap_bool DEFAULT abap_false.
+
+    METHODS exclude_survives_roundtrip FOR TESTING.
+    METHODS patterns_and_empty_lines FOR TESTING.
+    METHODS invalid_value_keeps_range FOR TESTING.
+    METHODS lower_above_upper FOR TESTING.
+    METHODS initial_date_is_empty FOR TESTING.
+    METHODS paste_from_clipboard FOR TESTING.
+    METHODS f4_values_into_rows FOR TESTING.
+    METHODS popup_view FOR TESTING.
+    METHODS popup_add_delete_ok FOR TESTING.
+    METHODS popup_f4_leaves FOR TESTING.
+    METHODS popup_paste FOR TESTING.
+    METHODS numbers_in_user_format FOR TESTING.
 
 ENDCLASS.
 
 
 CLASS ltcl_test IMPLEMENTATION.
 
-  METHOD test_factory_empty.
+  METHOD numbers_in_user_format.
 
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( ).
-    cl_abap_unit_assert=>assert_bound( lo_pop ).
+    DATA lv_amount TYPE p LENGTH 8 DECIMALS 2.
+
+    " a German user types 1,5 and 1.234,50; a value without the decimal
+    " character - an internal one such as 1.500 - is taken as it is
+    cl_abap_unit_assert=>assert_equals( exp = `1.5`
+                                        act = z2ui5_cl_gui_pop_range=>number_text( val     = `1,5`
+                                                                                cell    = lv_amount
+                                                                                decimal = `,`
+                                                                                group   = `.` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1234.50`
+                                        act = z2ui5_cl_gui_pop_range=>number_text( val     = `1.234,50`
+                                                                                cell    = lv_amount
+                                                                                decimal = `,`
+                                                                                group   = `.` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `1.500`
+                                        act = z2ui5_cl_gui_pop_range=>number_text( val     = `1.500`
+                                                                                cell    = lv_amount
+                                                                                decimal = `,`
+                                                                                group   = `.` ) ).
+    " an English one 1,234.50; a text field keeps its commas
+    cl_abap_unit_assert=>assert_equals( exp = `1234.50`
+                                        act = z2ui5_cl_gui_pop_range=>number_text( val     = `1,234.50`
+                                                                                cell    = lv_amount
+                                                                                decimal = `.`
+                                                                                group   = `,` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `a,b`
+                                        act = z2ui5_cl_gui_pop_range=>number_text( val     = `a,b`
+                                                                                cell    = `text`
+                                                                                decimal = `,`
+                                                                                group   = `.` ) ).
 
   ENDMETHOD.
 
-  METHOD test_factory_w_range.
+  METHOD setup.
 
-    DATA temp1 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
+    CREATE OBJECT mo_client.
+
+  ENDMETHOD.
+
+  METHOD run.
+
+    mo_client->mv_init  = init.
+    mo_client->mv_event = event.
+    mo_client->mt_arg   = args.
+    popup->z2ui5_if_app~main( mo_client ).
+
+  ENDMETHOD.
+
+  METHOD exclude_survives_roundtrip.
+
+    DATA lt_range TYPE RANGE OF ty_c4.
+    DATA lt_back  TYPE RANGE OF ty_c4.
+
+    DATA temp1 LIKE lt_range.
     DATA temp2 LIKE LINE OF temp1.
-    DATA lt_range LIKE temp1.
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
+    DATA lv_error TYPE string.
     CLEAR temp1.
 
+    CLEAR temp2.
     temp2-sign = `I`.
-    temp2-option = `EQ`.
-    temp2-low = `100`.
+    temp2-option = `BT`.
+    temp2-low = `A`.
+    temp2-high = `C`.
     INSERT temp2 INTO TABLE temp1.
-
+    CLEAR temp2.
+    temp2-sign = `E`.
+    temp2-option = `EQ`.
+    temp2-low = `B`.
+    INSERT temp2 INTO TABLE temp1.
     lt_range = temp1.
 
 
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( lt_range ).
+    z2ui5_cl_gui_pop_range=>rows_to_range( EXPORTING rows  = z2ui5_cl_gui_pop_range=>rows_from_range( lt_range )
+                                        IMPORTING error = lv_error
+                                        CHANGING  range = lt_back ).
 
-    ls_result = lo_pop->result( ).
-
-    cl_abap_unit_assert=>assert_false( ls_result-check_confirmed ).
-    cl_abap_unit_assert=>assert_not_initial( ls_result-t_range ).
-
-  ENDMETHOD.
-
-  METHOD test_result_initial.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( ).
-
-    ls_result = lo_pop->result( ).
-    cl_abap_unit_assert=>assert_false( ls_result-check_confirmed ).
+    cl_abap_unit_assert=>assert_initial( lv_error ).
+    cl_abap_unit_assert=>assert_equals( act = lt_back
+                                        exp = lt_range ).
 
   ENDMETHOD.
 
-  METHOD test_factory_range_count.
+  METHOD patterns_and_empty_lines.
 
-    DATA temp3 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
+    DATA lt_range TYPE RANGE OF ty_c4.
+
+    DATA temp3 TYPE z2ui5_cl_gui_pop_range=>ty_t_row.
     DATA temp4 LIKE LINE OF temp3.
-    DATA lt_range LIKE temp3.
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
+    DATA lv_error TYPE string.
+    DATA temp5 TYPE ty_r_c4.
+    DATA temp6 LIKE LINE OF temp5.
     CLEAR temp3.
 
     CLEAR temp4.
     temp4-sign = `I`.
     temp4-option = `EQ`.
-    temp4-low = `100`.
+    temp4-low = `ab*`.
+    INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
+    temp4-sign = `E`.
+    temp4-option = `CP`.
+    temp4-low = `xy`.
+    INSERT temp4 INTO TABLE temp3.
+    CLEAR temp4.
+    temp4-sign = `I`.
+    temp4-option = `EQ`.
     INSERT temp4 INTO TABLE temp3.
     CLEAR temp4.
     temp4-sign = `I`.
     temp4-option = `BT`.
-    temp4-low = `200`.
-    temp4-high = `300`.
+    temp4-low = `k`.
     INSERT temp4 INTO TABLE temp3.
 
-    lt_range = temp3.
+    z2ui5_cl_gui_pop_range=>rows_to_range( EXPORTING rows  = temp3
+                                                  upper = abap_true
+                                        IMPORTING error = lv_error
+                                        CHANGING  range = lt_range ).
 
+    cl_abap_unit_assert=>assert_initial( lv_error ).
 
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( lt_range ).
-
-    ls_result = lo_pop->result( ).
-
-    " factory appends one empty row to the range for new entries
-    cl_abap_unit_assert=>assert_equals( exp = 3
-                                        act = lines( ls_result-t_range ) ).
-
-  ENDMETHOD.
-
-  METHOD test_factory_empty_row.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( ).
-
-    ls_result = lo_pop->result( ).
-
-    " factory always inserts one empty row even for empty input
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( ls_result-t_range ) ).
-
-  ENDMETHOD.
-
-  METHOD test_factory_multi_range.
-
-    DATA temp5 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
-    DATA temp6 LIKE LINE OF temp5.
-    DATA lt_range LIKE temp5.
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
     CLEAR temp5.
 
     temp6-sign = `I`.
-    temp6-option = `EQ`.
-    temp6-low = `A`.
+    temp6-option = `CP`.
+    temp6-low = `AB*`.
     INSERT temp6 INTO TABLE temp5.
     temp6-sign = `E`.
     temp6-option = `EQ`.
-    temp6-low = `B`.
+    temp6-low = `XY`.
     INSERT temp6 INTO TABLE temp5.
     temp6-sign = `I`.
-    temp6-option = `GE`.
-    temp6-low = `C`.
+    temp6-option = `EQ`.
+    temp6-low = `K`.
     INSERT temp6 INTO TABLE temp5.
-
-    lt_range = temp5.
-
-
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( lt_range ).
-
-    ls_result = lo_pop->result( ).
-
-    " 3 input rows + 1 empty row appended by factory
-    cl_abap_unit_assert=>assert_equals( exp = 4
-                                        act = lines( ls_result-t_range ) ).
+    cl_abap_unit_assert=>assert_equals( act = lt_range
+                                        exp = temp5 ).
 
   ENDMETHOD.
 
-ENDCLASS.
+  METHOD invalid_value_keeps_range.
 
+    DATA lt_range TYPE RANGE OF i.
 
-CLASS ltcl_test_roundtrip DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
-
-  PRIVATE SECTION.
-    DATA mo_action TYPE REF TO z2ui5_cl_ui5_action.
-    DATA mi_client TYPE REF TO z2ui5_if_client.
-
-    " what the roundtrip queued for the frontend, read off the response
-    METHODS popup_xml
-      RETURNING
-        VALUE(result) TYPE string.
-    METHODS popup_destroyed
-      RETURNING
-        VALUE(result) TYPE abap_bool.
-
-    METHODS popup_create
-      IMPORTING
-        it_range      TYPE z2ui5_cl_gui_util_context=>ty_t_range OPTIONAL
-      RETURNING
-        VALUE(ro_pop) TYPE REF TO z2ui5_cl_gui_pop_range.
-
-    METHODS test_init_displays_popup FOR TESTING RAISING cx_static_check.
-    METHODS test_confirm_builds_range FOR TESTING RAISING cx_static_check.
-    METHODS test_confirm_skips_empty FOR TESTING RAISING cx_static_check.
-    METHODS test_add_row             FOR TESTING RAISING cx_static_check.
-    METHODS test_delete_row          FOR TESTING RAISING cx_static_check.
-    METHODS test_cancel              FOR TESTING RAISING cx_static_check.
-    METHODS test_roundtrip_keeps_sign FOR TESTING RAISING cx_static_check.
-    METHODS test_confirm_empty_value FOR TESTING RAISING cx_static_check.
-
-ENDCLASS.
-
-
-CLASS ltcl_test_roundtrip IMPLEMENTATION.
-
-  METHOD popup_create.
-    DATA temp1 TYPE REF TO z2ui5_cl_ui5_handler.
-
-    ro_pop = z2ui5_cl_gui_pop_range=>factory( it_range ).
-
-    CREATE OBJECT temp1 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
-    CREATE OBJECT mo_action EXPORTING VAL = temp1.
-    mo_action->mo_app->mo_app = ro_pop.
-    CREATE OBJECT mi_client TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
-
-    " first roundtrip builds mt_filter and renders the dialog
-    ro_pop->z2ui5_if_app~main( mi_client ).
-    mo_action->mo_app->mv_check_initialized = abap_true.
-
-  ENDMETHOD.
-
-  METHOD test_init_displays_popup.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    lo_pop = popup_create( ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lo_pop->mt_filter ) ).
-    cl_abap_unit_assert=>assert_not_initial( popup_xml( ) ).
-
-  ENDMETHOD.
-
-  METHOD test_confirm_builds_range.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    FIELD-SYMBOLS <temp7> LIKE LINE OF lo_pop->mt_filter.
-    DATA temp8 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp9> LIKE LINE OF lo_pop->mt_filter.
-    DATA temp10 LIKE sy-tabix.
-    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
-    FIELD-SYMBOLS <temp11> LIKE LINE OF ls_result-t_range.
+    DATA temp7 LIKE lt_range.
+    DATA temp8 LIKE LINE OF temp7.
+    DATA temp9 TYPE z2ui5_cl_gui_pop_range=>ty_t_row.
+    DATA temp10 LIKE LINE OF temp9.
+    DATA lv_error TYPE string.
+    FIELD-SYMBOLS <temp11> LIKE LINE OF lt_range.
     DATA temp12 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp13> LIKE LINE OF ls_result-t_range.
-    DATA temp14 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp15> LIKE LINE OF ls_result-t_range.
-    DATA temp16 LIKE sy-tabix.
-    lo_pop = popup_create( ).
+    CLEAR temp7.
 
+    temp8-sign = `I`.
+    temp8-option = `EQ`.
+    temp8-low = 7.
+    INSERT temp8 INTO TABLE temp7.
+    lt_range = temp7.
 
-    temp8 = sy-tabix.
-    READ TABLE lo_pop->mt_filter INDEX 1 ASSIGNING <temp7>.
-    sy-tabix = temp8.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    <temp7>-option = `EQ`.
+    CLEAR temp9.
 
+    temp10-sign = `I`.
+    temp10-option = `EQ`.
+    temp10-low = `5`.
+    INSERT temp10 INTO TABLE temp9.
+    temp10-sign = `I`.
+    temp10-option = `EQ`.
+    temp10-low = `abc`.
+    INSERT temp10 INTO TABLE temp9.
 
-    temp10 = sy-tabix.
-    READ TABLE lo_pop->mt_filter INDEX 1 ASSIGNING <temp9>.
-    sy-tabix = temp10.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    <temp9>-low    = `ABC`.
+    z2ui5_cl_gui_pop_range=>rows_to_range( EXPORTING rows  = temp9
+                                        IMPORTING error = lv_error
+                                        CHANGING  range = lt_range ).
 
-    mo_action->ms_actual-event = `BUTTON_CONFIRM`.
-    lo_pop->z2ui5_if_app~main( mi_client ).
-
-
-    ls_result = lo_pop->result( ).
-    cl_abap_unit_assert=>assert_true( ls_result-check_confirmed ).
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( ls_result-t_range ) ).
+    cl_abap_unit_assert=>assert_char_cp( act = lv_error
+                                         exp = `*2*` ).
 
 
     temp12 = sy-tabix.
-    READ TABLE ls_result-t_range INDEX 1 ASSIGNING <temp11>.
+    READ TABLE lt_range INDEX 1 ASSIGNING <temp11>.
     sy-tabix = temp12.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `I`
-                                        act = <temp11>-sign ).
+    cl_abap_unit_assert=>assert_equals( act = <temp11>-low
+                                        exp = 7 ).
+
+  ENDMETHOD.
+
+  METHOD lower_above_upper.
+
+    DATA lt_range TYPE RANGE OF i.
+
+    DATA temp13 TYPE z2ui5_cl_gui_pop_range=>ty_t_row.
+    DATA temp14 LIKE LINE OF temp13.
+    DATA lv_error TYPE string.
+    CLEAR temp13.
+
+    temp14-sign = `I`.
+    temp14-option = `BT`.
+    temp14-low = `9`.
+    temp14-high = `3`.
+    INSERT temp14 INTO TABLE temp13.
+
+    z2ui5_cl_gui_pop_range=>rows_to_range( EXPORTING rows  = temp13
+                                        IMPORTING error = lv_error
+                                        CHANGING  range = lt_range ).
+
+    cl_abap_unit_assert=>assert_not_initial( lv_error ).
+    cl_abap_unit_assert=>assert_initial( lt_range ).
+
+  ENDMETHOD.
+
+  METHOD initial_date_is_empty.
+
+    DATA lt_range TYPE RANGE OF d.
+
+    DATA temp15 LIKE lt_range.
+    DATA temp16 LIKE LINE OF temp15.
+    DATA lt_row TYPE z2ui5_cl_gui_pop_range=>ty_t_row.
+    FIELD-SYMBOLS <temp17> LIKE LINE OF lt_row.
+    DATA temp18 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp19> LIKE LINE OF lt_row.
+    DATA temp20 LIKE sy-tabix.
+    CLEAR temp15.
+
+    temp16-sign = `I`.
+    temp16-option = `BT`.
+    temp16-low = `00000000`.
+    temp16-high = `20261231`.
+    INSERT temp16 INTO TABLE temp15.
+    lt_range = temp15.
+
+    lt_row = z2ui5_cl_gui_pop_range=>rows_from_range( range   = lt_range
+                                                         control = z2ui5_cl_gui_pop_range=>cs_control-date ).
 
 
-    temp14 = sy-tabix.
-    READ TABLE ls_result-t_range INDEX 1 ASSIGNING <temp13>.
-    sy-tabix = temp14.
+
+    temp18 = sy-tabix.
+    READ TABLE lt_row INDEX 1 ASSIGNING <temp17>.
+    sy-tabix = temp18.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `EQ`
-                                        act = <temp13>-option ).
+    cl_abap_unit_assert=>assert_initial( <temp17>-low ).
 
 
-    temp16 = sy-tabix.
-    READ TABLE ls_result-t_range INDEX 1 ASSIGNING <temp15>.
-    sy-tabix = temp16.
+    temp20 = sy-tabix.
+    READ TABLE lt_row INDEX 1 ASSIGNING <temp19>.
+    sy-tabix = temp20.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `ABC`
-                                        act = <temp15>-low ).
-    cl_abap_unit_assert=>assert_true( popup_destroyed( ) ).
+    cl_abap_unit_assert=>assert_equals( act = <temp19>-high
+                                        exp = `20261231` ).
 
   ENDMETHOD.
 
-  METHOD test_confirm_skips_empty.
+  METHOD paste_from_clipboard.
 
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    lo_pop = popup_create( ).
-
-    mo_action->ms_actual-event = `BUTTON_CONFIRM`.
-    lo_pop->z2ui5_if_app~main( mi_client ).
-
-    cl_abap_unit_assert=>assert_initial( lo_pop->result( )-t_range ).
-    cl_abap_unit_assert=>assert_true( lo_pop->result( )-check_confirmed ).
-
-  ENDMETHOD.
-
-  METHOD test_add_row.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    lo_pop = popup_create( ).
-
-    mo_action->ms_actual-event = `POPUP_ADD`.
-    lo_pop->z2ui5_if_app~main( mi_client ).
-
-    cl_abap_unit_assert=>assert_equals( exp = 2
-                                        act = lines( lo_pop->mt_filter ) ).
-
-  ENDMETHOD.
-
-  METHOD test_delete_row.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA lv_key TYPE z2ui5_cl_gui_pop_range=>ty_s_filter_pop-key.
-    FIELD-SYMBOLS <temp2> LIKE LINE OF lo_pop->mt_filter.
-    DATA temp3 LIKE sy-tabix.
-    DATA temp17 TYPE string_table.
-    lo_pop = popup_create( ).
-
-
-
-    temp3 = sy-tabix.
-    READ TABLE lo_pop->mt_filter INDEX 1 ASSIGNING <temp2>.
-    sy-tabix = temp3.
-    IF sy-subrc <> 0.
-      ASSERT 1 = 0.
-    ENDIF.
-    lv_key = <temp2>-key.
-
-    mo_action->ms_actual-event = `POPUP_DELETE`.
-
-    CLEAR temp17.
-    INSERT lv_key INTO TABLE temp17.
-    mo_action->ms_actual-t_event_arg = temp17.
-    lo_pop->z2ui5_if_app~main( mi_client ).
-
-    cl_abap_unit_assert=>assert_initial( lo_pop->mt_filter ).
-
-  ENDMETHOD.
-
-  METHOD test_cancel.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    lo_pop = popup_create( ).
-
-    mo_action->ms_actual-event = `BUTTON_CANCEL`.
-    lo_pop->z2ui5_if_app~main( mi_client ).
-
-    cl_abap_unit_assert=>assert_false( lo_pop->result( )-check_confirmed ).
-    cl_abap_unit_assert=>assert_true( popup_destroyed( ) ).
-
-  ENDMETHOD.
-
-  METHOD test_roundtrip_keeps_sign.
-
-    " an excluding row comes back excluding - and with an option and a value
-    DATA temp19 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
-    DATA temp20 LIKE LINE OF temp19.
-    DATA lt_range LIKE temp19.
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    FIELD-SYMBOLS <temp21> LIKE LINE OF lo_pop->mt_filter.
+    DATA lt_row TYPE z2ui5_cl_gui_pop_range=>ty_t_row.
+    FIELD-SYMBOLS <temp21> LIKE LINE OF lt_row.
     DATA temp22 LIKE sy-tabix.
-    CLEAR temp19.
+    FIELD-SYMBOLS <temp23> LIKE LINE OF lt_row.
+    DATA temp24 LIKE sy-tabix.
+    lt_row = z2ui5_cl_gui_pop_range=>rows_from_text( |A\r\n  B \tC;D*\n\n| ).
 
-    CLEAR temp20.
-    temp20-sign = `I`.
-    temp20-option = `EQ`.
-    temp20-low = `A`.
-    INSERT temp20 INTO TABLE temp19.
-    CLEAR temp20.
-    temp20-sign = `E`.
-    temp20-option = `EQ`.
-    temp20-low = `B`.
-    INSERT temp20 INTO TABLE temp19.
-    CLEAR temp20.
-    temp20-sign = `E`.
-    temp20-option = `BT`.
-    temp20-low = `C`.
-    temp20-high = `D`.
-    INSERT temp20 INTO TABLE temp19.
-
-    lt_range = temp19.
-
-
-    lo_pop = popup_create( lt_range ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_row )
+                                        exp = 4 ).
 
 
     temp22 = sy-tabix.
-    READ TABLE lo_pop->mt_filter INDEX 2 ASSIGNING <temp21>.
+    READ TABLE lt_row INDEX 2 ASSIGNING <temp21>.
     sy-tabix = temp22.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `E`
-                                        act = <temp21>-sign ).
-
-    mo_action->ms_actual-event = `BUTTON_CONFIRM`.
-    lo_pop->z2ui5_if_app~main( mi_client ).
-
-    " the empty row factory( ) appends is left out
-    cl_abap_unit_assert=>assert_equals( exp = lt_range
-                                        act = lo_pop->result( )-t_range ).
-
-  ENDMETHOD.
-
-  METHOD test_confirm_empty_value.
-
-    " <leer> and !<leer> are no options of a range - the empty value is
-    " EQ or NE an empty LOW, and kept although it has no value
-    DATA temp23 TYPE z2ui5_cl_gui_util_context=>ty_t_range.
-    DATA temp24 LIKE LINE OF temp23.
-    DATA lt_range LIKE temp23.
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    FIELD-SYMBOLS <temp25> LIKE LINE OF lo_pop->mt_filter.
-    DATA temp26 LIKE sy-tabix.
-    FIELD-SYMBOLS <temp27> LIKE LINE OF lo_pop->mt_filter.
-    DATA temp28 LIKE sy-tabix.
-    CLEAR temp23.
-
-    temp24-sign = `I`.
-    temp24-option = `EQ`.
-    INSERT temp24 INTO TABLE temp23.
-    temp24-sign = `E`.
-    temp24-option = `NE`.
-    INSERT temp24 INTO TABLE temp23.
-
-    lt_range = temp23.
+    cl_abap_unit_assert=>assert_equals( act = <temp21>-low
+                                        exp = `B` ).
 
 
-    lo_pop = popup_create( lt_range ).
-
-
-    temp26 = sy-tabix.
-    READ TABLE lo_pop->mt_filter INDEX 1 ASSIGNING <temp25>.
-    sy-tabix = temp26.
+    temp24 = sy-tabix.
+    READ TABLE lt_row INDEX 4 ASSIGNING <temp23>.
+    sy-tabix = temp24.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `<leer>`
-                                        act = <temp25>-option ).
+    cl_abap_unit_assert=>assert_equals( act = <temp23>-option
+                                        exp = `CP` ).
+
+  ENDMETHOD.
+
+  METHOD f4_values_into_rows.
+
+    DATA temp25 TYPE z2ui5_cl_gui_pop_range=>ty_t_row.
+    DATA temp26 LIKE LINE OF temp25.
+    DATA lt_row LIKE temp25.
+    DATA temp27 TYPE string_table.
+    FIELD-SYMBOLS <temp29> LIKE LINE OF lt_row.
+    DATA temp30 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp31> LIKE LINE OF lt_row.
+    DATA temp32 LIKE sy-tabix.
+    CLEAR temp25.
+
+    CLEAR temp26.
+    temp26-key = `1`.
+    temp26-sign = `I`.
+    temp26-option = `BT`.
+    temp26-low = `A`.
+    INSERT temp26 INTO TABLE temp25.
+    CLEAR temp26.
+    temp26-key = `2`.
+    temp26-sign = `I`.
+    temp26-option = `EQ`.
+    INSERT temp26 INTO TABLE temp25.
+
+    lt_row = temp25.
+
+    z2ui5_cl_gui_pop_range=>row_set_value( EXPORTING row_key = `1`
+                                                  part    = `high`
+                                                  value   = `F`
+                                        CHANGING  rows    = lt_row ).
+
+    CLEAR temp27.
+    INSERT `X` INTO TABLE temp27.
+    INSERT `Y` INTO TABLE temp27.
+    INSERT `X` INTO TABLE temp27.
+    z2ui5_cl_gui_pop_range=>rows_add_values( EXPORTING values = temp27
+                                          CHANGING  rows   = lt_row ).
 
 
-    temp28 = sy-tabix.
-    READ TABLE lo_pop->mt_filter INDEX 2 ASSIGNING <temp27>.
-    sy-tabix = temp28.
+
+    temp30 = sy-tabix.
+    READ TABLE lt_row INDEX 1 ASSIGNING <temp29>.
+    sy-tabix = temp30.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `!<leer>`
-                                        act = <temp27>-option ).
+    cl_abap_unit_assert=>assert_equals( act = <temp29>-high
+                                        exp = `F` ).
 
-    mo_action->ms_actual-event = `BUTTON_CONFIRM`.
-    lo_pop->z2ui5_if_app~main( mi_client ).
 
-    cl_abap_unit_assert=>assert_equals( exp = lt_range
-                                        act = lo_pop->result( )-t_range ).
-
-  ENDMETHOD.
-
-  METHOD popup_xml.
-
-    DATA ls_action LIKE LINE OF mo_action->ms_next-t_action_front.
-    LOOP AT mo_action->ms_next-t_action_front INTO ls_action
-         WHERE slot = z2ui5_if_client=>cs_view-popup AND method = `display`.
-      result = ls_action-xml.
-    ENDLOOP.
+    temp32 = sy-tabix.
+    READ TABLE lt_row INDEX 2 ASSIGNING <temp31>.
+    sy-tabix = temp32.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = <temp31>-low
+                                        exp = `X` ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lt_row )
+                                        exp = 3 ).
 
   ENDMETHOD.
 
-  METHOD popup_destroyed.
+  METHOD popup_view.
 
-    DATA temp29 LIKE sy-subrc.
-    DATA temp1 TYPE xsdboolean.
-    READ TABLE mo_action->ms_next-t_action_front WITH KEY slot = z2ui5_if_client=>cs_view-popup method = `destroy` TRANSPORTING NO FIELDS.
-    temp29 = sy-subrc.
+    DATA lt_range TYPE RANGE OF ty_c4.
 
-    temp1 = boolc( temp29 = 0 ).
-    result = temp1.
-
-  ENDMETHOD.
-
-ENDCLASS.
-
-
-CLASS ltcl_popup_result DEFINITION FINAL
-  FOR TESTING RISK LEVEL HARMLESS DURATION SHORT.
-
-  PRIVATE SECTION.
-    DATA mo_action TYPE REF TO z2ui5_cl_ui5_action.
-
-    METHODS roundtrip
-      IMPORTING
-        io_app   TYPE REF TO z2ui5_if_app
-        iv_event TYPE string
-        it_arg   TYPE string_table OPTIONAL.
-
-    METHODS test_initial_not_confirmed FOR TESTING RAISING cx_static_check.
-    METHODS test_confirmed             FOR TESTING RAISING cx_static_check.
-    METHODS test_cancelled             FOR TESTING RAISING cx_static_check.
-
-ENDCLASS.
-
-
-CLASS ltcl_popup_result IMPLEMENTATION.
-
-  METHOD roundtrip.
-
-    " a roundtrip with an event, after the first one - as the button press
-    " of the user
-    DATA temp4 TYPE REF TO z2ui5_cl_ui5_handler.
-    DATA temp30 TYPE REF TO z2ui5_cl_ui5_client.
-    CREATE OBJECT temp4 TYPE z2ui5_cl_ui5_handler EXPORTING VAL = ``.
-    CREATE OBJECT mo_action EXPORTING VAL = temp4.
-    mo_action->mo_app->mo_app = io_app.
-    mo_action->mo_app->mv_check_initialized = abap_true.
-    mo_action->ms_actual-event = iv_event.
-    mo_action->ms_actual-t_event_arg = it_arg.
-
-    CREATE OBJECT temp30 TYPE z2ui5_cl_ui5_client EXPORTING ACTION = mo_action.
-    io_app->main( temp30 ).
-
-  ENDMETHOD.
-
-  METHOD test_initial_not_confirmed.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA temp31 TYPE REF TO z2ui5_if_gui_pop_result.
-    DATA li_result LIKE temp31.
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( ).
-
-    temp31 ?= lo_pop.
-
-    li_result = temp31.
-
-    cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
-
-  ENDMETHOD.
-
-  METHOD test_confirmed.
-
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA temp32 LIKE lo_pop->mt_filter.
-    DATA temp33 LIKE LINE OF temp32.
-    DATA temp34 TYPE REF TO z2ui5_if_gui_pop_result.
-    DATA li_result LIKE temp34.
-    DATA temp35 TYPE REF TO z2ui5_cl_gui_util_context=>ty_t_range.
-    DATA lr_range LIKE temp35.
-    FIELD-SYMBOLS <temp36> LIKE LINE OF lr_range->*.
+    DATA temp33 LIKE lt_range.
+    DATA temp34 LIKE LINE OF temp33.
+    DATA temp35 TYPE z2ui5_cl_gui_pop_range=>ty_s_setting.
+    DATA lo_popup TYPE REF TO z2ui5_cl_gui_pop_range.
+    DATA lv_popup LIKE mo_client->mv_popup.
+    FIELD-SYMBOLS <temp36> LIKE LINE OF lo_popup->mt_row.
     DATA temp37 LIKE sy-tabix.
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( ).
+    CLEAR temp33.
 
-    CLEAR temp32.
+    temp34-sign = `E`.
+    temp34-option = `EQ`.
+    temp34-low = `B`.
+    INSERT temp34 INTO TABLE temp33.
+    lt_range = temp33.
 
-    temp33-option = `CP`.
-    temp33-low = `A*`.
-    temp33-key = `1`.
-    INSERT temp33 INTO TABLE temp32.
-    lo_pop->mt_filter = temp32.
-    roundtrip( io_app   = lo_pop
-               iv_event = `BUTTON_CONFIRM` ).
+    CLEAR temp35.
+    temp35-title = `Code`.
+    temp35-value_help = abap_true.
 
-    temp34 ?= lo_pop.
+    lo_popup = z2ui5_cl_gui_pop_range=>factory( t_range = lt_range
+                                                   setting = temp35 ).
+    run( popup = lo_popup
+         init  = abap_true ).
 
-    li_result = temp34.
 
-    cl_abap_unit_assert=>assert_true( li_result->check_confirmed( ) ).
-
-    temp35 ?= li_result->value( ).
-
-    lr_range = temp35.
-    cl_abap_unit_assert=>assert_equals( exp = 1
-                                        act = lines( lr_range->* ) ).
+    lv_popup = mo_client->mv_popup.
+    cl_abap_unit_assert=>assert_char_cp( act = lv_popup
+                                         exp = `*title="Code"*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = lv_popup
+                                         exp = `*selectedKey="{SIGN}"*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = lv_popup
+                                         exp = `*valueHelpRequest="EVENT:F4"*` ).
+    cl_abap_unit_assert=>assert_char_cp( act = lv_popup
+                                         exp = `*EVENT:F4_MULTI*` ).
 
 
     temp37 = sy-tabix.
-    READ TABLE lr_range->* INDEX 1 ASSIGNING <temp36>.
+    READ TABLE lo_popup->mt_row INDEX 1 ASSIGNING <temp36>.
     sy-tabix = temp37.
     IF sy-subrc <> 0.
       ASSERT 1 = 0.
     ENDIF.
-    cl_abap_unit_assert=>assert_equals( exp = `A*`
-                                        act = <temp36>-low ).
-    cl_abap_unit_assert=>assert_initial( li_result->value_string( ) ).
+    cl_abap_unit_assert=>assert_equals( act = <temp36>-sign
+                                        exp = `E` ).
 
   ENDMETHOD.
 
-  METHOD test_cancelled.
+  METHOD popup_add_delete_ok.
 
-    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_range.
-    DATA temp38 TYPE REF TO z2ui5_if_gui_pop_result.
-    DATA li_result LIKE temp38.
-    lo_pop = z2ui5_cl_gui_pop_range=>factory( ).
-    roundtrip( io_app   = lo_pop
-               iv_event = `BUTTON_CANCEL` ).
+    DATA lo_popup TYPE REF TO z2ui5_cl_gui_pop_range.
+    DATA temp38 TYPE string_table.
+    FIELD-SYMBOLS <temp1> LIKE LINE OF lo_popup->mt_row.
+    DATA temp2 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp40> LIKE LINE OF lo_popup->mt_row.
+    DATA temp41 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp42> LIKE LINE OF lo_popup->mt_row.
+    DATA temp43 LIKE sy-tabix.
+    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
+    FIELD-SYMBOLS <temp44> LIKE LINE OF ls_result-rows.
+    DATA temp45 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp46> LIKE LINE OF ls_result-t_range.
+    DATA temp47 LIKE sy-tabix.
+    FIELD-SYMBOLS <temp48> LIKE LINE OF ls_result-t_range.
+    DATA temp49 LIKE sy-tabix.
+    lo_popup = z2ui5_cl_gui_pop_range=>factory( ).
+    run( popup = lo_popup
+         init  = abap_true ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lo_popup->mt_row )
+                                        exp = 1 ).
 
-    temp38 ?= lo_pop.
+    run( popup = lo_popup
+         event = z2ui5_cl_gui_pop_range=>cs_event-add ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lo_popup->mt_row )
+                                        exp = 2 ).
 
-    li_result = temp38.
 
-    cl_abap_unit_assert=>assert_false( li_result->check_confirmed( ) ).
+    CLEAR temp38.
+
+
+    temp2 = sy-tabix.
+    READ TABLE lo_popup->mt_row INDEX 1 ASSIGNING <temp1>.
+    sy-tabix = temp2.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    INSERT <temp1>-key INTO TABLE temp38.
+    run( popup = lo_popup
+         event = z2ui5_cl_gui_pop_range=>cs_event-delete
+         args  = temp38 ).
+    cl_abap_unit_assert=>assert_equals( act = lines( lo_popup->mt_row )
+                                        exp = 1 ).
+
+
+
+    temp41 = sy-tabix.
+    READ TABLE lo_popup->mt_row INDEX 1 ASSIGNING <temp40>.
+    sy-tabix = temp41.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    <temp40>-sign = `E`.
+
+
+    temp43 = sy-tabix.
+    READ TABLE lo_popup->mt_row INDEX 1 ASSIGNING <temp42>.
+    sy-tabix = temp43.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    <temp42>-low  = `Z`.
+    run( popup = lo_popup
+         event = z2ui5_cl_gui_pop_range=>cs_event-ok ).
+
+
+    ls_result = lo_popup->result( ).
+    cl_abap_unit_assert=>assert_true( mo_client->mv_left ).
+    cl_abap_unit_assert=>assert_true( ls_result-check_confirmed ).
+
+
+    temp45 = sy-tabix.
+    READ TABLE ls_result-rows INDEX 1 ASSIGNING <temp44>.
+    sy-tabix = temp45.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = <temp44>-sign
+                                        exp = `E` ).
+    " the lines as a range of strings as well
+
+
+    temp47 = sy-tabix.
+    READ TABLE ls_result-t_range INDEX 1 ASSIGNING <temp46>.
+    sy-tabix = temp47.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = <temp46>-low
+                                        exp = `Z` ).
+
+
+    temp49 = sy-tabix.
+    READ TABLE ls_result-t_range INDEX 1 ASSIGNING <temp48>.
+    sy-tabix = temp49.
+    IF sy-subrc <> 0.
+      ASSERT 1 = 0.
+    ENDIF.
+    cl_abap_unit_assert=>assert_equals( act = <temp48>-sign
+                                        exp = `E` ).
+
+  ENDMETHOD.
+
+  METHOD popup_f4_leaves.
+
+    DATA temp50 TYPE z2ui5_cl_gui_pop_range=>ty_s_setting.
+    DATA lo_popup TYPE REF TO z2ui5_cl_gui_pop_range.
+    DATA temp51 TYPE string_table.
+    DATA ls_result TYPE z2ui5_cl_gui_pop_range=>ty_s_result.
+    CLEAR temp50.
+    temp50-value_help = abap_true.
+
+    lo_popup = z2ui5_cl_gui_pop_range=>factory( setting = temp50 ).
+    run( popup = lo_popup
+         init  = abap_true ).
+
+    CLEAR temp51.
+    INSERT `1` INTO TABLE temp51.
+    INSERT `low` INTO TABLE temp51.
+    run( popup = lo_popup
+         event = z2ui5_cl_gui_pop_range=>cs_event-f4
+         args  = temp51 ).
+
+
+    ls_result = lo_popup->result( ).
+    cl_abap_unit_assert=>assert_true( mo_client->mv_left ).
+    cl_abap_unit_assert=>assert_false( ls_result-check_confirmed ).
+    cl_abap_unit_assert=>assert_true( ls_result-f4 ).
+    cl_abap_unit_assert=>assert_equals( act = ls_result-f4_key
+                                        exp = `1` ).
+    cl_abap_unit_assert=>assert_equals( act = ls_result-f4_part
+                                        exp = `LOW` ).
+
+  ENDMETHOD.
+
+  METHOD popup_paste.
+
+    DATA lo_popup TYPE REF TO z2ui5_cl_gui_pop_range.
+    lo_popup = z2ui5_cl_gui_pop_range=>factory( ).
+    run( popup = lo_popup
+         init  = abap_true ).
+    run( popup = lo_popup
+         event = z2ui5_cl_gui_pop_range=>cs_event-paste ).
+    cl_abap_unit_assert=>assert_true( lo_popup->mv_paste_open ).
+
+    lo_popup->mv_paste = |LH\nAA\nUA|.
+    run( popup = lo_popup
+         event = z2ui5_cl_gui_pop_range=>cs_event-paste_ok ).
+
+    " the empty first line gave way to the three values
+    cl_abap_unit_assert=>assert_equals( act = lines( lo_popup->mt_row )
+                                        exp = 3 ).
+    cl_abap_unit_assert=>assert_false( lo_popup->mv_paste_open ).
+    cl_abap_unit_assert=>assert_initial( lo_popup->mv_paste ).
 
   ENDMETHOD.
 
