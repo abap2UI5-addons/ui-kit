@@ -8,6 +8,7 @@ CLASS ltcl_test DEFINITION FINAL
     METHODS test_result_initial        FOR TESTING RAISING cx_static_check.
     METHODS test_factory_with_path     FOR TESTING RAISING cx_static_check.
     METHODS test_confirm_initially_off FOR TESTING RAISING cx_static_check.
+    METHODS test_file_types            FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -48,6 +49,16 @@ CLASS ltcl_test IMPLEMENTATION.
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_file_ul.
     lo_pop = z2ui5_cl_gui_pop_file_ul=>factory( ).
     cl_abap_unit_assert=>assert_false( lo_pop->check_confirm_enabled ).
+
+  ENDMETHOD.
+
+  METHOD test_file_types.
+
+    cl_abap_unit_assert=>assert_equals(
+        exp = `txt,csv,tsv`
+        act = z2ui5_cl_gui_pop_file_ul=>file_types( `Text (*.txt)|*.txt|CSV|*.csv;*.TSV|` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_gui_pop_file_ul=>file_types( `All (*.*)|*.*|` ) ).
+    cl_abap_unit_assert=>assert_initial( z2ui5_cl_gui_pop_file_ul=>file_types( `` ) ).
 
   ENDMETHOD.
 
@@ -226,11 +237,22 @@ CLASS ltcl_test_roundtrip IMPLEMENTATION.
   METHOD test_confirm.
 
     DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_file_ul.
-    lo_pop = z2ui5_cl_gui_pop_file_ul=>factory( ).
+    DATA ls_file TYPE z2ui5_cl_gui_pop_file_ul=>ty_s_file.
+    lo_pop = z2ui5_cl_gui_pop_file_ul=>factory( i_event_confirm = `UPLOADED` ).
+    " OK without a file confirms nothing
+    roundtrip_event( io_app   = lo_pop
+                     iv_event = `BUTTON_CONFIRM` ).
+    cl_abap_unit_assert=>assert_false( lo_pop->result( )-check_confirmed ).
+
+    lo_pop = z2ui5_cl_gui_pop_file_ul=>factory( i_event_confirm = `UPLOADED` ).
+    ls_file-name = `a.txt`.
+    INSERT ls_file INTO TABLE lo_pop->ms_result-files.
     roundtrip_event( io_app   = lo_pop
                      iv_event = `BUTTON_CONFIRM` ).
 
     cl_abap_unit_assert=>assert_true( lo_pop->result( )-check_confirmed ).
+    cl_abap_unit_assert=>assert_equals( exp = `UPLOADED`
+                                        act = mo_action->ms_next-next_event ).
     cl_abap_unit_assert=>assert_true( popup_destroyed( ) ).
     cl_abap_unit_assert=>assert_bound( mo_action->ms_next-o_app_leave ).
 
@@ -334,9 +356,12 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     DATA li_result LIKE temp7.
     DATA temp8 TYPE REF TO z2ui5_cl_gui_pop_file_ul=>ty_s_result.
     DATA lr_value LIKE temp8.
+    DATA ls_file TYPE z2ui5_cl_gui_pop_file_ul=>ty_s_file.
     lo_pop = z2ui5_cl_gui_pop_file_ul=>factory( ).
-    lo_pop->ms_result-value = `a;b`.
-    lo_pop->ms_result-name  = `report.csv`.
+    " a;b in UTF-8
+    ls_file-name    = `report.csv`.
+    ls_file-content = `613B62`.
+    INSERT ls_file INTO TABLE lo_pop->ms_result-files.
     roundtrip( io_app   = lo_pop
                iv_event = `BUTTON_CONFIRM` ).
 

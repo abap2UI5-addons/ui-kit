@@ -7,17 +7,33 @@ CLASS z2ui5_cl_gui_pop_file_ul DEFINITION PUBLIC.
     " the last file as UTF-8 text (ms_result-value)
     INTERFACES z2ui5_if_gui_pop_result.
 
+    "! i_file_type - the extensions the picker offers (`csv,txt`); i_filter
+    "! the same as a file filter of SAP GUI (`CSV (*.csv)|*.csv|`), taken
+    "! when i_file_type is empty; i_event_confirm / i_event_cancel - the
+    "! events the popup leaves with (empty: none)
     CLASS-METHODS factory
       IMPORTING
         i_text                TYPE string DEFAULT `Choose the file to upload:`
         i_title               TYPE string DEFAULT `File Upload`
         i_button_text_confirm TYPE string DEFAULT `OK`
         i_button_text_cancel  TYPE string DEFAULT `Cancel`
+        i_placeholder         TYPE string DEFAULT `Choose a file`
         i_path                TYPE string OPTIONAL
         i_multiple            TYPE abap_bool DEFAULT abap_false
         i_file_type           TYPE string OPTIONAL
+        i_filter              TYPE string OPTIONAL
+        i_event_confirm       TYPE string OPTIONAL
+        i_event_cancel        TYPE string OPTIONAL
       RETURNING
         VALUE(r_result)       TYPE REF TO z2ui5_cl_gui_pop_file_ul.
+
+    "! the extensions of a file filter of SAP GUI, as the picker takes them:
+    "! `Text (*.txt)|*.txt|CSV|*.csv;*.tsv|` is `txt,csv,tsv`; *.* none
+    CLASS-METHODS file_types
+      IMPORTING
+        filter        TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
 
     TYPES:
       "! a picked file - its name without the folder and its bytes
@@ -45,6 +61,8 @@ CLASS z2ui5_cl_gui_pop_file_ul DEFINITION PUBLIC.
     TYPES:
       BEGIN OF ty_s_name,
         name TYPE string,
+        "! the size of the file - `1234 B`
+        size TYPE string,
       END OF ty_s_name.
     TYPES ty_t_name TYPE STANDARD TABLE OF ty_s_name WITH DEFAULT KEY.
 
@@ -67,6 +85,13 @@ CLASS z2ui5_cl_gui_pop_file_ul DEFINITION PUBLIC.
     DATA button_text_cancel  TYPE string.
     DATA multiple            TYPE abap_bool.
     DATA file_type           TYPE string.
+    DATA placeholder         TYPE string.
+    DATA event_confirm       TYPE string.
+    DATA event_canceled      TYPE string.
+
+    METHODS leave
+      IMPORTING
+        event TYPE string.
 
     METHODS view_display.
 
@@ -96,6 +121,12 @@ CLASS z2ui5_cl_gui_pop_file_ul IMPLEMENTATION.
     r_result->mv_path             = i_path.
     r_result->multiple            = i_multiple.
     r_result->file_type           = i_file_type.
+    IF r_result->file_type IS INITIAL AND i_filter IS NOT INITIAL.
+      r_result->file_type = file_types( i_filter ).
+    ENDIF.
+    r_result->placeholder         = i_placeholder.
+    r_result->event_confirm       = i_event_confirm.
+    r_result->event_canceled      = i_event_cancel.
 
   ENDMETHOD.
 
@@ -125,17 +156,18 @@ CLASS z2ui5_cl_gui_pop_file_ul IMPLEMENTATION.
                       )->tag( n = `FileUploader` ns = `z2ui5`
                       )->a( n = `value` v = client->_bind( mv_value )
                       )->a( n = `path` v = client->_bind( mv_path )
-                      )->a( n = `placeholder` v = `filepath here...`
+                      )->a( n = `placeholder` t = placeholder
+                      )->a( n = `checkDirectUpload` b = abap_true
                       )->a( n = `multiple` b = multiple
                       )->a( n = `fileType` t = file_type
                       )->a( n = `upload` v = client->_event( `UPLOAD` )
                       )->ele( `List`
                       )->a( n = `items` v = client->_bind( mt_name )
-                      )->a( n = `visible` b = multiple
                       )->a( n = `showNoData` v = `false`
                       )->ele( `items`
                       )->tag( `StandardListItem`
                       )->a( n = `title` v = `{NAME}`
+                      )->a( n = `info` v = `{SIZE}`
                       )->a( n = `icon` v = `sap-icon://document`
                       )->end(
                       )->end(
@@ -180,6 +212,7 @@ CLASS z2ui5_cl_gui_pop_file_ul IMPLEMENTATION.
 
     CLEAR temp10.
     temp10-name = ls_file-name.
+    temp10-size = |{ xstrlen( ls_file-content ) } B|.
     INSERT temp10 INTO TABLE mt_name.
     check_confirm_enabled = abap_true.
 
@@ -213,12 +246,65 @@ CLASS z2ui5_cl_gui_pop_file_ul IMPLEMENTATION.
 
       WHEN `BUTTON_CONFIRM` OR `BUTTON_CANCEL`.
 
-        temp1 = boolc( lv_event = `BUTTON_CONFIRM` ).
+        " OK without a file confirms nothing - a crafted request can send it
+        temp1 = boolc( lv_event = `BUTTON_CONFIRM` AND ms_result-files IS NOT INITIAL ).
         ms_result-check_confirmed = temp1.
         set_last_file( CHANGING cs_result = ms_result ).
-        client->popup_destroy( ).
-        client->nav_app_leave( ).
+        IF lv_event = `BUTTON_CONFIRM`.
+          leave( event_confirm ).
+        ELSE.
+          leave( event_canceled ).
+        ENDIF.
     ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD leave.
+
+    client->popup_destroy( ).
+    IF event IS INITIAL.
+      client->nav_app_leave( ).
+    ELSE.
+      client->nav_app_leave( event = event ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD file_types.
+
+    DATA lt_part TYPE string_table.
+    DATA lt_type TYPE string_table.
+    DATA lt_pattern TYPE string_table.
+    DATA lv_part TYPE string.
+    DATA lv_pattern TYPE string.
+    DATA lv_index TYPE i.
+
+    SPLIT filter AT `|` INTO TABLE lt_part.
+    " the filter alternates text and patterns - the patterns are every
+    " second part, separated by ;
+    LOOP AT lt_part INTO lv_part.
+      lv_index = sy-tabix.
+      IF lv_index MOD 2 = 1.
+        CONTINUE.
+      ENDIF.
+      SPLIT lv_part AT `;` INTO TABLE lt_pattern.
+      LOOP AT lt_pattern INTO lv_pattern.
+        lv_pattern = to_lower( condense( lv_pattern ) ).
+        IF lv_pattern = `*.*` OR lv_pattern = `*`.
+          CLEAR result.
+          RETURN.
+        ENDIF.
+        IF strlen( lv_pattern ) > 2 AND substring( val = lv_pattern len = 2 ) = `*.`.
+          lv_pattern = substring( val = lv_pattern off = 2 ).
+          READ TABLE lt_type WITH KEY table_line = lv_pattern TRANSPORTING NO FIELDS.
+          IF sy-subrc <> 0.
+            INSERT lv_pattern INTO TABLE lt_type.
+          ENDIF.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+    result = concat_lines_of( table = lt_type
+                              sep   = `,` ).
 
   ENDMETHOD.
 

@@ -18,6 +18,7 @@ CLASS ltcl_popup_result DEFINITION FINAL
     METHODS test_no_transport          FOR TESTING RAISING cx_static_check.
     METHODS test_select_without_row    FOR TESTING RAISING cx_static_check.
     METHODS test_select_ignores_client FOR TESTING RAISING cx_static_check.
+    METHODS test_rows_and_events       FOR TESTING RAISING cx_static_check.
 
 ENDCLASS.
 
@@ -205,6 +206,39 @@ CLASS ltcl_popup_result IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = `DEVK900000`
                                         act = lo_pop->ms_transport-transport ).
     cl_abap_unit_assert=>assert_equals( exp = `DEVK900002`
+                                        act = lo_pop->ms_transport-task ).
+
+  ENDMETHOD.
+
+  METHOD test_rows_and_events.
+
+    " the requests of the caller instead of the system's, and the events
+    " the popup leaves with
+    DATA lo_pop TYPE REF TO z2ui5_cl_gui_pop_show_tr.
+    DATA lt_rows TYPE z2ui5_cl_gui_util_context=>ty_t_data.
+    DATA ls_row LIKE LINE OF lt_rows.
+    FIELD-SYMBOLS <row> LIKE LINE OF lo_pop->mt_data.
+
+    ls_row-transport = `DEVK900010`.
+    ls_row-task      = `DEVK900011`.
+    INSERT ls_row INTO TABLE lt_rows.
+    lo_pop = z2ui5_cl_gui_pop_show_tr=>factory( i_rows          = lt_rows
+                                                i_event_confirm = `PICKED`
+                                                i_event_cancel  = `NONE` ).
+    lo_pop->on_init( ).
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = lines( lo_pop->mt_data ) ).
+
+    " Select without a row: the popup stays, nothing is chosen
+    roundtrip( io_app   = lo_pop
+               iv_event = `SELECT` ).
+    cl_abap_unit_assert=>assert_initial( lo_pop->ms_transport ).
+
+    READ TABLE lo_pop->mt_data INDEX 1 ASSIGNING <row>.
+    <row>-selkz = abap_true.
+    roundtrip( io_app   = lo_pop
+               iv_event = `SELECT` ).
+    cl_abap_unit_assert=>assert_equals( exp = `DEVK900011`
                                         act = lo_pop->ms_transport-task ).
 
   ENDMETHOD.
