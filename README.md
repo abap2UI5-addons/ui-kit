@@ -29,10 +29,10 @@ installs next to them and an app switches when it is ready - see
 | Package | Prefix | What |
 |---|---|---|
 | `src/pop` | `z2ui5_cl_gui_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. The result interface `z2ui5_if_gui_pop_result`, the embedding interface `z2ui5_if_gui_pop_embed` |
-| `src/layo` | `z2ui5_cl_gui_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_t_uk1`, `z2ui5_t_uk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_gui_layo_auth` |
-| `src/var` | `z2ui5_cl_gui_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_t_uk3`) |
+| `src/layo` | `z2ui5_cl_gui_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_t_uk1`, `z2ui5_t_uk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_gui_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_if_gui_layo_store` / `z2ui5_cl_gui_layo_store` |
+| `src/var` | `z2ui5_cl_gui_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_t_uk3`); the store of the selection variants of an app's selection screen `z2ui5_if_gui_var_store` / `z2ui5_cl_gui_var_store` |
 | `src/util` | `z2ui5_cl_gui_util_*` | The abap-util classes the addons on ui-kit use - context, xlsx, key/value store (`z2ui5_t_uk4`), exception - with ajson and S-RTTI. An addon on ui-kit calls these instead of vendoring its own copies |
-| `src/` | `z2ui5_cl_gui_app_migrate` | The copy of the saved layouts and variants of the old addons |
+| `src/` | `z2ui5_cl_gui_app_migrate` | The copy of the saved layouts and variants of the old addons and of abap-cloud-gui |
 | `src/samples` | `z2ui5_cl_gui_*_smp_*` | A sample for every popup, layout and select-option feature |
 
 ## Installation
@@ -68,8 +68,11 @@ the class names - the methods, parameters and results are the same:
    `?app_start=z2ui5_cl_gui_app_migrate` (or
    `z2ui5_cl_gui_app_migrate=>copy( )`) copies the rows of `Z2UI5_T_11`,
    `Z2UI5_T_12` (layout-management) and `Z2UI5_T_13` (range-filter) into
-   `Z2UI5_T_UK1`, `_UK2` and `_UK3`. A row that is there already stays,
-   nothing is deleted, and it can run again.
+   `Z2UI5_T_UK1`, `_UK2` and `_UK3` - and the selection variants
+   (`Z2UI5_T_19`) and ALV layouts (`Z2UI5_T_18`) of abap-cloud-gui into
+   `Z2UI5_T_UK3` (`z2ui5_cl_gui_var_store`) and `Z2UI5_T_UK1` / `_UK2`
+   (`z2ui5_cl_gui_layo_store`). A row that is there already stays, nothing
+   is deleted, and it can run again.
 3. Replace the names in your apps with the table below.
 4. Uninstall the old addons once nothing uses them.
 
@@ -262,17 +265,17 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_gui_pop_confirm` | OK | - (unbound) | empty |
 | `z2ui5_cl_gui_pop_decide` | an option was pressed (not Cancel) | `string`, the number of the option | the number, `1` for the first |
 | `z2ui5_cl_gui_pop_inform` | always (only informs) | - | empty |
-| `z2ui5_cl_gui_pop_select` | Confirm | the chosen row (`LIKE LINE OF` your table); with `i_multiselect` the chosen rows (`LIKE` your table) | single select: the line of a table of elementary lines, else the first component of the row; empty with `i_multiselect` |
+| `z2ui5_cl_gui_pop_select` (the hit list in windows of 100 rows, the search on the server) | Confirm | the chosen row (`LIKE LINE OF` your table); with `i_multiselect` the chosen rows (`LIKE` your table) | single select: the line of a table of elementary lines, else the first component of the row; empty with `i_multiselect` |
 | `z2ui5_cl_gui_pop_input` | OK or Enter | `string`, the value entered | the value |
 | `z2ui5_cl_gui_pop_textedit` | OK | `string`, the text | the text |
 | `z2ui5_cl_gui_pop_values` | OK | `z2ui5_cl_gui_pop_values=>ty_t_field`, the fields with their values | empty (`result_value( )` reads one field) |
 | `z2ui5_cl_gui_pop_val_help` | a row was chosen | `string`, the value of field `i_fname` of the row | the value |
 | `z2ui5_cl_gui_pop_shlp` | a row was chosen | `string`, the value of search-help parameter `i_fname` of the row | the value |
-| `z2ui5_cl_gui_pop_show_tr` | a transport request was selected, or No Transport | `z2ui5_cl_gui_util_context=>ty_s_transport` (`locl` = `abap_true` for No Transport) | the transport request, empty for No Transport |
+| `z2ui5_cl_gui_pop_show_tr` (`i_rows`, `i_title`, the events, every text) | a transport request was selected, or No Transport | `z2ui5_cl_gui_util_context=>ty_s_transport` (`locl` = `abap_true` for No Transport) | the transport request, empty for No Transport |
 | `z2ui5_cl_gui_pop_calc` | OK | `decfloat34`, the number | the number |
 | `z2ui5_cl_gui_pop_dtelsrch` | a data element was chosen | `z2ui5_cl_gui_pop_dtelsrch=>ty_s_result`, the data element and its texts | the data element |
 | `z2ui5_cl_gui_pop_msg_srch` | a message was chosen | `z2ui5_cl_gui_pop_msg_srch=>ty_s_result`, message class, number and text | empty |
-| `z2ui5_cl_gui_pop_file_ul` | OK | `z2ui5_cl_gui_pop_file_ul=>ty_s_result`, the files with name and bytes | the last file as UTF-8 text |
+| `z2ui5_cl_gui_pop_file_ul` (`i_filter` takes a SAP GUI file filter, the events) | OK with a file | `z2ui5_cl_gui_pop_file_ul=>ty_s_result`, the files with name and bytes | the last file as UTF-8 text |
 | `z2ui5_cl_gui_pop_file_dl` | the file was downloaded | - | empty |
 | `z2ui5_cl_gui_pop_img_edit` | Save | `string`, the image as data URL | the data URL |
 | `z2ui5_cl_gui_pop_pdf` | OK | - | empty |
@@ -777,9 +780,10 @@ ENDIF.
 |---|---|
 | `z2ui5_cl_gui_var_filter` | select-options for a table name (`factory_by_name`), for data (`factory_by_data`) or for a filter (`factory_by_filter`); renders into your view with `set_output( )`, handles its events in `main( )` |
 | `z2ui5_cl_gui_pop_filter` | the same as a popup app; returns the filter with `result( )` |
-| `z2ui5_cl_gui_pop_range` | the popup that edits the ranges of one field (opened by the two above) |
+| `z2ui5_cl_gui_pop_range` | the multiple selection of one field - the lines of a range, F4 on a line (`setting-value_help`, the popup leaves with `result( )-f4`), values pasted from the clipboard, a date or time picker, NO INTERVALS, a check of every value against the range; `rows_to_range( )` and its other helpers are public (opened by the two above as well) |
 | `z2ui5_cl_gui_var_pop_read`, `z2ui5_cl_gui_var_pop_save` | popups to load (and delete) and save a variant |
 | `z2ui5_cl_gui_var_db` | variant persistence in table `z2ui5_t_uk3` |
+| `z2ui5_if_gui_var_store`, `z2ui5_cl_gui_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_t_uk3` (HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
 | `z2ui5_cl_gui_util_context` | the helpers: `filter_get_sql_where( )`, `filter_itab( )`, RTTI |
 
 The select-options are a building block for an app you build yourself. For
