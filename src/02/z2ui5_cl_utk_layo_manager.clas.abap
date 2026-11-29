@@ -890,8 +890,8 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
              descr
              def
              uname
-        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE result
-        WHERE guid = layout_guid
+        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE @result
+        WHERE guid = @layout_guid
         ORDER BY PRIMARY KEY
          ##SUBRC_OK.
 
@@ -908,15 +908,15 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
              descr
              def
              uname
-        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE result
-        WHERE control  = control
-          AND handle01 = handle01
-          AND handle02 = handle02
-          AND handle03 = handle03
-          AND handle04 = handle04
+        FROM z2ui5_utk1 INTO CORRESPONDING FIELDS OF TABLE @result
+        WHERE control  = @control
+          AND handle01 = @handle01
+          AND handle02 = @handle02
+          AND handle03 = @handle03
+          AND handle04 = @handle04
           " the user's own layouts and the shared ones (no user) - never
           " another user's personal layout
-          AND ( uname = sy-uname OR uname = space )
+          AND ( uname = @sy-uname OR uname = @space )
         ORDER BY PRIMARY KEY
          ##SUBRC_OK.
 
@@ -982,8 +982,8 @@ GET REFERENCE OF <temp88> INTO lr_slot.        "#EC CI_SORTSEQ
            grid_value_s
            no_convexit
            sorting
-      FROM z2ui5_utk2 INTO CORRESPONDING FIELDS OF TABLE result
-      WHERE guid = layout_guid
+      FROM z2ui5_utk2 INTO CORRESPONDING FIELDS OF TABLE @result
+      WHERE guid = @layout_guid
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
 
@@ -1138,8 +1138,8 @@ DATA END OF head.
                   descr
                   def
                   uname
-      FROM z2ui5_utk1 INTO head
-      WHERE guid = layout_guid
+      FROM z2ui5_utk1 INTO @head
+      WHERE guid = @layout_guid
       .
 
     IF sy-subrc <> 0.
@@ -1990,34 +1990,34 @@ GET REFERENCE OF <temp134> INTO column.
 
     IF all_users = abap_true.
 
-      SELECT * FROM z2ui5_utk1 INTO TABLE result
-        WHERE guid          IN guid
-          AND layout        IN layout
-          AND control       IN control
-          AND handle01      IN handle01
-          AND handle02      IN handle02
-          AND handle03      IN handle03
-          AND handle04      IN handle04
-          AND screen_format IN format
-          AND uname         IN uname
+      SELECT * FROM z2ui5_utk1 INTO TABLE @result
+        WHERE guid          IN @guid
+          AND layout        IN @layout
+          AND control       IN @control
+          AND handle01      IN @handle01
+          AND handle02      IN @handle02
+          AND handle03      IN @handle03
+          AND handle04      IN @handle04
+          AND screen_format IN @format
+          AND uname         IN @uname
         ORDER BY PRIMARY KEY
          ##SUBRC_OK.
 
     ELSE.
 
-      SELECT * FROM z2ui5_utk1 INTO TABLE result
-        WHERE guid          IN guid
-          AND layout        IN layout
-          AND control       IN control
-          AND handle01      IN handle01
-          AND handle02      IN handle02
-          AND handle03      IN handle03
-          AND handle04      IN handle04
-          AND screen_format IN format
-          AND uname         IN uname
+      SELECT * FROM z2ui5_utk1 INTO TABLE @result
+        WHERE guid          IN @guid
+          AND layout        IN @layout
+          AND control       IN @control
+          AND handle01      IN @handle01
+          AND handle02      IN @handle02
+          AND handle03      IN @handle03
+          AND handle04      IN @handle04
+          AND screen_format IN @format
+          AND uname         IN @uname
           " the user's own layouts and the shared ones (no user) - never
           " another user's personal layout
-          AND ( uname = sy-uname OR uname = space )
+          AND ( uname = @sy-uname OR uname = @space )
         ORDER BY PRIMARY KEY
          ##SUBRC_OK.
 
@@ -2101,15 +2101,15 @@ DATA candidates TYPE temp9.
 
 
 
-    SELECT * FROM z2ui5_utk1 INTO TABLE sources
-      WHERE guid IN source_guids
+    SELECT * FROM z2ui5_utk1 INTO TABLE @sources
+      WHERE guid IN @source_guids
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
 
 
 
-    SELECT * FROM z2ui5_utk2 INTO TABLE source_positions
-      WHERE guid IN source_guids
+    SELECT * FROM z2ui5_utk2 INTO TABLE @source_positions
+      WHERE guid IN @source_guids
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
 
@@ -2176,9 +2176,9 @@ DATA candidates TYPE temp9.
     " the exception tells the caller to roll back. INSERT FROM TABLE does
     " not set sy-subrc on a duplicate key - it raises cx_sy_open_sql_db
     TRY.
-        INSERT z2ui5_utk1 FROM TABLE result ##SUBRC_OK.
+        INSERT z2ui5_utk1 FROM TABLE @result ##SUBRC_OK.
         IF positions IS NOT INITIAL.
-          INSERT z2ui5_utk2 FROM TABLE positions ##SUBRC_OK.
+          INSERT z2ui5_utk2 FROM TABLE @positions ##SUBRC_OK.
         ENDIF.
 
       CATCH cx_sy_open_sql_db INTO x_sql.
@@ -2221,10 +2221,10 @@ DATA candidates TYPE temp9.
 
 
 
-      SELECT * FROM z2ui5_utk1 INTO TABLE candidates
-        WHERE handle03 IN scope03
-          AND def       = abap_true
-          AND guid NOT IN new_guids
+      SELECT * FROM z2ui5_utk1 INTO TABLE @candidates
+        WHERE handle03 IN @scope03
+          AND def       = @abap_true
+          AND guid NOT IN @new_guids
         ORDER BY PRIMARY KEY
          ##SUBRC_OK.
 
@@ -2251,7 +2251,7 @@ DATA candidates TYPE temp9.
       ENDLOOP.
 
       IF demote IS NOT INITIAL.
-        UPDATE z2ui5_utk1 SET def = abap_false WHERE guid IN demote ##SUBRC_OK.
+        UPDATE z2ui5_utk1 SET def = @abap_false WHERE guid IN @demote ##SUBRC_OK.
       ENDIF.
 
     ENDIF.

@@ -69,12 +69,12 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF TABLE result
-      WHERE ( uname = lv_uname OR uname = space )
-        AND handle01 = s_info-handle01
-        AND handle02 = s_info-handle02
-        AND handle03 = s_info-handle03
-        AND handle04 = space
+    SELECT * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF TABLE @result
+      WHERE ( uname = @lv_uname OR uname = @space )
+        AND handle01 = @s_info-handle01
+        AND handle02 = @s_info-handle02
+        AND handle03 = @s_info-handle03
+        AND handle04 = @space
       ORDER BY PRIMARY KEY
        ##SUBRC_OK.
 
@@ -96,13 +96,13 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
     " one default per scope - same user (or shared) and handles: a new
     " default takes the flag from the variant that had it
     IF ls_db-check_def = abap_true.
-      UPDATE z2ui5_utk3 SET check_def = abap_false
-        WHERE uname    = s_info-uname
-          AND handle01 = s_info-handle01
-          AND handle02 = s_info-handle02
-          AND handle03 = s_info-handle03
-          AND handle04 = space
-          AND uuid    <> ls_db-uuid ##SUBRC_OK.
+      UPDATE z2ui5_utk3 SET check_def = @abap_false
+        WHERE uname    = @s_info-uname
+          AND handle01 = @s_info-handle01
+          AND handle02 = @s_info-handle02
+          AND handle03 = @s_info-handle03
+          AND handle04 = @space
+          AND uuid    <> @ls_db-uuid ##SUBRC_OK.
     ENDIF.
 
     MODIFY z2ui5_utk3 FROM ls_db ##SUBRC_OK.
@@ -120,13 +120,13 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
 
   METHOD get_uuid.
 
-    SELECT SINGLE uuid FROM z2ui5_utk3 INTO result
-      WHERE uname    = s_info-uname
-        AND handle01 = s_info-handle01
-        AND handle02 = s_info-handle02
-        AND handle03 = s_info-handle03
-        AND handle04 = space
-        AND name     = s_info-name
+    SELECT SINGLE uuid FROM z2ui5_utk3 INTO @result
+      WHERE uname    = @s_info-uname
+        AND handle01 = @s_info-handle01
+        AND handle02 = @s_info-handle02
+        AND handle03 = @s_info-handle03
+        AND handle04 = @space
+        AND name     = @s_info-name
        ##SUBRC_OK.                          "#EC CI_NOORDER
 
   ENDMETHOD.
@@ -138,8 +138,8 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_utk3 WHERE uuid  = uuid
-                             AND uname = sy-uname.
+    DELETE FROM z2ui5_utk3 WHERE uuid  = @uuid
+                             AND uname = @sy-uname.
 
     temp2 = boolc( sy-subrc = 0 ).
     result = temp2.
@@ -159,24 +159,24 @@ CLASS z2ui5_cl_utk_var_db IMPLEMENTATION.
       lv_uname = s_info-uname.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF result
-      WHERE uname     = lv_uname
-        AND handle01  = s_info-handle01
-        AND handle02  = s_info-handle02
-        AND handle03  = s_info-handle03
-        AND check_def = abap_true
+    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF @result
+      WHERE uname     = @lv_uname
+        AND handle01  = @s_info-handle01
+        AND handle02  = @s_info-handle02
+        AND handle03  = @s_info-handle03
+        AND check_def = @abap_true
       .             "#EC CI_NOORDER
 
     IF sy-subrc = 0.
       RETURN.
     ENDIF.
 
-    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF result
-      WHERE uname     = space
-        AND handle01  = s_info-handle01
-        AND handle02  = s_info-handle02
-        AND handle03  = s_info-handle03
-        AND check_def = abap_true
+    SELECT SINGLE * FROM z2ui5_utk3 INTO CORRESPONDING FIELDS OF @result
+      WHERE uname     = @space
+        AND handle01  = @s_info-handle01
+        AND handle02  = @s_info-handle02
+        AND handle03  = @s_info-handle03
+        AND check_def = @abap_true
        ##SUBRC_OK.  "#EC CI_NOORDER
 
   ENDMETHOD.

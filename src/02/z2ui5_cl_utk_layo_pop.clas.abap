@@ -920,8 +920,8 @@ DATA END OF head_db.
                   handle03
                   handle04
                   uname
-      FROM z2ui5_utk1 INTO head_db
-      WHERE guid = head-guid
+      FROM z2ui5_utk1 INTO @head_db
+      WHERE guid = @head-guid
       .
 
     " found entry - the same keys save the changes, other keys a new layout.
@@ -997,17 +997,17 @@ MOVE-CORRESPONDING r_layout->* TO position.
     " Persist head and positions in a single LUW. Do not base the commit
     " decision on the return code of the MODIFY of the position table: it is
     " 4 for an empty position table, which would silently skip the COMMIT.
-    MODIFY z2ui5_utk1 FROM head.
+    MODIFY z2ui5_utk1 FROM @head.
     IF sy-subrc <> 0.
       ROLLBACK WORK.
       client->message_toast_display( 'Layout could not be saved.' ).
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_utk2 WHERE guid = head-guid ##SUBRC_OK.
+    DELETE FROM z2ui5_utk2 WHERE guid = @head-guid ##SUBRC_OK.
 
     IF positions IS NOT INITIAL.
-      MODIFY z2ui5_utk2 FROM TABLE positions.
+      MODIFY z2ui5_utk2 FROM TABLE @positions.
       IF sy-subrc <> 0.
         ROLLBACK WORK.
         client->message_toast_display( 'Layout could not be saved.' ).
@@ -1025,16 +1025,16 @@ MOVE-CORRESPONDING r_layout->* TO position.
       IF head-screen_format <> z2ui5_cl_utk_layo_manager=>screen_format_l.
         format_legacy = head-screen_format.
       ENDIF.
-      UPDATE z2ui5_utk1 SET def = abap_false WHERE control       = head-control
-                                                AND handle01      = head-handle01
-                                                AND handle02      = head-handle02
-                                                AND handle03      = head-handle03
-                                                AND handle04      = head-handle04
-                                                AND ( screen_format = head-screen_format
-                                                   OR screen_format = format_legacy )
-                                                AND uname         = head-uname
-                                                AND def           = abap_true
-                                                AND guid         <> head-guid ##SUBRC_OK.
+      UPDATE z2ui5_utk1 SET def = @abap_false WHERE control       = @head-control
+                                                AND handle01      = @head-handle01
+                                                AND handle02      = @head-handle02
+                                                AND handle03      = @head-handle03
+                                                AND handle04      = @head-handle04
+                                                AND ( screen_format = @head-screen_format
+                                                   OR screen_format = @format_legacy )
+                                                AND uname         = @head-uname
+                                                AND def           = @abap_true
+                                                AND guid         <> @head-guid ##SUBRC_OK.
     ENDIF.
 
     COMMIT WORK AND WAIT.
@@ -1406,8 +1406,8 @@ MOVE-CORRESPONDING r_layout->* TO position.
     " personal layout; an implementation in the system may restrict the
     " shared ones to an administrator
 
-    SELECT SINGLE * FROM z2ui5_utk1 INTO head_db
-      WHERE guid = head-guid
+    SELECT SINGLE * FROM z2ui5_utk1 INTO @head_db
+      WHERE guid = @head-guid
       .
     IF sy-subrc <> 0.
       client->message_toast_display( 'Layout could not be deleted.' ).
@@ -1426,8 +1426,8 @@ MOVE-CORRESPONDING r_layout->* TO position.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_utk1 WHERE guid = head-guid
-                             AND uname = head_db-uname.
+    DELETE FROM z2ui5_utk1 WHERE guid = @head-guid
+                             AND uname = @head_db-uname.
     " Base the outcome on the header delete. The old code only checked the
     " sy-subrc of the position delete, so a layout without position rows
     " (e.g. all columns hidden) was never committed and reappeared.
@@ -1436,7 +1436,7 @@ MOVE-CORRESPONDING r_layout->* TO position.
     temp2 = boolc( sy-subrc = 0 ).
     head_deleted = temp2.
 
-    DELETE FROM z2ui5_utk2 WHERE guid = head-guid ##SUBRC_OK.
+    DELETE FROM z2ui5_utk2 WHERE guid = @head-guid ##SUBRC_OK.
 
     IF head_deleted = abap_false.
       " the positions are gone already - the next commit (the framework's

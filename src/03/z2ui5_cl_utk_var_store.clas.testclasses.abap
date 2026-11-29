@@ -56,7 +56,7 @@ CLASS ltcl_test IMPLEMENTATION.
     temp1 = cv_app.
 
     lv_app = temp1.
-    DELETE FROM z2ui5_utk3 WHERE handle01 = lv_app.
+    DELETE FROM z2ui5_utk3 WHERE handle01 = @lv_app.
     " the store commits its writes, so the cleanup commits too
     COMMIT WORK.
 
@@ -284,8 +284,8 @@ DATA END OF ls_saved.
 
     lv_private = temp14.
 
-    SELECT SINGLE owner FROM z2ui5_utk3 INTO lv_owner
-      WHERE handle01 = lv_app AND name = lv_private
+    SELECT SINGLE owner FROM z2ui5_utk3 INTO @lv_owner
+      WHERE handle01 = @lv_app AND name = @lv_private
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
     cl_abap_unit_assert=>assert_equals( act = lv_owner
@@ -306,8 +306,8 @@ DATA END OF ls_saved.
 
     lv_open = temp15.
 
-    SELECT SINGLE owner uname FROM z2ui5_utk3 INTO ls_saved
-      WHERE handle01 = lv_app AND name = lv_open
+    SELECT SINGLE owner uname FROM z2ui5_utk3 INTO @ls_saved
+      WHERE handle01 = @lv_app AND name = @lv_open
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
     cl_abap_unit_assert=>assert_equals( act = ls_saved-owner

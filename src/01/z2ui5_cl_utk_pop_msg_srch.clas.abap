@@ -412,8 +412,8 @@ DATA lt_t002c TYPE temp1.
 
         lv_tabname = `T002T`.
         SELECT sprsl sptxt
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE t002t
-          WHERE spras = sy-langu
+          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @t002t
+          WHERE spras = @sy-langu
           ORDER BY sprsl
           .
       CATCH cx_root ##NO_HANDLER.
@@ -429,8 +429,8 @@ DATA lt_t002c TYPE temp1.
 
         lv_tabname_c = `T002C`.
         SELECT spras
-          FROM (lv_tabname_c) INTO CORRESPONDING FIELDS OF TABLE lt_t002c
-          WHERE lainst = abap_true
+          FROM (lv_tabname_c) INTO CORRESPONDING FIELDS OF TABLE @lt_t002c
+          WHERE lainst = @abap_true
           ORDER BY spras
           .
       CATCH cx_root ##NO_HANDLER.
@@ -706,14 +706,14 @@ DATA lr_installed TYPE temp2.
 
     TRY.
         SELECT sprsl arbgb msgnr text
-          FROM (lv_tabname) UP TO lv_rows ROWS INTO CORRESPONDING FIELDS OF TABLE lt_t100
-          WHERE sprsl = lv_langu
-            AND arbgb LIKE lv_msgid_pattern ESCAPE '#'
-            AND msgnr LIKE lv_msgno_pattern ESCAPE '#'
-            AND (    text LIKE lv_p1 ESCAPE '#'
-                  OR text LIKE lv_p2 ESCAPE '#'
-                  OR text LIKE lv_p3 ESCAPE '#'
-                  OR text LIKE lv_p4 ESCAPE '#' )
+          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_t100 UP TO @lv_rows ROWS
+          WHERE sprsl = @lv_langu
+            AND arbgb LIKE @lv_msgid_pattern ESCAPE '#'
+            AND msgnr LIKE @lv_msgno_pattern ESCAPE '#'
+            AND (    text LIKE @lv_p1 ESCAPE '#'
+                  OR text LIKE @lv_p2 ESCAPE '#'
+                  OR text LIKE @lv_p3 ESCAPE '#'
+                  OR text LIKE @lv_p4 ESCAPE '#' )
           ORDER BY arbgb msgnr
 
           .
@@ -826,17 +826,17 @@ DATA lt_r_msgnr TYPE temp5.
 
     TRY.
         SELECT sprsl arbgb msgnr text
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE lt_text2
-          WHERE sprsl = lv_langu2
-            AND arbgb IN lt_r_arbgb
-            AND msgnr IN lt_r_msgnr
+          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_text2
+          WHERE sprsl = @lv_langu2
+            AND arbgb IN @lt_r_arbgb
+            AND msgnr IN @lt_r_msgnr
           ORDER BY arbgb msgnr
           .
 
         SELECT arbgb msgnr COUNT( * ) AS cnt
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE lt_count
-          WHERE arbgb IN lt_r_arbgb
-            AND msgnr IN lt_r_msgnr
+          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_count
+          WHERE arbgb IN @lt_r_arbgb
+            AND msgnr IN @lt_r_msgnr
           GROUP BY arbgb msgnr
           ORDER BY arbgb msgnr
           .

@@ -1,4 +1,4 @@
-# AGENTS.md — AI Assistant Guide for abap2UI5 ui-kit
+# AGENTS.md — AI Assistant Guide for abap2UI5 ui-toolkit
 
 > This file follows the cross-tool AGENTS.md convention and is the single
 > agent instruction file of this repository — `CLAUDE.md` only points here.
@@ -7,7 +7,7 @@
 
 The building blocks most [abap2UI5](https://github.com/abap2UI5/abap2UI5)
 apps need: popups, tables and forms users lay out themselves with layout
-variants, and select-options with selection variants. ui-kit is the
+variants, and select-options with selection variants. ui-toolkit is the
 successor of the addons layout-management, popups and range-filter
 (2026-11), which stay as they are: every object here has a name of its own,
 so both install side by side and an app switches when it is ready.
@@ -52,39 +52,39 @@ lives in:
   layout-management `z2ui5_cl_layo_*` / `z2ui5_t_11`, `_12`; popups
   `z2ui5_cl_popup_*`; range-filter `z2ui5_cl_sel_*` / `z2ui5_t_13`.
 
-## main is 7.02 code, `cloud` is built from it
+## main is 7.50 code, `702` is built from it
 
-`main` is written in the syntax of NetWeaver 7.02 - generated with abaplint
-(2026-11-29: the former `main` downported once, `npm run downport`) - so one
-branch serves every release from 7.02 on. `abaplint.jsonc` lints it as v702:
-code in newer syntax fails there; `npm run downport` turns it into 7.02
-(`abaplint --fix abaplint.jsonc`). Write 7.02 or downport before committing.
+`main` is written in v750 syntax with ABAP SQL in strict mode (the `@` of the
+host variables, `UP TO n ROWS` behind `INTO`), so the same code serves ABAP
+Cloud, S/4HANA and NetWeaver 7.50 on. `abaplint.jsonc` lints it as v750; its
+`downport` rule keeps it downportable to 7.02, and
+`.github/abaplint/abap_cloud.jsonc` checks it against the released APIs of
+ABAP Cloud (`npm run check:cloud`).
 
-ABAP Cloud takes ABAP SQL in strict mode only. `.github/scripts/build-cloud.mjs`
-writes the branch `cloud` from `main`: the `@` of the host variables (the
-quick fix of `sql_escape_host_variables`, `.github/abaplint/cloud_fix.jsonc`)
-and `UP TO n ROWS` behind `INTO` - nothing else differs - and lints the result
-with `.github/abaplint/abap_cloud.jsonc`. A SELECT form the script does not
-know fails `npm run check:cloud`: teach the script, do not edit `cloud`.
+The branch `702` (NetWeaver 7.02 - 7.40) is generated: `npm run check:702`
+(`.github/scripts/check-702.sh`) downports a scratch copy of `src/` in
+`build/702` with `abaplint --fix` and checks it with
+`.github/abaplint/abap_702.jsonc`; `ci-702` publishes that copy on every push
+to `main` (`npm run auto_downport`). Never commit to `702` by hand. 2026-11-29:
+the former 7.02 `standard` became `main` with its SQL rewritten once, the
+branch `cloud` is gone.
 
 The abap2UI5-linter rules `boolc-instead-of-xsdbool` and `lifecycle-is-initial`
-are off (`abap2ui5lint.jsonc`): 7.02 has no `xsdbool( )` and no predicative
-method call, so `boolc( )` and `IF client->check_on_init( ) IS NOT INITIAL` are
-what the downport writes.
+are off (`abap2ui5lint.jsonc`): the code still carries `boolc( )` and
+`IF client->check_on_init( ) IS NOT INITIAL` from its 7.02 days; new code may
+write either form.
 
-The abap-util copies and the mirrors are downported as well. `sync-check`
-compares them with the master, which is not 7.02: a refresh takes the master's
-methods and runs `npm run downport` over them (`vendor-mirror.yaml` does so for
-the mirrors); the downported methods then differ from the master in form only.
+The abap-util copies and the mirrors are refreshed from the master as they
+are; `sync-check` compares them with it.
 
 ## Utility Access
 
 `src/00` holds **renamed copies** from the
 [abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
-and ui-kit vendors them **for the addons built on it as well**:
+and ui-toolkit vendors them **for the addons built on it as well**:
 app-table-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_utk_util_*` instead of
-keeping copies of their own. So the copy holds what ui-kit **and its
+keeping copies of their own. So the copy holds what ui-toolkit **and its
 consumers** use, nothing more:
 
 | Object | Copy of | Used by |
@@ -138,8 +138,8 @@ Installed alongside via abapGit; declared in the abaplint configs:
   (the `"branch"` key of the core dependency, abap2UI5 CONVENTIONS §9): users
   install a release next to this addon, so the checks run against that
   release and not against the framework's `main`. The abaplint configs
-  (the downported `<tag>-702` form in `abaplint.jsonc`,
-  `.github/abaplint/abap_cloud.jsonc`; the namespace rename
+  (`abaplint.jsonc`, `.github/abaplint/abap_cloud.jsonc` and the downported
+  `<tag>-702` form in `.github/abaplint/abap_702.jsonc`; the namespace rename
   clones the core at the pin of `abaplint.jsonc`) and the unit runner
   (`.github/scripts/unit.mjs`) carry the pin; read and move it only with
   `scripts/core-pin.mjs` (`get` fails when they disagree). `bump-deps.yaml`
@@ -153,7 +153,7 @@ Installed alongside via abapGit; declared in the abaplint configs:
 
 Follows the abap2UI5 core conventions (see its
 [AGENTS.md](https://github.com/abap2UI5/abap2UI5/blob/main/AGENTS.md)): Clean
-ABAP with Hungarian prefixes, backtick string literals, 7.02 syntax on `main` (`boolc( )` where newer code writes `xsdbool( )`). After a
+ABAP with Hungarian prefixes, backtick string literals, v750 syntax on `main`, kept downportable to 7.02 (the `downport` rule). After a
 functional method call, do not read `sy-subrc` (it is undefined) — check the
 returned value instead.
 
@@ -165,21 +165,20 @@ CI comes from the shared CI template of abap2UI5-addons (reusable workflows in
 [rap-ext](https://github.com/abap2UI5-addons/rap-ext/blob/main/.github/ci/README.md),
 pinned by commit in the `uses:` lines and moved by `bump-deps`):
 
-* `ci` - one job per check: abaplint against 7.02 (`abaplint.jsonc`),
+* `ci` - one job per check: abaplint v750 (`abaplint.jsonc`) and ABAP Cloud
+  (`.github/abaplint/abap_cloud.jsonc`),
   `abap2ui5lint` (the app classes and their views, `abap2ui5lint.jsonc`),
   `unit` - the ABAP Unit tests on abap2UI5's transpiled Node runtime, the
   way abap2UI5 tests itself: `npm run unit` (`.github/scripts/unit.mjs`)
   copies the packages into a checkout of abap2UI5 at the release pin (`main`
   in the weekly canary), downports, transpiles and runs the tests of this
   repository's classes - `rename`, the namespace-rename check (`npm run
-  rename`, `.github/scripts/rename.mjs`), and `npm run check:cloud`, the
-  ABAP Cloud gate of a pull request: `.github/scripts/build-cloud.mjs --check`
-  builds the branch `cloud` from a scratch copy of `src/` in `build/cloud`
-  and lints it with `.github/abaplint/abap_cloud.jsonc`
-* `ci-cloud` — writes the branch `cloud` on every push to `main` (`npm run
-  auto_cloud`) and force-pushes it: one commit on top of the `main` commit
-  it was built from, with a `Source-Commit` trailer. Never commit to `cloud`
-  by hand
+  rename`, `.github/scripts/rename.mjs`), and `npm run check:702`, the 7.02
+  gate: `.github/scripts/check-702.sh` downports a scratch copy of `src/` in
+  `build/702` and lints it with `.github/abaplint/abap_702.jsonc`
+* `ci-702` — writes the branch `702` on every push to `main` (`npm run
+  auto_downport`, template `addon-702.yaml`) and force-pushes it. Never
+  commit to `702` by hand
 * `build-rename`, `deploy-pages`, `bump-deps` — calls of the template
 * `bump-core` — moves the abap2UI5 release pin, see Dependencies
 

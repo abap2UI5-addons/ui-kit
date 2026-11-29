@@ -66,7 +66,7 @@ CLASS z2ui5_cl_utk_app_smp_301 IMPLEMENTATION.
     ASSIGN mr_table->* TO <tab>.
     " ORDER BY keeps UP TO downportable: without it the 702 downport leaves
     " the statement half rewritten
-    SELECT * FROM (mv_tabname) UP TO 100 ROWS INTO CORRESPONDING FIELDS OF TABLE <tab>
+    SELECT * FROM (mv_tabname) INTO CORRESPONDING FIELDS OF TABLE @<tab> UP TO 100 ROWS
       WHERE (lv_where)
       ORDER BY PRIMARY KEY
 

@@ -31,8 +31,6 @@ jobs:
         cache: 'npm'
     - run: npm ci
     - run: node .github/scripts/vendor-mirror.mjs
-    # main is 7.02 code: the mirrors are not
-    - run: npm run downport
     - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
       with:
         title: vendor-mirror-update

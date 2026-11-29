@@ -66,10 +66,10 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
 
     DELETE FROM z2ui5_utk4
         WHERE
-           uname = uname
-            AND handle = handle
-            AND handle2 = handle2
-            AND handle3 = handle3.
+           uname = @uname
+            AND handle = @handle
+            AND handle2 = @handle2
+            AND handle3 = @handle3.
 
     IF check_commit = abap_true.
       COMMIT WORK AND WAIT.
@@ -82,12 +82,12 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
 
     DATA lv_data TYPE z2ui5_utk4-data.
     SELECT SINGLE data
-      FROM z2ui5_utk4 INTO lv_data
+      FROM z2ui5_utk4 INTO @lv_data
        WHERE
-        uname = uname
-        AND handle = handle
-        AND handle2 = handle2
-        AND handle3 = handle3 "#EC WARNOK
+        uname = @uname
+        AND handle = @handle
+        AND handle2 = @handle2
+        AND handle3 = @handle3 "#EC WARNOK
       .
     IF sy-subrc <> 0.
       RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
@@ -160,12 +160,12 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
       lr_handle3 = temp7.
     ENDIF.
 
-    SELECT * FROM z2ui5_utk4 INTO CORRESPONDING FIELDS OF TABLE result
+    SELECT * FROM z2ui5_utk4 INTO CORRESPONDING FIELDS OF TABLE @result
 
-      WHERE uname   IN lr_uname
-        AND handle  IN lr_handle
-        AND handle2 IN lr_handle2
-        AND handle3 IN lr_handle3 "#EC WARNOK
+      WHERE uname   IN @lr_uname
+        AND handle  IN @lr_handle
+        AND handle2 IN @lr_handle2
+        AND handle3 IN @lr_handle3 "#EC WARNOK
       .
 
   ENDMETHOD.
@@ -178,12 +178,12 @@ CLASS z2ui5_cl_utk_util_db IMPLEMENTATION.
     DATA ls_db LIKE temp9.
         DATA x TYPE REF TO cx_transformation_error.
     SELECT SINGLE id
-      FROM z2ui5_utk4 INTO lv_id
+      FROM z2ui5_utk4 INTO @lv_id
        WHERE
-        uname = uname
-        AND handle = handle
-        AND handle2 = handle2 "#EC WARNOK
-        AND handle3 = handle3
+        uname = @uname
+        AND handle = @handle
+        AND handle2 = @handle2 "#EC WARNOK
+        AND handle3 = @handle3
        ##SUBRC_OK.
 
 

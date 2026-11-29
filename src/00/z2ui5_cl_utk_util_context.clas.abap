@@ -5753,9 +5753,9 @@ DATA names TYPE temp5.
 
           lv_tabname = `dd02t`.
           SELECT SINGLE ddtext
-            FROM (lv_tabname) INTO ddtext
-            WHERE tabname    = tabname
-              AND ddlanguage = lan
+            FROM (lv_tabname) INTO @ddtext
+            WHERE tabname    = @tabname
+              AND ddlanguage = @lan
             .
         CATCH cx_root ##NO_HANDLER.
           " DD02T not available (e.g. JS transpiler runtime) - fall
@@ -6532,7 +6532,7 @@ DATA lt_result_tab TYPE temp6.
                as4date
                as4time
                strkorr
-          FROM (table_name) INTO TABLE <table>
+          FROM (table_name) INTO TABLE @<table>
           WHERE (where)
           .
         IF sy-subrc <> 0.
@@ -6683,7 +6683,7 @@ DATA lt_result_tab TYPE temp6.
           SELECT trkorr
                  langu
                  as4text
-            FROM (table_name) INTO TABLE <table>
+            FROM (table_name) INTO TABLE @<table>
             WHERE (where)
             .
           IF sy-subrc <> 0.
@@ -7348,13 +7348,13 @@ DATA lt_parts TYPE temp7.
         ASSIGN lr_row->* TO <row>.
         IF check_abap_cloud( ) = abap_true.
           SELECT SINGLE *
-            FROM (lv_tab) INTO CORRESPONDING FIELDS OF <row>
-            WHERE currency = lv_key
+            FROM (lv_tab) INTO CORRESPONDING FIELDS OF @<row>
+            WHERE currency = @lv_key
             .
         ELSE.
           SELECT SINGLE *
-            FROM (lv_tab) INTO CORRESPONDING FIELDS OF <row>
-            WHERE currkey = lv_key
+            FROM (lv_tab) INTO CORRESPONDING FIELDS OF @<row>
+            WHERE currkey = @lv_key
             .
         ENDIF.
         IF sy-subrc <> 0.
@@ -7399,13 +7399,13 @@ DATA lt_parts TYPE temp7.
         ASSIGN lr_row->* TO <row>.
         IF check_abap_cloud( ) = abap_true.
           SELECT SINGLE *
-            FROM (lv_tab) INTO CORRESPONDING FIELDS OF <row>
-            WHERE unitofmeasure = lv_key
+            FROM (lv_tab) INTO CORRESPONDING FIELDS OF @<row>
+            WHERE unitofmeasure = @lv_key
             .
         ELSE.
           SELECT SINGLE *
-            FROM (lv_tab) INTO CORRESPONDING FIELDS OF <row>
-            WHERE msehi = lv_key
+            FROM (lv_tab) INTO CORRESPONDING FIELDS OF @<row>
+            WHERE msehi = @lv_key
             .
         ENDIF.
         IF sy-subrc <> 0.

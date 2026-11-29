@@ -2,7 +2,7 @@
 layout: home
 
 hero:
-  name: "ui-kit"
+  name: "ui-toolkit"
   text: "Popups, layouts and select-options for abap2UI5 apps."
   image:
     src: /logo.svg
@@ -29,9 +29,9 @@ features:
 
 ## What it does
 
-ui-kit is the set of building blocks most abap2UI5 apps need. The popups (`z2ui5_cl_utk_pop_*`) confirm, choose, ask for input, upload and download files, show tables, texts, PDFs and messages, and offer value help, search help and the transport request - each reads back through `check_confirmed( )`, `value( )` and `value_string( )`. The layouts (`z2ui5_cl_utk_layo_*`) render an internal table or a structure as a table or a simple form whose columns the user arranges and saves as a variant. The select-options (`z2ui5_cl_utk_var_filter`) build one select-option per field of a table or your data and save the selection as a variant.
+ui-toolkit is the set of building blocks most abap2UI5 apps need. The popups (`z2ui5_cl_utk_pop_*`) confirm, choose, ask for input, upload and download files, show tables, texts, PDFs and messages, and offer value help, search help and the transport request - each reads back through `check_confirmed( )`, `value( )` and `value_string( )`. The layouts (`z2ui5_cl_utk_layo_*`) render an internal table or a structure as a table or a simple form whose columns the user arranges and saves as a variant. The select-options (`z2ui5_cl_utk_var_filter`) build one select-option per field of a table or your data and save the selection as a variant.
 
-ui-kit is the successor of layout-management, popups and range-filter: every object has a name of its own, so it installs next to them.
+ui-toolkit is the successor of layout-management, popups and range-filter: every object has a name of its own, so it installs next to them.
 
 ## Requirements
 

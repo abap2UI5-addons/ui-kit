@@ -63,12 +63,12 @@ TYPES END OF temp2.
     lv_app = temp1.
 
 
-    SELECT guid FROM z2ui5_utk1 INTO TABLE lt_guid WHERE handle01 = lv_app .
+    SELECT guid FROM z2ui5_utk1 INTO TABLE @lt_guid WHERE handle01 = @lv_app .
 
     LOOP AT lt_guid INTO ls_guid.
-      DELETE FROM z2ui5_utk2 WHERE guid = ls_guid-guid.
+      DELETE FROM z2ui5_utk2 WHERE guid = @ls_guid-guid.
     ENDLOOP.
-    DELETE FROM z2ui5_utk1 WHERE handle01 = lv_app.
+    DELETE FROM z2ui5_utk1 WHERE handle01 = @lv_app.
     " the store commits its writes, so the cleanup commits too
     COMMIT WORK.
 
@@ -124,7 +124,7 @@ TYPES END OF temp2.
 
     lt_positions = z2ui5_cl_utk_layo_store=>positions_of_columns( guid    = ls_head-guid
                                                                        columns = layout( ) ).
-    INSERT z2ui5_utk2 FROM TABLE lt_positions.
+    INSERT z2ui5_utk2 FROM TABLE @lt_positions.
 
   ENDMETHOD.
 
@@ -338,8 +338,8 @@ TYPES END OF temp2.
 
     lv_private = temp21.
 
-    SELECT SINGLE owner FROM z2ui5_utk1 INTO lv_owner
-      WHERE handle01 = lv_app AND layout = lv_private
+    SELECT SINGLE owner FROM z2ui5_utk1 INTO @lv_owner
+      WHERE handle01 = @lv_app AND layout = @lv_private
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
     cl_abap_unit_assert=>assert_equals( act = lv_owner

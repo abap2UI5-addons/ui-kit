@@ -218,7 +218,7 @@ CLASS z2ui5_cl_utk_pop_val_help IMPLEMENTATION.
         ASSIGN mt_data->* TO <table>.
 
         SELECT *
-          FROM (mv_check_tab) UP TO mv_rows ROWS INTO CORRESPONDING FIELDS OF TABLE <table>
+          FROM (mv_check_tab) INTO CORRESPONDING FIELDS OF TABLE @<table> UP TO @mv_rows ROWS
           WHERE (where)
 
           .

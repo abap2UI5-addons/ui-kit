@@ -1,4 +1,4 @@
-# ui-kit
+# ui-toolkit
 
 [![abap2UI5-addons](https://img.shields.io/badge/abap2UI5--addons-addon-1873b4)](https://github.com/abap2UI5-addons)
 [![ABAP](https://img.shields.io/badge/ABAP-7.02%2B%20%7C%20Cloud-blue)](#installation)
@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/github/license/abap2UI5-addons/ui-toolkit)](LICENSE)
 <br>
 [![CI](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-toolkit/ci.yaml?branch=main&label=CI)](https://github.com/abap2UI5-addons/ui-toolkit/actions/workflows/ci.yaml)
-[![ABAP Cloud](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-toolkit/ci-cloud.yaml?branch=main&label=ABAP%20Cloud)](https://github.com/abap2UI5-addons/ui-toolkit/actions/workflows/ci-cloud.yaml)
+[![702](https://img.shields.io/github/actions/workflow/status/abap2UI5-addons/ui-toolkit/ci-702.yaml?branch=main&label=7.02)](https://github.com/abap2UI5-addons/ui-toolkit/actions/workflows/ci-702.yaml)
 
 **The building blocks most abap2UI5 apps need - in one addon.** Popups for
 confirming, choosing, entering and uploading; tables and forms users lay out
@@ -16,11 +16,11 @@ Cloud as well as on every Standard ABAP release from 7.02 on.
 
 > Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/ui-toolkit](https://abap2ui5-addons.github.io/ui-toolkit/).
 
-ui-kit is the successor of
+ui-toolkit is the successor of
 [layout-management](https://github.com/abap2UI5-addons/layout-management),
 [popups](https://github.com/abap2UI5-addons/popups) and
 [range-filter](https://github.com/abap2UI5-addons/range-filter). Those stay as
-they are; every object here has a name of its own (`z2ui5_*_utk_*`), so ui-kit
+they are; every object here has a name of its own (`z2ui5_*_utk_*`), so ui-toolkit
 installs next to them and an app switches when it is ready - see
 [Switching from layout-management, popups or range-filter](#switching-from-layout-management-popups-or-range-filter).
 
@@ -31,26 +31,26 @@ installs next to them and an app switches when it is ready - see
 | `src/01` | `z2ui5_cl_utk_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. Every popup has `check_confirmed( )`, `value( )` and `value_string( )` |
 | `src/02` | `z2ui5_cl_utk_layo_*` | Tables and forms users lay out themselves, saved as layout variants (`z2ui5_utk1`, `z2ui5_utk2`); the popup to select rows with a layout; the authorization hook `z2ui5_if_utk_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_utk_layo_store` |
 | `src/03` | `z2ui5_cl_utk_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_utk3`); the store of the selection variants of an app's selection screen `z2ui5_cl_utk_var_store` |
-| `src/00` | `z2ui5_cl_utk_util_*` | The abap-util classes the addons on ui-kit use - context, xlsx, key/value store (`z2ui5_utk4`), exception - with ajson and S-RTTI. An addon on ui-kit calls these instead of vendoring its own copies |
+| `src/00` | `z2ui5_cl_utk_util_*` | The abap-util classes the addons on ui-toolkit use - context, xlsx, key/value store (`z2ui5_utk4`), exception - with ajson and S-RTTI. An addon on ui-toolkit calls these instead of vendoring its own copies |
 | `src/99` | `z2ui5_cl_utk_app_smp_*` | A sample for every popup, layout and select-option feature |
 
 ## Installation
 
 **Requirements**
 
-- SAP NetWeaver AS ABAP 7.02 or higher, S/4HANA (On-Premise, Private Cloud):
-  the branch `main`. It is written in 7.02 syntax - generated with abaplint -
-  so one branch serves every release
 - ABAP Cloud (S/4 Public Cloud, BTP ABAP Environment, ABAP for Cloud
-  Development): the branch `cloud`, built from `main` on every push with its
-  SQL in ABAP Cloud syntax
+  Development), S/4HANA and NetWeaver 7.50 or higher: the branch `main`
+- NetWeaver 7.02 - 7.40: the branch `702`, downported from `main` with
+  abaplint on every push
 - [abap2UI5](https://github.com/abap2UI5/abap2UI5) - nothing else
 
 **Steps** - with [abapGit](https://abapgit.org): abap2UI5, then this
-repository - branch `main`, or `cloud` on ABAP Cloud.
+repository - branch `main`, or `702` below 7.50.
 
-**Switched (2026-11-29).** The branch `702` is no more: `main` is 7.02 code
-itself now. A system on `702` switches its abapGit repository to `main`.
+**Switched (2026-11-29).** The branches `standard` and `cloud` are no more:
+`main` serves ABAP Cloud and 7.50 on, `702` the releases before. A system on
+`cloud` switches its abapGit repository to `main`, one on `standard` to
+`main` (7.50 on) or `702`.
 
 **Start** - run a sample like any abap2UI5 app, e.g.
 `?app_start=z2ui5_cl_utk_app_smp_105` (confirm) or
@@ -58,11 +58,11 @@ itself now. A system on `702` switches its abapGit repository to `main`.
 
 ### Switching from layout-management, popups or range-filter
 
-The old addons stay unchanged and can stay installed: ui-kit has names of
+The old addons stay unchanged and can stay installed: ui-toolkit has names of
 its own for every object, its tables included. Switch an app by replacing
 the class names - the methods, parameters and results are the same:
 
-1. Install ui-kit next to the old addons.
+1. Install ui-toolkit next to the old addons.
 2. Replace the names in your apps with the table below. Saved layouts and
    selection variants of the old addons are not taken over.
 3. Uninstall the old addons once nothing uses them.
@@ -83,7 +83,7 @@ Differences beyond the names:
   follow the class: `z2ui5_cl_utk_pop_confirm_confirmed`, ... - an app that
   compares with the literal instead of the popup's constant has to change.
 
-| Before | ui-kit |
+| Before | ui-toolkit |
 |---|---|
 | `z2ui5_cl_sel_multisel` (range-filter) | `z2ui5_cl_utk_var_filter` |
 | `z2ui5_cl_sel_multisel_pop` (range-filter) | `z2ui5_cl_utk_pop_filter` |
@@ -893,7 +893,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 
 ## Commits
 
-The abap2UI5 addons (ui-kit, table-maintenance and the others) share one
+The abap2UI5 addons (ui-toolkit, table-maintenance and the others) share one
 commit model:
 
 - **The addon commits only in its own apps.** A popup or app of the addon
@@ -1029,12 +1029,12 @@ all - the table does not say who saved it.
 ```bash
 npm ci
 npm run check           # all gates below, as in CI
-npm run lint            # abaplint, 7.02 (main is 7.02 code)
-npm run check:cloud     # the branch cloud built into build/cloud, abaplint ABAP Cloud
+npm run lint            # abaplint, v750 as written
+npm run check:cloud     # abaplint ABAP Cloud (released APIs)
+npm run check:702       # a downported copy in build/702, abaplint 7.02 (the branch 702)
 npm run check:abap2ui5  # abap2UI5-linter over apps and views
 npm run rename          # namespace rename check
 npm run unit            # ABAP Unit tests on abap2UI5's transpiled Node runtime
-npm run downport        # turn newer syntax in src/ into 7.02 - run it after every change
 npm run site            # the GitHub Pages site (VitePress) into build/site
 npm run site:dev        # the same with the VitePress dev server
 ```

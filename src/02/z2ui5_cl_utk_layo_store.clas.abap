@@ -262,11 +262,11 @@ CLASS z2ui5_cl_utk_layo_store IMPLEMENTATION.
 
     lv_name = temp26.
 
-    SELECT SINGLE * FROM z2ui5_utk1 INTO result
-      WHERE control  = lv_control
-        AND handle01 = lv_app
-        AND handle02 = lv_handle
-        AND layout   = lv_name
+    SELECT SINGLE * FROM z2ui5_utk1 INTO @result
+      WHERE control  = @lv_control
+        AND handle01 = @lv_app
+        AND handle02 = @lv_handle
+        AND layout   = @lv_name
       .
 
   ENDMETHOD.
@@ -313,19 +313,19 @@ DATA lt_head TYPE temp1.
 
 
 
-    SELECT * FROM z2ui5_utk1 INTO TABLE lt_head
-      WHERE control  = lv_control
-        AND handle01 = lv_app
-        AND handle02 = lv_handle
-        AND ( owner = lv_user OR uname = space )
+    SELECT * FROM z2ui5_utk1 INTO TABLE @lt_head
+      WHERE control  = @lv_control
+        AND handle01 = @lv_app
+        AND handle02 = @lv_handle
+        AND ( owner = @lv_user OR uname = @space )
       ORDER BY layout
       .
 
     " the own layouts first, then the shared ones of the other users
 
     LOOP AT lt_head INTO ls_head.
-      SELECT * FROM z2ui5_utk2 INTO TABLE lt_positions
-        WHERE guid = ls_head-guid
+      SELECT * FROM z2ui5_utk2 INTO TABLE @lt_positions
+        WHERE guid = @ls_head-guid
         .
       CLEAR ls_saved.
       ls_saved-name      = ls_head-layout.
@@ -407,21 +407,21 @@ DATA lt_head TYPE temp1.
 
     " one default layout per user
     IF ls_head-def = abap_true AND ls_head-owner = lv_user.
-      UPDATE z2ui5_utk1 SET def = abap_false
-        WHERE control  = ls_head-control
-          AND handle01 = ls_head-handle01
-          AND handle02 = ls_head-handle02
-          AND owner    = ls_head-owner
-          AND def      = abap_true
-          AND guid    <> ls_head-guid.
+      UPDATE z2ui5_utk1 SET def = @abap_false
+        WHERE control  = @ls_head-control
+          AND handle01 = @ls_head-handle01
+          AND handle02 = @ls_head-handle02
+          AND owner    = @ls_head-owner
+          AND def      = @abap_true
+          AND guid    <> @ls_head-guid.
     ENDIF.
 
     MODIFY z2ui5_utk1 FROM ls_head.
-    DELETE FROM z2ui5_utk2 WHERE guid = ls_head-guid.
+    DELETE FROM z2ui5_utk2 WHERE guid = @ls_head-guid.
 
     lt_positions = positions_of_columns( guid    = ls_head-guid
                                                columns = layout-layout ).
-    INSERT z2ui5_utk2 FROM TABLE lt_positions.
+    INSERT z2ui5_utk2 FROM TABLE @lt_positions.
     " abap2UI5 rolls back what an app leaves open after its main( )
     COMMIT WORK.
 
@@ -445,8 +445,8 @@ DATA lt_head TYPE temp1.
                          owner = ls_old-owner ).
     ENDIF.
 
-    DELETE FROM z2ui5_utk1 WHERE guid = ls_old-guid.
-    DELETE FROM z2ui5_utk2 WHERE guid = ls_old-guid.
+    DELETE FROM z2ui5_utk1 WHERE guid = @ls_old-guid.
+    DELETE FROM z2ui5_utk2 WHERE guid = @ls_old-guid.
     COMMIT WORK.
 
   ENDMETHOD.

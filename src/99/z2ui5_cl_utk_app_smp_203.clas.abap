@@ -107,7 +107,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data   = temp1
 
   METHOD get_data.
 
-    SELECT * FROM z2ui5_utk1 UP TO 10 ROWS INTO TABLE mt_table ORDER BY PRIMARY KEY   ##SUBRC_OK.
+    SELECT * FROM z2ui5_utk1 INTO TABLE @mt_table UP TO 10 ROWS ORDER BY PRIMARY KEY   ##SUBRC_OK.
 
   ENDMETHOD.
 

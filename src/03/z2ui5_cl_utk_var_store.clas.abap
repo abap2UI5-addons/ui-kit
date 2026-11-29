@@ -210,10 +210,10 @@ CLASS z2ui5_cl_utk_var_store IMPLEMENTATION.
 
     lv_name = temp18.
 
-    SELECT SINGLE * FROM z2ui5_utk3 INTO result
-      WHERE handle01 = lv_app
-        AND handle04 = lv_kind
-        AND name     = lv_name
+    SELECT SINGLE * FROM z2ui5_utk3 INTO @result
+      WHERE handle01 = @lv_app
+        AND handle04 = @lv_kind
+        AND name     = @lv_name
       .
 
   ENDMETHOD.
@@ -263,10 +263,10 @@ DATA lt_db TYPE temp1.
 
 
 
-    SELECT * FROM z2ui5_utk3 INTO TABLE lt_db
-      WHERE handle01 = lv_app
-        AND handle04 = lv_kind
-        AND ( owner = lv_user OR uname = space )
+    SELECT * FROM z2ui5_utk3 INTO TABLE @lt_db
+      WHERE handle01 = @lv_app
+        AND handle04 = @lv_kind
+        AND ( owner = @lv_user OR uname = @space )
       ORDER BY name
       .
 
@@ -373,7 +373,7 @@ DATA lt_db TYPE temp1.
                          owner = ls_old-owner ).
     ENDIF.
 
-    DELETE FROM z2ui5_utk3 WHERE uuid = ls_old-uuid.
+    DELETE FROM z2ui5_utk3 WHERE uuid = @ls_old-uuid.
     COMMIT WORK.
 
   ENDMETHOD.
