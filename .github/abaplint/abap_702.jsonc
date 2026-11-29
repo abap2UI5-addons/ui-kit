@@ -5,9 +5,9 @@
   // copy, published by ci-702 on every push to main (npm run auto_downport)
   "global": {
     "files": "/src/**/*.*",
-    // the vendored ajson and S-RTTI copies (src/00/ajs, src/00/srt,
+    // the vendored ajson and S-RTTI copies (src/00/01, src/00/02,
     // .github/scripts/vendor-mirror.mjs) - never edited here
-    "noIssues": ["/src/00/ajs/", "/src/00/srt/"]
+    "noIssues": ["/src/00/01/", "/src/00/02/"]
   },
   "dependencies": [
     {

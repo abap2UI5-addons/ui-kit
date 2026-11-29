@@ -8,7 +8,8 @@ build="$root/build/702"
 
 # constants 7.02 does not have, which abaplint cannot see: its 7.02 check
 # runs against the cl_abap_typedescr of open-abap-core, which has them all
-if grep -rniF --include='*.abap' --exclude-dir=ajs --exclude-dir=srt '=>typekind_int8' "$root/src"; then
+# (the vendored ajson and S-RTTI in src/00/01 and src/00/02 are left out)
+if grep -rniF --include='*.abap' '=>typekind_int8' "$root/src" | grep -v -e "^$root/src/00/01/" -e "^$root/src/00/02/"; then
   echo "check-702: typekind_int8 does not exist before 7.50 - write \`8\` (z2ui5_cl_utk_util_context)" >&2
   exit 1
 fi

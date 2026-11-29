@@ -25,8 +25,8 @@ lives in:
 | `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; two hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`) and `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers). Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
 | `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_utk1` / `z2ui5_utk2` and the cell-control structures `z2ui5_utk_s_*` |
 | `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_utk3` |
-| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/ajs`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/srt`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
-| samples | `src/99/` | `z2ui5_cl_utk_app_smp_<a><nn>` - samples are apps: `<a>` the package of the area (1 pop, 2 layo, 3 var), `<nn>` the number |
+| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/01`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/02`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
+| samples | `src/99/` | `z2ui5_cl_utk_app_smp_<nn>` - samples are apps, two digits: `00` the start page listing every popup sample, `01`-`39` popups, `41`-`49` layouts, `51`-`59` select-options and variants |
 
 - **An app has `_app_` in its name, a popup `_pop_`** - in its area:
   `z2ui5_cl_utk_layo_pop_sel`, `z2ui5_cl_utk_var_pop_read`; the popups of
@@ -95,8 +95,8 @@ consumers** use, nothing more:
 | `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_error`, as-is | all |
 | `z2ui5_cl_utk_util_http` | `zabaputil_cl_util_http`, as-is | `z2ui5_cl_utk_util_ai` |
 | `z2ui5_cl_utk_util_ai` | `zabaputil_cl_util_ai`, as-is | the chat popup and the assistance of `pop_textedit` |
-| `src/00/ajs` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
-| `src/00/srt` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
+| `src/00/01` | abap-util/mirror-ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
+| `src/00/02` | abap-util/mirror-srtti (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
 
 A method a consumer needs and the copy has not is taken from the master
 with its helpers, here - not in the consumer. The filter methods

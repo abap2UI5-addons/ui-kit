@@ -45,7 +45,7 @@ With [abapGit](https://abapgit.org), from [the repository](https://github.com/ab
 
 - Install abap2UI5, then this repository from the branch that fits your system
 - Branch main for ABAP Cloud, S/4HANA and NetWeaver 7.50 or higher; branch 702 for NetWeaver 7.02 - 7.40
-- Start a sample like any abap2UI5 app, e.g. ?app_start=z2ui5_cl_utk_app_smp_105
+- Start a sample like any abap2UI5 app, e.g. ?app_start=z2ui5_cl_utk_app_smp_05
 
 The [Guide](/guide) has every step.
 
