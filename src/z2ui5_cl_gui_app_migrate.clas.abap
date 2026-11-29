@@ -9,7 +9,9 @@
 "! The selection variants of abap-cloud-gui (Z2UI5_T_19) go into Z2UI5_T_UK3
 "! as rows of z2ui5_cl_gui_var_store - HANDLE01 the report, HANDLE04
 "! SELSCREEN, the payload as it is; a variant whose name is in UK3 already
-"! for its report stays as it is.
+"! for its report stays as it is. Its ALV layouts (Z2UI5_T_18) go into
+"! Z2UI5_T_UK1 and _UK2 as layouts of z2ui5_cl_gui_layo_store - CONTROL
+"! ALV, HANDLE01 the report, HANDLE02 the ALV, a row per column.
 CLASS z2ui5_cl_gui_app_migrate DEFINITION
   PUBLIC FINAL
   CREATE PUBLIC.
@@ -43,6 +45,16 @@ CLASS z2ui5_cl_gui_app_migrate DEFINITION
     "! the selection variants of abap-cloud-gui - Z2UI5_T_19, derived from
     "! the name of target as copy_table( ) does
     CLASS-METHODS copy_variants
+      IMPORTING
+        target        TYPE any
+        suffix_new    TYPE string
+        suffix_old    TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_s_count.
+
+    "! the ALV layouts of abap-cloud-gui - Z2UI5_T_18, derived from the name
+    "! of target as copy_table( ) does
+    CLASS-METHODS copy_layouts
       IMPORTING
         target        TYPE any
         suffix_new    TYPE string
@@ -84,6 +96,9 @@ CLASS z2ui5_cl_gui_app_migrate IMPLEMENTATION.
     INSERT copy_variants( target     = ls_variant
                           suffix_new = `_T_UK3`
                           suffix_old = `_T_19` ) INTO TABLE result.
+    INSERT copy_layouts( target     = ls_head
+                         suffix_new = `_T_UK1`
+                         suffix_old = `_T_18` ) INTO TABLE result.
 
     COMMIT WORK AND WAIT.
 
@@ -158,6 +173,95 @@ CLASS z2ui5_cl_gui_app_migrate IMPLEMENTATION.
       IF sy-subrc = 0.
         result-copied = result-copied + 1.
       ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD copy_layouts.
+
+    TYPES:
+      BEGIN OF ty_s_old,
+        report     TYPE c LENGTH 30,
+        handle     TYPE c LENGTH 30,
+        layout     TYPE c LENGTH 40,
+        owner      TYPE c LENGTH 12,
+        shared     TYPE c LENGTH 1,
+        protected  TYPE c LENGTH 1,
+        is_default TYPE c LENGTH 1,
+        changed_at TYPE timestampl,
+        data       TYPE string,
+      END OF ty_s_old.
+    DATA lt_old     TYPE STANDARD TABLE OF ty_s_old WITH DEFAULT KEY.
+    DATA ls_head    TYPE z2ui5_t_uk1.
+    DATA lt_columns TYPE z2ui5_if_gui_layo_store=>ty_t_column.
+    DATA lv_control TYPE z2ui5_t_uk1-control.
+    DATA temp1 LIKE LINE OF lt_old.
+    DATA lr_old LIKE REF TO temp1.
+      DATA lv_guid TYPE z2ui5_t_uk1-guid.
+      DATA lt_positions TYPE z2ui5_cl_gui_layo_store=>ty_t_position.
+
+    result-target = cl_abap_typedescr=>describe_by_data( target )->get_relative_name( ).
+    result-source = replace( val  = result-target
+                             sub  = suffix_new
+                             with = suffix_old ).
+
+    " the old table is not there when abap-cloud-gui was never installed
+    TRY.
+        SELECT * FROM (result-source) INTO CORRESPONDING FIELDS OF TABLE lt_old
+          ORDER BY PRIMARY KEY
+           ##SUBRC_OK.
+      CATCH cx_sy_dynamic_osql_error.
+        RETURN.
+    ENDTRY.
+    result-found = lines( lt_old ).
+
+    lv_control = z2ui5_cl_gui_layo_store=>cv_control.
+
+
+    LOOP AT lt_old REFERENCE INTO lr_old.
+      " a layout of that name is there already - it stays
+
+      SELECT SINGLE guid FROM z2ui5_t_uk1 INTO lv_guid
+        WHERE control  = lv_control
+          AND handle01 = lr_old->report
+          AND handle02 = lr_old->handle
+          AND layout   = lr_old->layout
+        .
+      IF sy-subrc = 0.
+        CONTINUE.
+      ENDIF.
+      " the columns of the payload - one that cannot be read is skipped
+      CLEAR lt_columns.
+      TRY.
+          CALL TRANSFORMATION id SOURCE XML lr_old->data
+               RESULT layout = lt_columns.
+        CATCH cx_root.
+          CONTINUE.
+      ENDTRY.
+
+      CLEAR ls_head.
+      ls_head-guid       = z2ui5_cl_gui_util_context=>uuid_get_c32( ).
+      ls_head-control    = lv_control.
+      ls_head-handle01   = lr_old->report.
+      ls_head-handle02   = lr_old->handle.
+      ls_head-layout     = lr_old->layout.
+      ls_head-owner      = lr_old->owner.
+      ls_head-protected  = lr_old->protected.
+      ls_head-def        = lr_old->is_default.
+      ls_head-changed_at = lr_old->changed_at.
+      " shared: no user - everyone's; else the owner's
+      IF lr_old->shared = abap_false.
+        ls_head-uname = lr_old->owner.
+      ENDIF.
+      INSERT z2ui5_t_uk1 FROM ls_head.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+
+      lt_positions = z2ui5_cl_gui_layo_store=>positions_of_columns( guid    = ls_head-guid
+                                                                         columns = lt_columns ).
+      INSERT z2ui5_t_uk2 FROM TABLE lt_positions.
+      result-copied = result-copied + 1.
     ENDLOOP.
 
   ENDMETHOD.

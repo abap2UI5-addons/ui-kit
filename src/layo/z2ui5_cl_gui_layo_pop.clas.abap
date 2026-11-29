@@ -778,7 +778,7 @@ CLASS z2ui5_cl_gui_layo_pop IMPLEMENTATION.
         )->tag( `Label`
             )->a( n = `text` v = `Layout`
         )->tag( `Input`
-            )->a( n = `maxLength` v = `10`
+            )->a( n = `maxLength` v = `40`
             )->a( n = `value`     v = client->_bind( mv_layout )
         )->tag( `Label`
             )->a( n = `text` v = `Description`
