@@ -167,9 +167,9 @@ DATA t_col          TYPE temp1_bad50ed8a2.
 
     METHODS check_width_unit
       IMPORTING
-        !width        TYPE z2ui5_utk2-width
+        !width        TYPE z2ui5_utk_s_layo_pos-width
       RETURNING
-        VALUE(result) TYPE z2ui5_utk2-width.
+        VALUE(result) TYPE z2ui5_utk_s_layo_pos-width.
 
     METHODS on_event_gridlayout.
     METHODS render_add_gridlayout.
@@ -829,9 +829,9 @@ CLASS z2ui5_cl_utk_layo_pop IMPLEMENTATION.
 
   METHOD save_layout.
 
-    DATA position  TYPE z2ui5_utk2.
-    TYPES temp2 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
-DATA positions TYPE temp2.
+    DATA position  TYPE z2ui5_cl_utk_layo_db=>ty_s_position.
+    DATA positions TYPE z2ui5_cl_utk_layo_db=>ty_t_position.
+    DATA saved     TYPE z2ui5_cl_utk_layo_db=>ty_s_head.
       DATA user LIKE sy-uname.
     DATA temp13 TYPE z2ui5_utk1.
     DATA head LIKE temp13.
@@ -854,7 +854,6 @@ DATA END OF head_db.
       DATA layout LIKE LINE OF mo_layout->ms_layout-t_layout.
         DATA temp18 LIKE sy-subrc.
         DATA temp19 LIKE sy-subrc.
-      DATA format_legacy LIKE head-screen_format.
 
     IF mv_layout IS INITIAL.
       client->message_toast_display( 'Layout name missing.' ).
@@ -912,23 +911,14 @@ DATA END OF head_db.
     ENDIF.
 
 
-    SELECT SINGLE guid
-                  layout
-                  control
-                  handle01
-                  handle02
-                  handle03
-                  handle04
-                  uname
-      FROM z2ui5_utk1 INTO @head_db
-      WHERE guid = @head-guid
-      .
+    saved = z2ui5_cl_utk_layo_db=>read( head-guid ).
+    MOVE-CORRESPONDING saved TO head_db.
 
     " found entry - the same keys save the changes, other keys a new layout.
     " A layout never changes hands: another user's personal layout, or a
     " shared layout saved as user specific, is saved as a new layout of
     " its own (a copy under the same name) and the original stays as it is
-    IF sy-subrc = 0
+    IF head_db-guid IS NOT INITIAL
         AND (    NOT (     head_db-layout   = head-layout
                        AND head_db-control  = head-control
                        AND head_db-handle01 = head-handle01
@@ -994,48 +984,28 @@ MOVE-CORRESPONDING r_layout->* TO position.
 
     ENDLOOP.
 
-    " Persist head and positions in a single LUW. Do not base the commit
-    " decision on the return code of the MODIFY of the position table: it is
-    " 4 for an empty position table, which would silently skip the COMMIT.
-    MODIFY z2ui5_utk1 FROM @head.
-    IF sy-subrc <> 0.
-      ROLLBACK WORK.
-      client->message_toast_display( 'Layout could not be saved.' ).
-      RETURN.
+    " the owner and the protection stay with a layout saved over; a new
+    " layout belongs to the user who saves it
+    IF saved-guid IS NOT INITIAL AND saved-guid = head-guid.
+      head-owner     = saved-owner.
+      head-protected = saved-protected.
+    ELSE.
+      head-owner = sy-uname.
     ENDIF.
-
-    DELETE FROM z2ui5_utk2 WHERE guid = @head-guid ##SUBRC_OK.
-
-    IF positions IS NOT INITIAL.
-      MODIFY z2ui5_utk2 FROM TABLE @positions.
-      IF sy-subrc <> 0.
-        ROLLBACK WORK.
-        client->message_toast_display( 'Layout could not be saved.' ).
-        RETURN.
-      ENDIF.
-    ENDIF.
+    GET TIME STAMP FIELD head-changed_at.
+    head-data = z2ui5_cl_utk_layo_db=>data_of_positions( positions ).
 
     " Only when this layout is the default, demote the other defaults of the
     " same scope. Saving a non-default layout must not touch the current
     " default - otherwise auto-loading silently stops working.
-    IF head-def = abap_true.
-      " a layout saved before the screen format existed has none and is
-      " read as L - it is a default of the same scope
-
-      IF head-screen_format <> z2ui5_cl_utk_layo_manager=>screen_format_l.
-        format_legacy = head-screen_format.
-      ENDIF.
-      UPDATE z2ui5_utk1 SET def = @abap_false WHERE control       = @head-control
-                                                AND handle01      = @head-handle01
-                                                AND handle02      = @head-handle02
-                                                AND handle03      = @head-handle03
-                                                AND handle04      = @head-handle04
-                                                AND ( screen_format = @head-screen_format
-                                                   OR screen_format = @format_legacy )
-                                                AND uname         = @head-uname
-                                                AND def           = @abap_true
-                                                AND guid         <> @head-guid ##SUBRC_OK.
-    ENDIF.
+    TRY.
+        z2ui5_cl_utk_layo_db=>save( head ).
+        z2ui5_cl_utk_layo_db=>demote_defaults( head ).
+      CATCH z2ui5_cx_utk_util_error.
+        ROLLBACK WORK.
+        client->message_toast_display( 'Layout could not be saved.' ).
+        RETURN.
+    ENDTRY.
 
     COMMIT WORK AND WAIT.
 
@@ -1390,8 +1360,6 @@ MOVE-CORRESPONDING r_layout->* TO position.
 
   METHOD delete_selected_layout.
     DATA head_db TYPE z2ui5_utk1.
-    DATA head_deleted TYPE abap_bool.
-    DATA temp2 TYPE xsdboolean.
 
     " Nothing selected - guid initial would delete unrelated blank-guid rows.
     IF head-guid IS INITIAL.
@@ -1406,10 +1374,8 @@ MOVE-CORRESPONDING r_layout->* TO position.
     " personal layout; an implementation in the system may restrict the
     " shared ones to an administrator
 
-    SELECT SINGLE * FROM z2ui5_utk1 INTO @head_db
-      WHERE guid = @head-guid
-      .
-    IF sy-subrc <> 0.
+    head_db = z2ui5_cl_utk_layo_db=>read( head-guid ).
+    IF head_db IS INITIAL OR head_db-control = z2ui5_cl_utk_layo_db=>cv_control_variant.
       client->message_toast_display( 'Layout could not be deleted.' ).
       RETURN.
     ENDIF.
@@ -1426,25 +1392,8 @@ MOVE-CORRESPONDING r_layout->* TO position.
       RETURN.
     ENDIF.
 
-    DELETE FROM z2ui5_utk1 WHERE guid = @head-guid
-                             AND uname = @head_db-uname.
-    " Base the outcome on the header delete. The old code only checked the
-    " sy-subrc of the position delete, so a layout without position rows
-    " (e.g. all columns hidden) was never committed and reappeared.
-
-
-    temp2 = boolc( sy-subrc = 0 ).
-    head_deleted = temp2.
-
-    DELETE FROM z2ui5_utk2 WHERE guid = @head-guid ##SUBRC_OK.
-
-    IF head_deleted = abap_false.
-      " the positions are gone already - the next commit (the framework's
-      " draft save) must not write that half of the delete
-      ROLLBACK WORK.
-      client->message_toast_display( 'Layout could not be deleted.' ).
-      RETURN.
-    ENDIF.
+    " head and columns are one row - nothing is left half deleted
+    z2ui5_cl_utk_layo_db=>delete( head_db-guid ).
 
     COMMIT WORK AND WAIT.
 

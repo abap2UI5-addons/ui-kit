@@ -1,0 +1,381 @@
+"! The one table of the saved layouts and selection variants, Z2UI5_UTK1:
+"! a row per layout or variant - its head (CONTROL, HANDLE01 - 04, LAYOUT
+"! the name, UNAME empty when every user sees it, OWNER, PROTECTED, DEF,
+"! SCREEN_FORMAT, CHANGED_AT) and what it holds in DATA, serialized: the
+"! columns of a layout (lines of Z2UI5_UTK_S_LAYO_POS), the values of a
+"! variant (CONTROL cv_control_variant). Every read and write of the table
+"! goes through this class, and so do the two rules all of them share:
+"! one default per scope (demote_defaults) and who may change a row of
+"! another user (check_change). It does not commit - the caller does.
+CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
+
+  PUBLIC SECTION.
+
+    "! CONTROL of the selection variants; a layout names its control there
+    CONSTANTS cv_control_variant TYPE c LENGTH 15 VALUE 'VARIANT' ##NO_TEXT.
+    "! the screen format a layout without one is read as
+    CONSTANTS cv_format_l        TYPE c LENGTH 1 VALUE 'L' ##NO_TEXT.
+
+    CONSTANTS:
+      "! why check_change( ) refuses
+      BEGIN OF cs_refusal,
+        "! another user's private row
+        private   TYPE string VALUE `PRIVATE`,
+        "! another user protected it
+        protected TYPE string VALUE `PROTECTED`,
+      END OF cs_refusal.
+
+    TYPES ty_s_head     TYPE z2ui5_utk1.
+    TYPES ty_t_head     TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
+    TYPES ty_s_position TYPE z2ui5_utk_s_layo_pos.
+    TYPES ty_t_position TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
+
+    TYPES ty_r_guid    TYPE RANGE OF z2ui5_utk1-guid.
+    TYPES ty_r_layout  TYPE RANGE OF z2ui5_utk1-layout.
+    TYPES ty_r_control TYPE RANGE OF z2ui5_utk1-control.
+    TYPES ty_r_handle  TYPE RANGE OF z2ui5_utk1-handle01.
+    TYPES ty_r_format  TYPE RANGE OF z2ui5_utk1-screen_format.
+    TYPES ty_r_uname   TYPE RANGE OF z2ui5_utk1-uname.
+
+    "! the row guid - initial when there is none
+    CLASS-METHODS read
+      IMPORTING
+        guid          TYPE clike
+      RETURNING
+        VALUE(result) TYPE ty_s_head.
+
+    "! the rows the ranges select, ordered by guid - every range is
+    "! optional, an empty one selects everything. variants: abap_false
+    "! leaves the selection variants out unless control asks for them
+    CLASS-METHODS select
+      IMPORTING
+        guid          TYPE ty_r_guid    OPTIONAL
+        !layout       TYPE ty_r_layout  OPTIONAL
+        !control      TYPE ty_r_control OPTIONAL
+        handle01      TYPE ty_r_handle  OPTIONAL
+        handle02      TYPE ty_r_handle  OPTIONAL
+        handle03      TYPE ty_r_handle  OPTIONAL
+        handle04      TYPE ty_r_handle  OPTIONAL
+        !format       TYPE ty_r_format  OPTIONAL
+        uname         TYPE ty_r_uname   OPTIONAL
+        owner         TYPE ty_r_uname   OPTIONAL
+        variants      TYPE abap_bool    DEFAULT abap_false
+      RETURNING
+        VALUE(result) TYPE ty_t_head.
+
+    "! the columns of a layout, from its DATA - with the guid of the head
+    CLASS-METHODS positions
+      IMPORTING
+        head          TYPE ty_s_head
+      RETURNING
+        VALUE(result) TYPE ty_t_position.
+
+    "! the columns of a layout as its DATA
+    CLASS-METHODS data_of_positions
+      IMPORTING
+        positions     TYPE ty_t_position
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! inserts or replaces the row - raises when the database refuses it
+    CLASS-METHODS save
+      IMPORTING
+        head TYPE ty_s_head
+      RAISING
+        z2ui5_cx_utk_util_error.
+
+    "! inserts new rows - raises when the database refuses one
+    CLASS-METHODS insert
+      IMPORTING
+        heads TYPE ty_t_head
+      RAISING
+        z2ui5_cx_utk_util_error.
+
+    CLASS-METHODS delete
+      IMPORTING
+        guid TYPE clike.
+
+    "! One default per scope: when head is a default, the other defaults of
+    "! its scope lose the flag - same CONTROL and HANDLE01 - 04 and
+    "! by_owner = abap_false: the same UNAME (a shared default is everyone's)
+    "! and screen format, a row without one counting as L;
+    "! by_owner = abap_true: the same OWNER (every user has a default of his
+    "! own, also among the shared rows). keep: rows that keep their flag -
+    "! the other copies of one copy_layouts( )
+    CLASS-METHODS demote_defaults
+      IMPORTING
+        head     TYPE ty_s_head
+        by_owner TYPE abap_bool DEFAULT abap_false
+        keep     TYPE ty_r_guid OPTIONAL.
+
+    "! Who may save over or delete old: empty when user may, else
+    "! cs_refusal-private (the row is another user's and not shared) or
+    "! cs_refusal-protected (another user protected it)
+    CLASS-METHODS check_change
+      IMPORTING
+        old           TYPE ty_s_head
+        !user         TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! a selection variant as a row of the table
+    CLASS-METHODS head_of_variant
+      IMPORTING
+        variant       TYPE z2ui5_utk_s_var_head
+      RETURNING
+        VALUE(result) TYPE ty_s_head.
+
+    "! a row of the table as a selection variant
+    CLASS-METHODS variant_of_head
+      IMPORTING
+        head          TYPE ty_s_head
+      RETURNING
+        VALUE(result) TYPE z2ui5_utk_s_var_head.
+
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
+
+  METHOD read.
+
+    DATA lv_guid TYPE z2ui5_utk1-guid.
+
+    lv_guid = guid.
+    IF lv_guid IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    SELECT SINGLE * FROM z2ui5_utk1 INTO @result
+      WHERE guid = @lv_guid ##SUBRC_OK.
+
+  ENDMETHOD.
+
+  METHOD select.
+
+    DATA lt_control TYPE ty_r_control.
+    DATA ls_control LIKE LINE OF lt_control.
+
+    lt_control = control.
+    IF variants = abap_false.
+      " the variants only when control names them
+      ls_control-sign   = `E`.
+      ls_control-option = `EQ`.
+      ls_control-low    = cv_control_variant.
+      IF NOT line_exists( control[ sign = `I` option = `EQ` low = cv_control_variant ] ).
+        INSERT ls_control INTO TABLE lt_control.
+      ENDIF.
+    ENDIF.
+
+    SELECT * FROM z2ui5_utk1 INTO TABLE @result
+      WHERE guid          IN @guid
+        AND layout        IN @layout
+        AND control       IN @lt_control
+        AND handle01      IN @handle01
+        AND handle02      IN @handle02
+        AND handle03      IN @handle03
+        AND handle04      IN @handle04
+        AND screen_format IN @format
+        AND uname         IN @uname
+        AND owner         IN @owner
+      ORDER BY PRIMARY KEY ##SUBRC_OK.
+
+  ENDMETHOD.
+
+  METHOD positions.
+
+    DATA lr_position TYPE REF TO ty_s_position.
+
+    IF head-data IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        CALL TRANSFORMATION id SOURCE XML head-data RESULT positions = result.
+      CATCH cx_root.
+        " a row that cannot be read has no columns - the layout falls back
+        " to the default columns of its list
+        CLEAR result.
+        RETURN.
+    ENDTRY.
+
+    LOOP AT result REFERENCE INTO lr_position.
+      lr_position->guid = head-guid.
+    ENDLOOP.
+    SORT result BY pos_guid.
+
+  ENDMETHOD.
+
+  METHOD data_of_positions.
+
+    DATA lt_positions TYPE ty_t_position.
+    DATA lr_position  TYPE REF TO ty_s_position.
+
+    " the guid is the head's - it is set again when the row is read
+    lt_positions = positions.
+    LOOP AT lt_positions REFERENCE INTO lr_position.
+      CLEAR lr_position->mandt.
+      CLEAR lr_position->guid.
+    ENDLOOP.
+
+    CALL TRANSFORMATION id SOURCE positions = lt_positions RESULT XML result.
+
+  ENDMETHOD.
+
+  METHOD save.
+
+    MODIFY z2ui5_utk1 FROM @head.
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = |Layout { head-layout } could not be saved|.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD insert.
+
+    IF heads IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    INSERT z2ui5_utk1 FROM TABLE @heads ACCEPTING DUPLICATE KEYS.
+    IF sy-subrc <> 0.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = `Layout could not be saved - a row with its key exists`.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD delete.
+
+    DATA lv_guid TYPE z2ui5_utk1-guid.
+
+    lv_guid = guid.
+    IF lv_guid IS INITIAL.
+      RETURN.
+    ENDIF.
+
+    DELETE FROM z2ui5_utk1 WHERE guid = @lv_guid ##SUBRC_OK.
+
+  ENDMETHOD.
+
+  METHOD demote_defaults.
+
+    DATA lt_format TYPE ty_r_format.
+    DATA ls_format LIKE LINE OF lt_format.
+    DATA lt_keep   TYPE ty_r_guid.
+    DATA ls_keep   LIKE LINE OF lt_keep.
+
+    IF head-def = abap_false.
+      RETURN.
+    ENDIF.
+
+    " NOT IN an empty range excludes every row - the head itself is in it
+    lt_keep = keep.
+    ls_keep-sign   = `I`.
+    ls_keep-option = `EQ`.
+    ls_keep-low    = head-guid.
+    INSERT ls_keep INTO TABLE lt_keep.
+
+    IF by_owner = abap_true.
+      UPDATE z2ui5_utk1 SET def = @abap_false
+        WHERE control  = @head-control
+          AND handle01 = @head-handle01
+          AND handle02 = @head-handle02
+          AND handle03 = @head-handle03
+          AND handle04 = @head-handle04
+          AND owner    = @head-owner
+          AND def      = @abap_true
+          AND guid NOT IN @lt_keep ##SUBRC_OK.
+      RETURN.
+    ENDIF.
+
+    " a row saved before the screen format existed has none and is read as
+    " L - it is a default of the same scope as an L row
+    ls_format-sign   = `I`.
+    ls_format-option = `EQ`.
+    ls_format-low    = head-screen_format.
+    INSERT ls_format INTO TABLE lt_format.
+    IF head-screen_format = cv_format_l.
+      CLEAR ls_format-low.
+      INSERT ls_format INTO TABLE lt_format.
+    ELSEIF head-screen_format IS INITIAL.
+      ls_format-low = cv_format_l.
+      INSERT ls_format INTO TABLE lt_format.
+    ENDIF.
+
+    UPDATE z2ui5_utk1 SET def = @abap_false
+      WHERE control       = @head-control
+        AND handle01      = @head-handle01
+        AND handle02      = @head-handle02
+        AND handle03      = @head-handle03
+        AND handle04      = @head-handle04
+        AND uname         = @head-uname
+        AND screen_format IN @lt_format
+        AND def           = @abap_true
+        AND guid     NOT IN @lt_keep ##SUBRC_OK.
+
+  ENDMETHOD.
+
+  METHOD check_change.
+
+    DATA lv_user TYPE string.
+
+    lv_user = user.
+    IF old IS INITIAL OR old-owner IS INITIAL OR old-owner = lv_user.
+      RETURN.
+    ENDIF.
+
+    " another user's private row is not in this user's list - saved over, it
+    " was lost and the new one went to its owner, out of sight
+    IF old-uname IS NOT INITIAL.
+      result = cs_refusal-private.
+    ELSEIF old-protected = abap_true.
+      result = cs_refusal-protected.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD head_of_variant.
+
+    result-guid       = variant-uuid.
+    result-control    = cv_control_variant.
+    result-layout     = variant-name.
+    result-handle01   = variant-handle01.
+    result-handle02   = variant-handle02.
+    result-handle03   = variant-handle03.
+    result-handle04   = variant-handle04.
+    result-uname      = variant-uname.
+    result-descr      = variant-descr.
+    result-def        = variant-check_def.
+    result-owner      = variant-owner.
+    result-protected  = variant-protected.
+    result-changed_at = variant-changed_at.
+    result-data       = variant-data.
+
+  ENDMETHOD.
+
+  METHOD variant_of_head.
+
+    result-uuid       = head-guid.
+    result-name       = head-layout.
+    result-handle01   = head-handle01.
+    result-handle02   = head-handle02.
+    result-handle03   = head-handle03.
+    result-handle04   = head-handle04.
+    result-uname      = head-uname.
+    result-descr      = head-descr.
+    result-check_def  = head-def.
+    result-check_usr  = boolc( head-uname IS NOT INITIAL ).
+    result-owner      = head-owner.
+    result-protected  = head-protected.
+    result-changed_at = head-changed_at.
+    result-data       = head-data.
+
+  ENDMETHOD.
+
+ENDCLASS.

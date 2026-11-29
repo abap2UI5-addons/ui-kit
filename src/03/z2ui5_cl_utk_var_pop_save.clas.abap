@@ -64,7 +64,7 @@ CLASS z2ui5_cl_utk_var_pop_save DEFINITION
     DATA mv_name_confirmed TYPE string.
 
   PRIVATE SECTION.
-    " the lengths of NAME and DESCR of z2ui5_utk3 - a longer input was cut
+    " the lengths of NAME and DESCR of z2ui5_utk_s_var_head - a longer input was cut
     " off silently, and two names alike in their first characters
     " replaced each other
     CONSTANTS cv_name_length  TYPE i VALUE 40.
@@ -73,7 +73,7 @@ CLASS z2ui5_cl_utk_var_pop_save DEFINITION
     "! the variant as it goes into the table
     METHODS get_db_info
       RETURNING
-        VALUE(result) TYPE z2ui5_utk3.
+        VALUE(result) TYPE z2ui5_utk_s_var_head.
 
     "! abap_false with a message when the input cannot be saved as it is
     METHODS check_save
@@ -258,7 +258,7 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
   ENDMETHOD.
 
   METHOD check_save.
-    DATA ls_info TYPE z2ui5_utk3.
+    DATA ls_info TYPE z2ui5_utk_s_var_head.
     DATA lv_key TYPE string.
 
     IF ms_variant_save-name IS INITIAL.

@@ -23,8 +23,8 @@ lives in:
 | Area | Package | Objects |
 |---|---|---|
 | `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; two hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`) and `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers). Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
-| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the layout tables `z2ui5_utk1` / `z2ui5_utk2` and the cell-control structures `z2ui5_utk_s_*` |
-| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) and their table `z2ui5_utk3` |
+| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the one table of layouts and selection variants `z2ui5_utk1` and its only access `z2ui5_cl_utk_layo_db`, the structure of a layout column `z2ui5_utk_s_layo_pos` and the cell-control structures `z2ui5_utk_s_*` |
+| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`); a variant is a row of `z2ui5_utk1` with CONTROL `VARIANT`, `z2ui5_utk_s_var_head` its head as `var_db` and the popups take it |
 | `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, and the mirrors ajson (`src/00/01`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/02`, `z2ui5_c*_utk_srt*`) - see "Utility Access" |
 | samples | `src/99/` | `z2ui5_cl_utk_app_smp_<nn>` - samples are apps, two digits: `00` the start page listing every popup sample, `01`-`39` popups, `41`-`49` layouts, `51`-`59` select-options and variants |
 
@@ -46,8 +46,18 @@ lives in:
   `z2ui5_cl_utk_var_store` and `z2ui5_cl_utk_layo_store` - it pins this
   repository by commit and lints these objects one by one. A change of their
   public API breaks it: move the pin there with the change. Rows of these
-  stores are told from the others by HANDLE04 `SELSCREEN` (UK3) and CONTROL
-  `ALV` (UK1) - `var_db` reads only rows with HANDLE04 empty.
+  stores are told from the others by CONTROL `VARIANT` with HANDLE04
+  `SELSCREEN` and by CONTROL `ALV` - `var_db` reads only variants with
+  HANDLE04 empty.
+- **One table, one access** (2026-11-29): layouts and selection variants are
+  rows of `z2ui5_utk1` - the head as columns, what a row holds serialized in
+  DATA (the columns of a layout, the values of a variant). Nothing but
+  `z2ui5_cl_utk_layo_db` reads or writes it (samples 43-45 only show its rows
+  as sample data): the rules every kind shares - one
+  default per scope (`demote_defaults`), who may save over or delete another
+  user's row (`check_change`) - are there once. `z2ui5_utk2` and `z2ui5_utk3`
+  were deleted; their structures live on as `z2ui5_utk_s_layo_pos` and
+  `z2ui5_utk_s_var_head`.
 - The old names, for the README's table:
   layout-management `z2ui5_cl_layo_*` / `z2ui5_t_11`, `_12`; popups
   `z2ui5_cl_popup_*`; range-filter `z2ui5_cl_sel_*` / `z2ui5_t_13`.

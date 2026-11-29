@@ -1,5 +1,5 @@
 " the server store of the list layouts against its tables - DANGEROUS, it
-" writes Z2UI5_UTK1 and Z2UI5_UTK2; every row of the test app goes in teardown
+" writes Z2UI5_UTK1; every row of the test app goes in teardown
 CLASS ltcl_test DEFINITION FINAL FOR TESTING
   DURATION SHORT
   RISK LEVEL DANGEROUS.
@@ -53,21 +53,12 @@ CLASS ltcl_test IMPLEMENTATION.
 
     DATA temp1 TYPE z2ui5_utk1-handle01.
     DATA lv_app LIKE temp1.
-TYPES BEGIN OF temp2.
-TYPES guid TYPE z2ui5_utk1-guid.
-TYPES END OF temp2.
-    DATA lt_guid TYPE STANDARD TABLE OF temp2 WITH DEFAULT KEY.
-    DATA ls_guid LIKE LINE OF lt_guid.
     temp1 = cv_app.
 
     lv_app = temp1.
 
 
-    SELECT guid FROM z2ui5_utk1 INTO TABLE @lt_guid WHERE handle01 = @lv_app .
-
-    LOOP AT lt_guid INTO ls_guid.
-      DELETE FROM z2ui5_utk2 WHERE guid = @ls_guid-guid.
-    ENDLOOP.
+    " head and columns are one row of Z2UI5_UTK1
     DELETE FROM z2ui5_utk1 WHERE handle01 = @lv_app.
     " the store commits its writes, so the cleanup commits too
     COMMIT WORK.
@@ -120,11 +111,10 @@ TYPES END OF temp2.
     IF is_shared = abap_false.
       ls_head-uname = `ZZ_OTHER`.
     ENDIF.
-    MODIFY z2ui5_utk1 FROM ls_head.
-
     lt_positions = z2ui5_cl_utk_layo_store=>positions_of_columns( guid    = ls_head-guid
                                                                        columns = layout( ) ).
-    INSERT z2ui5_utk2 FROM TABLE @lt_positions.
+    ls_head-data = z2ui5_cl_utk_layo_db=>data_of_positions( lt_positions ).
+    MODIFY z2ui5_utk1 FROM ls_head.
 
   ENDMETHOD.
 

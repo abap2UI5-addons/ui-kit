@@ -53,6 +53,19 @@ CLASS ltcl_copy DEFINITION FINAL FOR TESTING
 
     METHODS cleanup.
 
+    "! the columns of a saved layout - in the DATA of its head
+    METHODS set_positions
+      IMPORTING
+        guid      TYPE z2ui5_utk1-guid
+        positions TYPE z2ui5_cl_utk_layo_db=>ty_t_position.
+
+    "! the number of columns of the saved layout guid
+    METHODS count_positions
+      IMPORTING
+        guid          TYPE z2ui5_utk1-guid
+      RETURNING
+        VALUE(result) TYPE i.
+
     "! abap_true when the copy of c_source under LTCL_TO is in the database
     METHODS copy_in_db
       RETURNING
@@ -62,11 +75,26 @@ ENDCLASS.
 
 CLASS ltcl_copy IMPLEMENTATION.
 
+  METHOD set_positions.
+
+    DATA lv_data TYPE string.
+
+    lv_data = z2ui5_cl_utk_layo_db=>data_of_positions( positions ).
+    UPDATE z2ui5_utk1 SET data = @lv_data WHERE guid = @guid ##SUBRC_OK.
+
+  ENDMETHOD.
+
+  METHOD count_positions.
+
+    result = lines( z2ui5_cl_utk_layo_db=>positions( z2ui5_cl_utk_layo_db=>read( guid ) ) ).
+
+  ENDMETHOD.
+
   METHOD setup.
 
     TYPES temp5 TYPE STANDARD TABLE OF z2ui5_utk1 WITH DEFAULT KEY.
 DATA heads     TYPE temp5.
-    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
+    TYPES temp6 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
 DATA positions TYPE temp6.
     DATA temp1 LIKE heads.
     DATA temp2 LIKE LINE OF temp1.
@@ -125,7 +153,8 @@ DATA positions TYPE temp6.
     temp4-sequence = 2.
     INSERT temp4 INTO TABLE temp3.
     positions = temp3.
-    INSERT z2ui5_utk2 FROM TABLE @positions ##SUBRC_OK.
+    set_positions( guid      = c_source
+                   positions = positions ).
 
     " committed: the iv_commit tests roll back, and must only undo the copy
     COMMIT WORK.
@@ -167,11 +196,10 @@ DATA heads TYPE temp9.
     ENDLOOP.
     guids = temp6.
     IF guids IS NOT INITIAL.
-      DELETE FROM z2ui5_utk2 WHERE guid IN @guids ##SUBRC_OK.
+      DELETE FROM z2ui5_utk1 WHERE guid IN @guids ##SUBRC_OK.
     ENDIF.
 
-    DELETE FROM z2ui5_utk1 WHERE handle03 = `LTCL_FROM` OR handle03 = `LTCL_TO` ##SUBRC_OK.
-    DELETE FROM z2ui5_utk2 WHERE pos_guid LIKE 'LTCL%' OR guid = @c_source ##SUBRC_OK.
+    DELETE FROM z2ui5_utk1 WHERE handle03 = `LTCL_FROM` OR handle03 = `LTCL_TO` OR guid = @c_source ##SUBRC_OK.
     COMMIT WORK.
 
   ENDMETHOD.
@@ -226,7 +254,7 @@ DATA heads TYPE temp9.
     ROLLBACK WORK.
 
     cl_abap_unit_assert=>assert_true( copy_in_db( ) ).
-    SELECT COUNT(*) FROM z2ui5_utk2 INTO @positions WHERE guid = @copy_guid .
+    positions = count_positions( copy_guid ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = positions ).
 
@@ -278,7 +306,7 @@ DATA heads TYPE temp9.
     ROLLBACK WORK.
 
     cl_abap_unit_assert=>assert_false( copy_in_db( ) ).
-    SELECT COUNT(*) FROM z2ui5_utk2 INTO @positions WHERE guid = @copy_guid .
+    positions = count_positions( copy_guid ).
     cl_abap_unit_assert=>assert_equals( exp = 0
                                         act = positions ).
 
@@ -286,7 +314,7 @@ DATA heads TYPE temp9.
     cl_abap_unit_assert=>assert_equals( exp = abap_true
                                         act = old_def ).
     " the original is untouched
-    SELECT COUNT(*) FROM z2ui5_utk2 INTO @source_positions WHERE guid = @c_source .
+    source_positions = count_positions( c_source ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = source_positions ).
 
@@ -322,11 +350,11 @@ DATA heads TYPE temp9.
     FIELD-SYMBOLS <temp5> LIKE LINE OF heads.
     DATA temp6 LIKE sy-tabix.
     DATA db_head TYPE z2ui5_utk1.
-    TYPES temp10 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
+    TYPES temp10 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
 DATA db_positions TYPE temp10.
     DATA position LIKE LINE OF db_positions.
     DATA source_handle03 TYPE z2ui5_utk1-handle03.
-    TYPES temp11 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
+    TYPES temp11 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
 DATA source_positions TYPE temp11.
     CLEAR temp14.
 
@@ -367,7 +395,7 @@ DATA source_positions TYPE temp11.
 
 
 
-    SELECT * FROM z2ui5_utk2 INTO TABLE @db_positions WHERE guid = @head-guid ORDER BY PRIMARY KEY  ##SUBRC_OK.
+    db_positions = z2ui5_cl_utk_layo_db=>positions( z2ui5_cl_utk_layo_db=>read( head-guid ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( db_positions ) ).
 
@@ -383,7 +411,7 @@ DATA source_positions TYPE temp11.
                                         act = source_handle03 ).
 
 
-    SELECT * FROM z2ui5_utk2 INTO TABLE @source_positions WHERE guid = @c_source ORDER BY PRIMARY KEY  ##SUBRC_OK.
+    source_positions = z2ui5_cl_utk_layo_db=>positions( z2ui5_cl_utk_layo_db=>read( c_source ) ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( source_positions ) ).
 
@@ -1119,7 +1147,7 @@ result->set_data( temp48 ).
   METHOD opened_layout_keeps_type.
 
     DATA head      TYPE z2ui5_utk1.
-    TYPES temp13 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
+    TYPES temp13 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
 DATA positions TYPE temp13.
     DATA temp75 LIKE positions.
     DATA temp76 LIKE LINE OF temp75.
@@ -1138,7 +1166,6 @@ DATA positions TYPE temp13.
     head-layout = `LTCL`.
     head-control = z2ui5_cl_utk_layo_manager=>m_table.
     head-handle03 = `LTCL_CONV`.
-    INSERT z2ui5_utk1 FROM @head ##SUBRC_OK.
 
     CLEAR temp75.
 
@@ -1148,7 +1175,8 @@ DATA positions TYPE temp13.
     temp76-visible = abap_true.
     INSERT temp76 INTO TABLE temp75.
     positions = temp75.
-    INSERT z2ui5_utk2 FROM TABLE @positions ##SUBRC_OK.
+    head-data = z2ui5_cl_utk_layo_db=>data_of_positions( positions ).
+    INSERT z2ui5_utk1 FROM @head ##SUBRC_OK.
 
 
     opened = z2ui5_cl_utk_layo_manager=>factory_by_guid( layout_guid = c_guid
@@ -1192,7 +1220,7 @@ DATA positions TYPE temp13.
   METHOD opened_layout_own_sub_cols.
 
     DATA head      TYPE z2ui5_utk1.
-    TYPES temp14 TYPE STANDARD TABLE OF z2ui5_utk2 WITH DEFAULT KEY.
+    TYPES temp14 TYPE STANDARD TABLE OF z2ui5_utk_s_layo_pos WITH DEFAULT KEY.
 DATA positions TYPE temp14.
     DATA temp77 LIKE positions.
     DATA temp78 LIKE LINE OF temp77.
@@ -1216,7 +1244,6 @@ DATA positions TYPE temp14.
     head-layout = `LTCL`.
     head-control = z2ui5_cl_utk_layo_manager=>m_table.
     head-handle03 = `LTCL_CONV`.
-    INSERT z2ui5_utk1 FROM @head ##SUBRC_OK.
 
     CLEAR temp77.
 
@@ -1234,7 +1261,8 @@ DATA positions TYPE temp14.
     temp78-subcolumn = `LANGU`.
     INSERT temp78 INTO TABLE temp77.
     positions = temp77.
-    INSERT z2ui5_utk2 FROM TABLE @positions ##SUBRC_OK.
+    head-data = z2ui5_cl_utk_layo_db=>data_of_positions( positions ).
+    INSERT z2ui5_utk1 FROM @head ##SUBRC_OK.
 
     " the layout shown before has subcolumns on ID, the opened one on NR only
 
@@ -1292,7 +1320,6 @@ DATA positions TYPE temp14.
   METHOD cleanup.
 
     DELETE FROM z2ui5_utk1 WHERE guid = @c_guid ##SUBRC_OK.
-    DELETE FROM z2ui5_utk2 WHERE guid = @c_guid ##SUBRC_OK.
     COMMIT WORK.
 
   ENDMETHOD.
