@@ -26,17 +26,8 @@ lives in:
 | `layo` | `src/layo/` | the layouts (`z2ui5_cl_gui_layo_*`), the authorization hook `z2ui5_if_gui_layo_auth`, the layout tables `z2ui5_t_uk1` / `z2ui5_t_uk2` and the cell-control structures `z2ui5_uik_s_*` |
 | `var` | `src/var/` | the select-options (`z2ui5_cl_gui_var_filter`), the selection variants (`z2ui5_cl_gui_var_pop_read`, `_save`, `_db`) and their table `z2ui5_t_uk3` |
 | `util` | `src/util/` | the vendored abap-util copies `z2ui5_cl_gui_util_context`, `_xlsx`, `_db` (table `z2ui5_t_uk4`), `z2ui5_cx_gui_util_error`, and the mirrors ajson (`src/util/ajs`, `z2ui5_*_gui_ajs*`) and S-RTTI (`src/util/srt`, `z2ui5_c*_gui_srt*`) - see "Utility Access" |
-| - | `src/rep/` | the report, taken over from abap-cloud-gui (2026-11): `z2ui5_cl_gui_report` (the base class of a report: selection screen, event blocks, `WRITE` list, messages), `_selscreen`, `_list`, `_command`, `_memory`, `_frontend` (`cl_gui_frontend_services`), `_demo_output`, `_pdf`, `_log`, its own popups (`_popup`, `_dialog`, `_msg`, `_range`, `_select`, `_file`, `_transport`), the selection variants (`_variant`, `_variant_db`, table `z2ui5_t_19`, data elements `z2ui5_gui_var_*`) and `z2ui5_cl_gui_context` (its RTTI and conversion helpers) |
-| - | `src/alv/` | the ALV of a report: `z2ui5_cl_gui_alv`, `_alv_grid`, `_alv_toolbar`, `_salv_*`, the ALV tree `_tree`, the layouts (`_layout`, `_layout_db`, table `z2ui5_t_18`) |
-| - | `src/ctl/` | the SAP GUI controls: `z2ui5_cl_gui_gui` (the stand-in of `cl_gui_control`), `_container`, `_easy_split`, `_textedit`, `_html_viewer`, `_picture`, `_browser`, `_chart`, `_toolbar`, `_simple_tree`, `_column_tree`, `_list_tree`, and `_view`, their view |
 | - | `src/` | `z2ui5_cl_gui_app_migrate`, the one app of the kit: it copies the saved layouts and variants of the old addons |
 | samples | `src/samples/` | `z2ui5_cl_gui_<area>_smp_<nn>` |
-
-The packages `rep`, `alv` and `ctl` carry no area in their object names -
-they mirror the classic ones (`cl_gui_alv_grid` is `z2ui5_cl_gui_alv_grid`)
-and would not fit 25 characters with one. report2UI5 (the converter, a Node
-tool of its own) writes report classes against these names. Their samples are
-`z2ui5_cl_gui_sample_nn` in `src/samples/`.
 
 - **An app has `_app_` in its name, a popup `_pop_`** - in its area:
   `z2ui5_cl_gui_layo_pop_sel`, `z2ui5_cl_gui_var_pop_read`; the popups of
