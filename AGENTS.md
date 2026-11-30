@@ -181,6 +181,13 @@ match: run the script without `--report` at that commit and it fails on any
 difference that is not named under `settled` or `own`. After a refresh, set
 `commit` to the commit the copies were taken from.
 
+**The rule, both ways: a fix never lives in one place only.** A fix or a method
+made in a copy here goes up into abap-util (with its tests there), and the
+copies here take abap-util's current state - for ui-toolkit and for every addon
+built on it. The job `sync` of `ci` fails on a change in a copy that was not
+synced back; abap-util's workflow `consumers` fails while the copies are behind
+its `main`.
+
 ## Dependencies
 
 Installed alongside via abapGit; declared in the abaplint configs:
