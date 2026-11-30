@@ -25,7 +25,7 @@ lives in:
 | `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; two hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`) and `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers). Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
 | `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the one table of layouts and selection variants `z2ui5_utk1` and its only access `z2ui5_cl_utk_layo_db`, the structure of a layout column `z2ui5_utk_s_layo_pos` and the cell-control structures `z2ui5_utk_s_*` |
 | `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`); a variant is a row of `z2ui5_utk1` with CONTROL `VARIANT`, `z2ui5_utk_s_var_head` its head as `var_db` and the popups take it; the selection framework: data sources `z2ui5_if_utk_var_source`, selection keys and their run `z2ui5_cl_utk_var_sel` (rows with CONTROL `SELECTION`), the variant editor `z2ui5_cl_utk_var_pop_edit`, the maintenance of the keys `z2ui5_cl_utk_var_pop_keys` |
-| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, ajson (`src/00/01`, `z2ui5_*_utk_ajs*`), S-RTTI (`src/00/02`, `z2ui5_c*_utk_srt*`) and the PDF classes (`src/00/03`, `z2ui5_*_utk_pdf*`) - see "Utility Access" |
+| `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, ajson (`src/00/01`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/02`, `z2ui5_c*_utk_srt*`) - see "Utility Access". The PDF classes are not here: [abap-util/abap-pdf](https://github.com/abap-util/abap-pdf), which app-pdf-forms installs next to it |
 | samples | `src/99/` | `z2ui5_cl_utk_app_smp_<nn>` - samples are apps, two digits: `00` the start page listing every popup sample, `01`-`39` popups, `41`-`49` layouts, `51`-`59` select-options and variants |
 
 - **An app has `_app_` in its name, a popup `_pop_`** - in its area:
@@ -122,8 +122,7 @@ are; `sync-check` compares them with it.
 [abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
 and ui-toolkit vendors them **for the addons built on it as well**:
-app-system-cockpit, sql-console, abap-cloud-gui and app-pdf-forms call `z2ui5_cl_utk_util_*`
-(app-pdf-forms also `z2ui5_cl_utk_pdf*`) instead of
+app-system-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_utk_util_*` instead of
 keeping copies of their own. So the copy holds what ui-toolkit **and its
 consumers** use, nothing more:
 
@@ -137,12 +136,11 @@ consumers** use, nothing more:
 | `z2ui5_cl_utk_util_ai` | `zabaputil_cl_util_util_ai`, as-is | the chat popup and the assistance of `pop_textedit` |
 | `src/00/01` | abap-util `src/00/01`, ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
 | `src/00/02` | abap-util `src/00/02`, S-RTTI (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
-| `src/00/03` | abap-util `src/01`, the PDF classes (`zabaputil_cl_util_pdf*`), as-is without their tests | app-pdf-forms (the form editor) |
 
 **Every copy is named by one prefix swap**: abap-util's `zabaputil_<type>_util_`
 becomes `z2ui5_<type>_utk_` (`zabaputil_cl_util_util_context` ->
-`z2ui5_cl_utk_util_context`, `zabaputil_cl_util_ajs` -> `z2ui5_cl_utk_ajs`,
-`zabaputil_cl_util_pdf_form` -> `z2ui5_cl_utk_pdf_form`); only the table has a
+`z2ui5_cl_utk_util_context`, `zabaputil_cl_util_ajs` -> `z2ui5_cl_utk_ajs`);
+only the table has a
 name of its own. `utk` is this repository's segment in abap-util's list.
 
 A method a consumer needs and the copy has not is taken from the master
@@ -151,7 +149,7 @@ with its helpers, here - not in the consumer. The filter methods
 README documents. `.github/scripts/vendor-mirror.mjs` refreshes ajson and
 S-RTTI from abap-util (monthly, `vendor-mirror.yaml`); abaplint reports nothing
 for them, and the style rules skip the abap-util copies (`abaplint.jsonc`,
-`definitions_top` excludes `src/00/z2ui5_c[lx]_utk_util_*` and `src/00/03/`):
+`definitions_top` excludes `src/00/z2ui5_c[lx]_utk_util_*`):
 they stay as abap-util ships
 them - in v750, refreshed by a script that takes the methods reached and
 their helpers from the master and renames them.

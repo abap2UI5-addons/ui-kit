@@ -105,66 +105,6 @@
     [
       "z2ui5_cx_utk_srt",
       "zabaputil_cx_util_srt"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_font_std",
-      "zabaputil_cl_util_pdf_font_std"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_font_ttf",
-      "zabaputil_cl_util_pdf_font_ttf"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_barcode",
-      "zabaputil_cl_util_pdf_barcode"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_layout",
-      "zabaputil_cl_util_pdf_layout"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_writer",
-      "zabaputil_cl_util_pdf_writer"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_reader",
-      "zabaputil_cl_util_pdf_reader"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_source",
-      "zabaputil_cl_util_pdf_source"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_image",
-      "zabaputil_cl_util_pdf_image"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_crypt",
-      "zabaputil_cl_util_pdf_crypt"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_page",
-      "zabaputil_cl_util_pdf_page"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_demo",
-      "zabaputil_cl_util_pdf_demo"
-    ],
-    [
-      "z2ui5_if_utk_pdf_font",
-      "zabaputil_if_util_pdf_font"
-    ],
-    [
-      "z2ui5_cl_utk_pdf_form",
-      "zabaputil_cl_util_pdf_form"
-    ],
-    [
-      "z2ui5_if_utk_pdf_data",
-      "zabaputil_if_util_pdf_data"
-    ],
-    [
-      "z2ui5_cl_utk_pdf",
-      "zabaputil_cl_util_pdf"
     ]
   ],
   "copies": [
@@ -202,66 +142,6 @@
     {
       "copy": "src/00/z2ui5_cl_utk_util_ai.clas.abap",
       "master": "src/zabaputil_cl_util_util_ai.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_font_std.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_font_std.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_font_ttf.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_font_ttf.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_barcode.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_barcode.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_layout.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_layout.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_writer.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_writer.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_reader.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_reader.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_source.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_source.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_image.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_image.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_crypt.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_crypt.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_page.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_page.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_demo.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_demo.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_if_utk_pdf_font.intf.abap",
-      "master": "src/01/zabaputil_if_util_pdf_font.intf.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf_form.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf_form.clas.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_if_utk_pdf_data.intf.abap",
-      "master": "src/01/zabaputil_if_util_pdf_data.intf.abap"
-    },
-    {
-      "copy": "src/00/03/z2ui5_cl_utk_pdf.clas.abap",
-      "master": "src/01/zabaputil_cl_util_pdf.clas.abap"
     }
   ]
 }
