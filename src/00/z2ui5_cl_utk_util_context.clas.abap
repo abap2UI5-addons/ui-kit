@@ -1756,6 +1756,8 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         log_date    TYPE d,
         log_time    TYPE t,
         user        TYPE string,
+        "! the number of messages (BALHDR-MSG_CNT_AL); 0 on ABAP Cloud,
+        "! where the search reads the headers only
         msg_count   TYPE i,
       END OF ty_s_bal_header.
     TYPES ty_t_bal_header TYPE STANDARD TABLE OF ty_s_bal_header WITH EMPTY KEY.
@@ -1802,6 +1804,15 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         object        TYPE clike
         subobject     TYPE clike
         id            TYPE clike
+      RETURNING
+        VALUE(result) TYPE ty_t_msg.
+
+    "! The messages of one log, by the handle bal_search returned
+    "! (log_handle) - bal_read reads every log of an object, subobject and
+    "! external number. An unknown handle raises.
+    CLASS-METHODS bal_read_by_handle
+      IMPORTING
+        log_handle    TYPE clike
       RETURNING
         VALUE(result) TYPE ty_t_msg.
 
@@ -2473,6 +2484,7 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
       EXPORTING
         date TYPE d
         time TYPE t.
+
 
 
 
@@ -3234,6 +3246,20 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
     " the handles (BAL_T_LOGH) of the logs loaded for the keys - unbound
     " when none matches. latest_only: only the newest one (ALDATE, ALTIME,
     " LOGNUMBER)
+    "! the messages of the logs behind the handles (BAL_T_LOGH)
+    CLASS-METHODS bal_std_read_msgs
+      IMPORTING
+        handles       TYPE ANY TABLE
+      RETURNING
+        VALUE(result) TYPE ty_t_msg.
+
+    "! the messages of one log object (IF_BALI_LOG)
+    CLASS-METHODS bal_cloud_read_items
+      IMPORTING
+        !log          TYPE REF TO object
+      RETURNING
+        VALUE(result) TYPE ty_t_msg.
+
     CLASS-METHODS bal_std_load_handles
       IMPORTING
         object        TYPE clike
@@ -7754,6 +7780,8 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
           IF sy-subrc = 0. ls_hdr-log_time = <comp>. ENDIF.
           ASSIGN COMPONENT `ALUSER` OF STRUCTURE <header> TO <comp>.
           IF sy-subrc = 0. ls_hdr-user = <comp>. ENDIF.
+          ASSIGN COMPONENT `MSG_CNT_AL` OF STRUCTURE <header> TO <comp>.
+          IF sy-subrc = 0. ls_hdr-msg_count = <comp>. ENDIF.
           INSERT ls_hdr INTO TABLE result.
         ENDLOOP.
 
@@ -7806,51 +7834,12 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
     IF check_abap_cloud( ).
 
-      FIELD-SYMBOLS <items> TYPE ANY TABLE.
-      FIELD-SYMBOLS <entry> TYPE any.
-      FIELD-SYMBOLS <item>  TYPE any.
-      DATA lo_item TYPE REF TO object.
-
       TRY.
           DATA(lt_logs_r) = bal_cloud_load( object    = object
                                             subobject = subobject
                                             id        = id ).
           LOOP AT lt_logs_r INTO DATA(lo_log_r).
-            DATA(lr_items) = dyn_call( obj  = lo_log_r
-                                       name = `GET_ALL_ITEMS` ).
-            ASSIGN lr_items->* TO <items>.
-            LOOP AT <items> ASSIGNING <entry>.
-              ASSIGN COMPONENT `ITEM` OF STRUCTURE <entry> TO <item>.
-              IF sy-subrc <> 0 OR <item> IS INITIAL.
-                CONTINUE.
-              ENDIF.
-              lo_item ?= <item>.
-              " the getters are attributes of the released interfaces -
-              " a method of the same purpose is the fallback
-              DATA(ls_msg) = VALUE ty_s_msg(
-                  text = dyn_text( obj   = lo_item
-                                         names = `GET_MESSAGE_TEXT` )
-                  type = dyn_text( obj   = lo_item
-                                         names = `SEVERITY,GET_SEVERITY` )
-                  id   = dyn_text( obj   = lo_item
-                                         names = `ID,MESSAGE_ID,GET_MESSAGE_ID` )
-                  no   = dyn_text( obj   = lo_item
-                                         names = `NUMBER,MESSAGE_NUMBER,GET_MESSAGE_NUMBER` )
-                  v1   = dyn_text( obj   = lo_item
-                                         names = `VARIABLE_1,GET_MESSAGE_VARIABLE_1` )
-                  v2   = dyn_text( obj   = lo_item
-                                         names = `VARIABLE_2,GET_MESSAGE_VARIABLE_2` )
-                  v3   = dyn_text( obj   = lo_item
-                                         names = `VARIABLE_3,GET_MESSAGE_VARIABLE_3` )
-                  v4   = dyn_text( obj   = lo_item
-                                         names = `VARIABLE_4,GET_MESSAGE_VARIABLE_4` )
-                  timestampl = bal_cloud_stamp( dyn_text( obj   = lo_item
-                                                                names = `TIMESTAMP,GET_TIMESTAMP` ) ) ).
-              IF ls_msg-no CO `0123456789` AND ls_msg-no IS NOT INITIAL.
-                ls_msg-no = |{ CONV i( ls_msg-no ) WIDTH = 3 ALIGN = RIGHT PAD = `0` }|.
-              ENDIF.
-              INSERT ls_msg INTO TABLE result.
-            ENDLOOP.
+            INSERT LINES OF bal_cloud_read_items( lo_log_r ) INTO TABLE result.
           ENDLOOP.
 
         CATCH cx_root INTO DATA(lx_read_c).
@@ -7862,19 +7851,8 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
     ELSE.
 
-      DATA lv_fm      TYPE string.
       DATA lr_handles TYPE REF TO data.
-      DATA lr_single  TYPE REF TO data.
-      DATA lr_msgh    TYPE REF TO data.
-      DATA lr_msg     TYPE REF TO data.
-      " generic: the table kinds of the DDIC types BAL_T_LOGH / BAL_T_MSGH
-      " are not ours to assume - a SORTED vs STANDARD mismatch is a dump
       FIELD-SYMBOLS <handles> TYPE ANY TABLE.
-      FIELD-SYMBOLS <handle>  TYPE any.
-      FIELD-SYMBOLS <single>  TYPE ANY TABLE.
-      FIELD-SYMBOLS <msgh>    TYPE ANY TABLE.
-      FIELD-SYMBOLS <mh>      TYPE any.
-      FIELD-SYMBOLS <msg>     TYPE any.
 
       TRY.
           lr_handles = bal_std_load_handles( object    = object
@@ -7884,55 +7862,84 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
             RETURN.
           ENDIF.
           ASSIGN lr_handles->* TO <handles>.
-
-          CREATE DATA lr_single TYPE ('BAL_T_LOGH').
-          ASSIGN lr_single->* TO <single>.
-          CREATE DATA lr_msgh TYPE ('BAL_T_MSGH').
-          ASSIGN lr_msgh->* TO <msgh>.
-          CREATE DATA lr_msg TYPE ('BAL_S_MSG').
-          ASSIGN lr_msg->* TO <msg>.
-
-          LOOP AT <handles> ASSIGNING <handle>.
-
-            CLEAR <single>.
-            INSERT <handle> INTO TABLE <single>.
-
-            CLEAR <msgh>.
-            lv_fm = `BAL_GLB_SEARCH_MSG`.
-            CALL FUNCTION lv_fm
-              EXPORTING
-                i_t_log_handle = <single>
-              IMPORTING
-                e_t_msg_handle = <msgh>
-              EXCEPTIONS
-                error_message  = 2
-                OTHERS         = 1.
-            IF sy-subrc <> 0.
-              CONTINUE.
-            ENDIF.
-
-            LOOP AT <msgh> ASSIGNING <mh>.
-              CLEAR <msg>.
-              lv_fm = `BAL_LOG_MSG_READ`.
-              CALL FUNCTION lv_fm
-                EXPORTING
-                  i_s_msg_handle = <mh>
-                IMPORTING
-                  e_s_msg        = <msg>
-                EXCEPTIONS
-                  error_message  = 2
-                  OTHERS         = 1.
-              IF sy-subrc = 0.
-                INSERT bal_std_map_msg( <msg> ) INTO TABLE result.
-              ENDIF.
-            ENDLOOP.
-
-          ENDLOOP.
+          result = bal_std_read_msgs( <handles> ).
 
         CATCH cx_root INTO DATA(lx_read).
           RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
             EXPORTING
               val = lx_read.
+      ENDTRY.
+
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD bal_read_by_handle.
+
+    DATA(lv_handle) = c_trim( log_handle ).
+    IF lv_handle IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = `bal_read_by_handle: no log handle`.
+    ENDIF.
+
+    IF check_abap_cloud( ).
+
+      TRY.
+          DATA(lt_param) = VALUE abap_parmbind_tab( ( name  = `HANDLE`
+                                                      kind  = cl_abap_objectdescr=>exporting
+                                                      value = REF #( lv_handle ) ) ).
+          DATA(lo_log) = dyn_call_obj( obj     = bal_cloud_db( )
+                                       name    = `LOAD_LOG`
+                                       t_param = lt_param ).
+          result = bal_cloud_read_items( lo_log ).
+        CATCH cx_root INTO DATA(lx_handle_c).
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+            EXPORTING
+              val = lx_handle_c.
+      ENDTRY.
+
+    ELSE.
+
+      DATA lv_fm      TYPE string.
+      DATA lr_handles TYPE REF TO data.
+      FIELD-SYMBOLS <handles> TYPE ANY TABLE.
+      FIELD-SYMBOLS <handle>  TYPE any.
+
+      TRY.
+          CREATE DATA lr_handles TYPE ('BAL_T_LOGH').
+          ASSIGN lr_handles->* TO <handles>.
+          DATA lr_line TYPE REF TO data.
+          CREATE DATA lr_line TYPE ('BALLOGHNDL').
+          ASSIGN lr_line->* TO <handle>.
+          <handle> = lv_handle.
+          INSERT <handle> INTO TABLE <handles>.
+
+          " a log already in memory (LOG_ALREADY_LOADED, sy-subrc 3) is read
+          " from there
+          lv_fm = `BAL_DB_LOAD`.
+          CALL FUNCTION lv_fm
+            EXPORTING
+              i_t_log_handle     = <handles>
+            EXCEPTIONS
+              no_logs_specified  = 1
+              log_not_found      = 2
+              log_already_loaded = 3
+              error_message      = 4
+              OTHERS             = 5.
+          IF sy-subrc <> 0 AND sy-subrc <> 3.
+            RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+              EXPORTING
+                val = |bal_read_by_handle: log { lv_handle } not found (BAL_DB_LOAD sy-subrc { sy-subrc })|.
+          ENDIF.
+          result = bal_std_read_msgs( <handles> ).
+
+        CATCH z2ui5_cx_utk_util_error INTO DATA(lx_own).
+          RAISE EXCEPTION lx_own.
+        CATCH cx_root INTO DATA(lx_handle).
+          RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+            EXPORTING
+              val = lx_handle.
       ENDTRY.
 
     ENDIF.
@@ -8849,6 +8856,111 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
     ELSE.
       result = lv_digits.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD bal_cloud_read_items.
+
+    FIELD-SYMBOLS <items> TYPE ANY TABLE.
+    FIELD-SYMBOLS <entry> TYPE any.
+    FIELD-SYMBOLS <item>  TYPE any.
+    DATA lo_item TYPE REF TO object.
+
+    DATA(lr_items) = dyn_call( obj  = log
+                               name = `GET_ALL_ITEMS` ).
+    ASSIGN lr_items->* TO <items>.
+    LOOP AT <items> ASSIGNING <entry>.
+      ASSIGN COMPONENT `ITEM` OF STRUCTURE <entry> TO <item>.
+      IF sy-subrc <> 0 OR <item> IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      lo_item ?= <item>.
+      " the getters are attributes of the released interfaces -
+      " a method of the same purpose is the fallback
+      DATA(ls_msg) = VALUE ty_s_msg(
+          text = dyn_text( obj   = lo_item
+                                 names = `GET_MESSAGE_TEXT` )
+          type = dyn_text( obj   = lo_item
+                                 names = `SEVERITY,GET_SEVERITY` )
+          id   = dyn_text( obj   = lo_item
+                                 names = `ID,MESSAGE_ID,GET_MESSAGE_ID` )
+          no   = dyn_text( obj   = lo_item
+                                 names = `NUMBER,MESSAGE_NUMBER,GET_MESSAGE_NUMBER` )
+          v1   = dyn_text( obj   = lo_item
+                                 names = `VARIABLE_1,GET_MESSAGE_VARIABLE_1` )
+          v2   = dyn_text( obj   = lo_item
+                                 names = `VARIABLE_2,GET_MESSAGE_VARIABLE_2` )
+          v3   = dyn_text( obj   = lo_item
+                                 names = `VARIABLE_3,GET_MESSAGE_VARIABLE_3` )
+          v4   = dyn_text( obj   = lo_item
+                                 names = `VARIABLE_4,GET_MESSAGE_VARIABLE_4` )
+          timestampl = bal_cloud_stamp( dyn_text( obj   = lo_item
+                                                        names = `TIMESTAMP,GET_TIMESTAMP` ) ) ).
+      IF ls_msg-no CO `0123456789` AND ls_msg-no IS NOT INITIAL.
+        ls_msg-no = |{ CONV i( ls_msg-no ) WIDTH = 3 ALIGN = RIGHT PAD = `0` }|.
+      ENDIF.
+      INSERT ls_msg INTO TABLE result.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD bal_std_read_msgs.
+
+    DATA lv_fm     TYPE string.
+    DATA lr_single TYPE REF TO data.
+    DATA lr_msgh   TYPE REF TO data.
+    DATA lr_msg    TYPE REF TO data.
+    " generic: the table kinds of the DDIC types BAL_T_LOGH / BAL_T_MSGH
+    " are not ours to assume - a SORTED vs STANDARD mismatch is a dump
+    FIELD-SYMBOLS <handle> TYPE any.
+    FIELD-SYMBOLS <single> TYPE ANY TABLE.
+    FIELD-SYMBOLS <msgh>   TYPE ANY TABLE.
+    FIELD-SYMBOLS <mh>     TYPE any.
+    FIELD-SYMBOLS <msg>    TYPE any.
+
+    CREATE DATA lr_single TYPE ('BAL_T_LOGH').
+    ASSIGN lr_single->* TO <single>.
+    CREATE DATA lr_msgh TYPE ('BAL_T_MSGH').
+    ASSIGN lr_msgh->* TO <msgh>.
+    CREATE DATA lr_msg TYPE ('BAL_S_MSG').
+    ASSIGN lr_msg->* TO <msg>.
+
+    LOOP AT handles ASSIGNING <handle>.
+
+      CLEAR <single>.
+      INSERT <handle> INTO TABLE <single>.
+
+      CLEAR <msgh>.
+      lv_fm = `BAL_GLB_SEARCH_MSG`.
+      CALL FUNCTION lv_fm
+        EXPORTING
+          i_t_log_handle = <single>
+        IMPORTING
+          e_t_msg_handle = <msgh>
+        EXCEPTIONS
+          error_message  = 2
+          OTHERS         = 1.
+      IF sy-subrc <> 0.
+        CONTINUE.
+      ENDIF.
+
+      LOOP AT <msgh> ASSIGNING <mh>.
+        CLEAR <msg>.
+        lv_fm = `BAL_LOG_MSG_READ`.
+        CALL FUNCTION lv_fm
+          EXPORTING
+            i_s_msg_handle = <mh>
+          IMPORTING
+            e_s_msg        = <msg>
+          EXCEPTIONS
+            error_message  = 2
+            OTHERS         = 1.
+        IF sy-subrc = 0.
+          INSERT bal_std_map_msg( <msg> ) INTO TABLE result.
+        ENDIF.
+      ENDLOOP.
+
+    ENDLOOP.
 
   ENDMETHOD.
 
