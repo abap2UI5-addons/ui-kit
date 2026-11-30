@@ -119,6 +119,7 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
     DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
     popup = z2ui5_cl_ui5_view_builder=>factory(
                       )->ele( n = `FragmentDefinition` ns = `core`
                       )->a( n = `xmlns` v = `sap.m`
@@ -141,12 +142,14 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
                      )->a( n = `labelSpanS` v = `4`
                      )->a( n = `adjustLabelSpan` b = abap_false ).
 
-    form->ele( `Toolbar`
+    " one content aggregation - the toolbars separate the two groups in it
+    content = form->ele( n = `content` ns = `form` ).
+
+    content->ele( `Toolbar`
         )->tag( `Title`
         )->a( n = `text` v = `Variant` ).
 
-    form->ele( n = `content` ns = `form`
-        )->tag( `Label`
+    content->tag( `Label`
         )->a( n = `text` v = `Variant`
         )->tag( `Input`
         )->a( n = `value` v = client->_bind( ms_variant_save-name )
@@ -157,12 +160,11 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
         )->a( n = `value` v = client->_bind( ms_variant_save-description )
         )->a( n = `maxLength` v = |{ cv_descr_length }| ).
 
-    form->ele( `Toolbar`
+    content->ele( `Toolbar`
         )->tag( `Title`
         )->a( n = `text` v = `Save Options` ).
 
-    form->ele( n = `content` ns = `form`
-        )->tag( `Label`
+    content->tag( `Label`
         )->a( n = `text` v = `Default Variant`
         )->tag( `Switch`
         )->a( n = `type` v = `AcceptReject`
@@ -181,7 +183,7 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
         )->tag( `Button`
         )->a( n = `text` v = `Save`
         )->a( n = `press` v = client->_event( `DB_SAVE` )
-        )->a( n = `type` v = `Success`
+        )->a( n = `type` v = `Emphasized`
         )->a( n = `icon` v = `sap-icon://save` ).
 
     client->popup_display( popup->stringify( ) ).
