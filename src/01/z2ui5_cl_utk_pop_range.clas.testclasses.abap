@@ -2,7 +2,12 @@
 CLASS ltcl_client DEFINITION FINAL FOR TESTING.
 
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_client .
+    " partially: the double has to compile against the abap2UI5 release this
+    " repository is pinned to and against a newer one - a method the newer
+    " interface no longer has (_event_client, gone after 1.151.0) cannot be
+    " implemented there, one it still has need not be here. The 702 downport
+    " drops the addition and writes the methods that are missing then
+    INTERFACES z2ui5_if_client PARTIALLY IMPLEMENTED.
 
     DATA mv_init  TYPE abap_bool.
     DATA mv_event TYPE string.
@@ -45,9 +50,6 @@ CLASS ltcl_client IMPLEMENTATION.
     RETURN. " todo, implement method
   ENDMETHOD.
   METHOD z2ui5_if_client~_bind_path.
-    RETURN. " todo, implement method
-  ENDMETHOD.
-  METHOD z2ui5_if_client~_event_client.
     RETURN. " todo, implement method
   ENDMETHOD.
   METHOD z2ui5_if_client~message_toast_display.
