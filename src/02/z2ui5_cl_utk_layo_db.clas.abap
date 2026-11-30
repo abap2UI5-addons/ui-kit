@@ -3,7 +3,8 @@
 "! the name, UNAME empty when every user sees it, OWNER, PROTECTED, DEF,
 "! SCREEN_FORMAT, CHANGED_AT) and what it holds in DATA, serialized: the
 "! columns of a layout (lines of Z2UI5_UTK_S_LAYO_POS), the values of a
-"! variant (CONTROL cv_control_variant). Every read and write of the table
+"! variant (CONTROL cv_control_variant); a selection key of
+"! z2ui5_cl_utk_var_sel is a row too (CONTROL cv_control_selection). Every read and write of the table
 "! goes through this class, and so do the two rules all of them share:
 "! one default per scope (demote_defaults) and who may change a row of
 "! another user (check_change). It does not commit - the caller does.
@@ -13,6 +14,8 @@ CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
     "! CONTROL of the selection variants; a layout names its control there
     CONSTANTS cv_control_variant TYPE c LENGTH 15 VALUE 'VARIANT' ##NO_TEXT.
+    "! CONTROL of the selection keys of z2ui5_cl_utk_var_sel
+    CONSTANTS cv_control_selection TYPE c LENGTH 15 VALUE 'SELECTION' ##NO_TEXT.
     "! the screen format a layout without one is read as
     CONSTANTS cv_format_l        TYPE c LENGTH 1 VALUE 'L' ##NO_TEXT.
 
@@ -46,7 +49,8 @@ CLASS z2ui5_cl_utk_layo_db DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
     "! the rows the ranges select, ordered by guid - every range is
     "! optional, an empty one selects everything. variants: abap_false
-    "! leaves the selection variants out unless control asks for them
+    "! leaves the rows that are no layouts - the selection variants and the
+    "! selection keys - out unless control asks for them
     CLASS-METHODS select
       IMPORTING
         guid          TYPE ty_r_guid    OPTIONAL
@@ -176,16 +180,23 @@ CLASS z2ui5_cl_utk_layo_db IMPLEMENTATION.
 
     DATA lt_control TYPE ty_r_control.
     DATA ls_control LIKE LINE OF lt_control.
+    DATA lt_other   TYPE STANDARD TABLE OF ty_s_head-control WITH DEFAULT KEY.
+    DATA lv_other   LIKE LINE OF lt_other.
 
     lt_control = control.
     IF variants = abap_false.
-      " the variants only when control names them
-      ls_control-sign   = `E`.
-      ls_control-option = `EQ`.
-      ls_control-low    = cv_control_variant.
-      IF NOT line_exists( control[ sign = `I` option = `EQ` low = cv_control_variant ] ).
+      " the rows that are no layouts only when control names them
+      INSERT cv_control_variant INTO TABLE lt_other.
+      INSERT cv_control_selection INTO TABLE lt_other.
+      LOOP AT lt_other INTO lv_other.
+        IF line_exists( control[ sign = `I` option = `EQ` low = lv_other ] ).
+          CONTINUE.
+        ENDIF.
+        ls_control-sign   = `E`.
+        ls_control-option = `EQ`.
+        ls_control-low    = lv_other.
         INSERT ls_control INTO TABLE lt_control.
-      ENDIF.
+      ENDLOOP.
     ENDIF.
 
     SELECT * FROM z2ui5_utk1 INTO TABLE @result
