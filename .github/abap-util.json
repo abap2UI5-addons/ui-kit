@@ -1,6 +1,6 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "e22dd3251a034d6f14df09f06d64757c288c1be2",
+  "commit": "7a5fb6ef726d5dc45cb2fe074285eb3b65cc9dd6",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
@@ -173,6 +173,7 @@
       "master": "src/zabaputil_cl_util_util_context.clas.abap",
       "trimmed": true,
       "settled": {
+        "class_constructor": "sets only the attributes this trimmed copy keeps; the master also sets cv_typedescr_typekind_float, which no method here reads",
         "xml_srtti_parse_pair": "refuses a document that names a class other than the S-RTTI ones (xml_srtti_check_classes) before deserializing it, and a document without a type description - the history documents of app-sql-console come back from the database; to be synced back",
         "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows"
       },
