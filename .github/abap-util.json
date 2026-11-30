@@ -1,30 +1,30 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "eb79a19f2b215b4a9df87b8f6042b6fb349cdaac",
+  "commit": "e22dd3251a034d6f14df09f06d64757c288c1be2",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
-      "zabaputil_cl_util_context"
+      "zabaputil_cl_util_util_context"
     ],
     [
       "z2ui5_cx_utk_util_error",
-      "zabaputil_cx_util_error"
+      "zabaputil_cx_util_util_error"
     ],
     [
       "z2ui5_cl_utk_util_xlsx",
-      "zabaputil_cl_util_xlsx"
+      "zabaputil_cl_util_util_xlsx"
     ],
     [
       "z2ui5_cl_utk_util_db",
-      "zabaputil_cl_util_db"
+      "zabaputil_cl_util_util_db"
     ],
     [
       "z2ui5_cl_utk_util_http",
-      "zabaputil_cl_util_http"
+      "zabaputil_cl_util_util_http"
     ],
     [
       "z2ui5_cl_utk_util_ai",
-      "zabaputil_cl_util_ai"
+      "zabaputil_cl_util_util_ai"
     ],
     [
       "z2ui5_utk4",
@@ -32,85 +32,145 @@
     ],
     [
       "z2ui5_if_utk_ajs_filter",
-      "zabaputil_if_ajson_filter"
+      "zabaputil_if_util_ajs_filter"
     ],
     [
       "z2ui5_if_utk_ajs_types",
-      "zabaputil_if_ajson_types"
+      "zabaputil_if_util_ajs_types"
     ],
     [
       "z2ui5_if_utk_ajs_rinit",
-      "zabaputil_if_ajson_refinit"
+      "zabaputil_if_util_ajs_rinit"
     ],
     [
       "z2ui5_cx_utk_ajs_error",
-      "zabaputil_cx_ajson_error"
+      "zabaputil_cx_util_ajs_error"
     ],
     [
       "z2ui5_if_utk_ajs_map",
-      "zabaputil_if_ajson_mapping"
+      "zabaputil_if_util_ajs_map"
     ],
     [
       "z2ui5_cl_utk_ajs",
-      "zabaputil_cl_ajson"
+      "zabaputil_cl_util_ajs"
     ],
     [
       "z2ui5_if_utk_ajs",
-      "zabaputil_if_ajson"
+      "zabaputil_if_util_ajs"
     ],
     [
       "z2ui5_cl_utk_srt_complex",
-      "zabaputil_cl_srt_complexdescr"
+      "zabaputil_cl_util_srt_complex"
     ],
     [
       "z2ui5_cl_utk_srt_struct",
-      "zabaputil_cl_srt_structdescr"
+      "zabaputil_cl_util_srt_struct"
     ],
     [
       "z2ui5_cl_utk_srt_object",
-      "zabaputil_cl_srt_objectdescr"
+      "zabaputil_cl_util_srt_object"
     ],
     [
       "z2ui5_cl_utk_srt_table",
-      "zabaputil_cl_srt_tabledescr"
+      "zabaputil_cl_util_srt_table"
     ],
     [
       "z2ui5_cl_utk_srt_class",
-      "zabaputil_cl_srt_classdescr"
+      "zabaputil_cl_util_srt_class"
     ],
     [
       "z2ui5_cl_utk_srt_aunit",
-      "zabaputil_cl_srt_aunit"
+      "zabaputil_cl_util_srt_aunit"
     ],
     [
       "z2ui5_cl_utk_srt_type",
-      "zabaputil_cl_srt_typedescr"
+      "zabaputil_cl_util_srt_type"
     ],
     [
       "z2ui5_cl_utk_srt_data",
-      "zabaputil_cl_srt_datadescr"
+      "zabaputil_cl_util_srt_data"
     ],
     [
       "z2ui5_cl_utk_srt_elem",
-      "zabaputil_cl_srt_elemdescr"
+      "zabaputil_cl_util_srt_elem"
     ],
     [
       "z2ui5_cl_utk_srt_intf",
-      "zabaputil_cl_srt_intfdescr"
+      "zabaputil_cl_util_srt_intf"
     ],
     [
       "z2ui5_cl_utk_srt_ref",
-      "zabaputil_cl_srt_refdescr"
+      "zabaputil_cl_util_srt_ref"
     ],
     [
       "z2ui5_cx_utk_srt",
-      "zabaputil_cx_srt"
+      "zabaputil_cx_util_srt"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_font_std",
+      "zabaputil_cl_util_pdf_font_std"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_font_ttf",
+      "zabaputil_cl_util_pdf_font_ttf"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_barcode",
+      "zabaputil_cl_util_pdf_barcode"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_layout",
+      "zabaputil_cl_util_pdf_layout"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_writer",
+      "zabaputil_cl_util_pdf_writer"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_reader",
+      "zabaputil_cl_util_pdf_reader"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_source",
+      "zabaputil_cl_util_pdf_source"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_image",
+      "zabaputil_cl_util_pdf_image"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_crypt",
+      "zabaputil_cl_util_pdf_crypt"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_page",
+      "zabaputil_cl_util_pdf_page"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_demo",
+      "zabaputil_cl_util_pdf_demo"
+    ],
+    [
+      "z2ui5_if_utk_pdf_font",
+      "zabaputil_if_util_pdf_font"
+    ],
+    [
+      "z2ui5_cl_utk_pdf_form",
+      "zabaputil_cl_util_pdf_form"
+    ],
+    [
+      "z2ui5_if_utk_pdf_data",
+      "zabaputil_if_util_pdf_data"
+    ],
+    [
+      "z2ui5_cl_utk_pdf",
+      "zabaputil_cl_util_pdf"
     ]
   ],
   "copies": [
     {
       "copy": "src/00/z2ui5_cl_utk_util_context.clas.abap",
-      "master": "src/zabaputil_cl_util_context.clas.abap",
+      "master": "src/zabaputil_cl_util_util_context.clas.abap",
       "trimmed": true,
       "settled": {
         "xml_srtti_parse_pair": "refuses a document that names a class other than the S-RTTI ones (xml_srtti_check_classes) before deserializing it, and a document without a type description - the history documents of app-sql-console come back from the database; to be synced back",
@@ -123,24 +183,84 @@
     },
     {
       "copy": "src/00/z2ui5_cl_utk_util_xlsx.clas.abap",
-      "master": "src/zabaputil_cl_util_xlsx.clas.abap"
+      "master": "src/zabaputil_cl_util_util_xlsx.clas.abap"
     },
     {
       "copy": "src/00/z2ui5_cl_utk_util_db.clas.abap",
-      "master": "src/zabaputil_cl_util_db.clas.abap",
+      "master": "src/zabaputil_cl_util_util_db.clas.abap",
       "trimmed": true
     },
     {
       "copy": "src/00/z2ui5_cx_utk_util_error.clas.abap",
-      "master": "src/zabaputil_cx_util_error.clas.abap"
+      "master": "src/zabaputil_cx_util_util_error.clas.abap"
     },
     {
       "copy": "src/00/z2ui5_cl_utk_util_http.clas.abap",
-      "master": "src/zabaputil_cl_util_http.clas.abap"
+      "master": "src/zabaputil_cl_util_util_http.clas.abap"
     },
     {
       "copy": "src/00/z2ui5_cl_utk_util_ai.clas.abap",
-      "master": "src/zabaputil_cl_util_ai.clas.abap"
+      "master": "src/zabaputil_cl_util_util_ai.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_font_std.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_font_std.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_font_ttf.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_font_ttf.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_barcode.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_barcode.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_layout.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_layout.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_writer.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_writer.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_reader.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_reader.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_source.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_source.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_image.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_image.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_crypt.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_crypt.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_page.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_page.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_demo.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_demo.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_if_utk_pdf_font.intf.abap",
+      "master": "src/01/zabaputil_if_util_pdf_font.intf.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf_form.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf_form.clas.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_if_utk_pdf_data.intf.abap",
+      "master": "src/01/zabaputil_if_util_pdf_data.intf.abap"
+    },
+    {
+      "copy": "src/00/03/z2ui5_cl_utk_pdf.clas.abap",
+      "master": "src/01/zabaputil_cl_util_pdf.clas.abap"
     }
   ]
 }
