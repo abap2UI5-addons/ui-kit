@@ -1,6 +1,6 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "a0e66da5b8b795c59f19a7a1e0d23d36abadca0d",
+  "commit": "eb79a19f2b215b4a9df87b8f6042b6fb349cdaac",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
