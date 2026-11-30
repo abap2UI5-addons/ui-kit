@@ -8840,21 +8840,16 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   METHOD bal_cloud_stamp.
 
-    " a packed time stamp or an ISO text - the digits in their order. The
-    " characters instead of a regex: PCRE is not on 7.02, POSIX is deprecated
-    " and not for ABAP Cloud
-    DATA(lv_text) = |{ val }|.
-    DATA(lv_length) = strlen( lv_text ).
-    DATA(lv_digits) = ``.
-    DATA(lv_pos) = 0.
-    WHILE lv_pos < lv_length.
-      DATA(lv_char) = substring( val = lv_text
-                                 off = lv_pos
-                                 len = 1 ).
-      IF lv_char CO `0123456789`.
-        lv_digits = lv_digits && lv_char.
+    " a packed time stamp or an ISO text - the digits in their order
+    " (no regex: POSIX is deprecated, PCRE is not there before 7.55)
+    DATA lv_digits TYPE string.
+    DATA(lv_text) = CONV string( val ).
+    DATA(lv_off) = 0.
+    WHILE lv_off < strlen( lv_text ).
+      IF lv_text+lv_off(1) CA `0123456789`.
+        lv_digits = lv_digits && lv_text+lv_off(1).
       ENDIF.
-      lv_pos = lv_pos + 1.
+      lv_off = lv_off + 1.
     ENDWHILE.
     IF strlen( lv_digits ) < 14.
       RETURN.
@@ -10400,7 +10395,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
           ENDIF.
           IF lv_base CP `DEQUEUE_*`.
             " _WAIT is a parameter of the enqueue only
-            DELETE lt_extra WHERE name = '_WAIT'.
+            DELETE lt_extra WHERE name = CONV abap_parmname( `_WAIT` ).
           ENDIF.
           DATA(lo_lock) = dyn_call_obj( class_name = `CL_ABAP_LOCK_OBJECT_FACTORY`
                                         name       = `GET_INSTANCE`
