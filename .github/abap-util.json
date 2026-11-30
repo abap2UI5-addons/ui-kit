@@ -1,6 +1,6 @@
 {
   "master": "abap-util/abap-util",
-  "commit": "079366488c3673c370f7fe266906313789f8cf70",
+  "commit": "a0e66da5b8b795c59f19a7a1e0d23d36abadca0d",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
@@ -114,10 +114,7 @@
       "trimmed": true,
       "settled": {
         "xml_srtti_parse_pair": "refuses a document that names a class other than the S-RTTI ones (xml_srtti_check_classes) before deserializing it, and a document without a type description - the history documents of app-sql-console come back from the database; to be synced back",
-        "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows",
-        "changdoc_read": "hands CHANGEDOCUMENT_READ a field symbol typed STANDARD TABLE - a TABLES parameter takes no ANY TABLE, the class did not activate on a system; to be synced back",
-        "lock_call_function": "DELETE ... WHERE name = '_WAIT' with a character literal, typed as the component it is compared with (a syntax check warning); to be synced back",
-        "bal_cloud_stamp": "takes the digits character by character instead of with a POSIX regex, which is deprecated and not for ABAP Cloud; to be synced back"
+        "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows"
       },
       "own": {
         "xml_srtti_check_classes": "the class allow-list behind xml_srtti_parse_pair; not in the master yet - to be synced back",
