@@ -51,11 +51,10 @@
   ],
 
   // render-error: views the headless render cannot load - the image editor
-  // (SAPUI5 only), a CL_DEMO_OUTPUT page, a script loader and a PDF frame
+  // (SAPUI5 only), a CL_DEMO_OUTPUT page and a PDF frame
   "rules": {
-    // main is 7.02 code generated with abaplint: 7.02 has neither xsdbool( )
-    // nor a predicative method call, so the downport writes boolc( ) and
-    // IF client->check_on_init( ) IS NOT INITIAL - by design here
+    // the code still carries boolc( ) and IF client->check_on_init( ) IS
+    // NOT INITIAL from its 7.02 days (AGENTS.md); new code may write either
     "boolc-instead-of-xsdbool": false,
     "lifecycle-is-initial": false,
     "render-error": {

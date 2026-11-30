@@ -200,11 +200,19 @@ Installed alongside via abapGit; declared in the abaplint configs:
   clones the core at the pin of `abaplint.jsonc`) and the unit runner
   (`.github/scripts/unit.mjs`) carry the pin; read and move it only with
   `scripts/core-pin.mjs` (`get` fails when they disagree). `bump-deps.yaml`
-  moves it monthly to the newest release, in its one pull request whose
+  moves it monthly to `core-pin.mjs next`, in its one pull request whose
   checks run against it (`bump-core.yaml` does it alone, by hand), and the
   scheduled run of `ci` checks once against the core's `main` as the canary
-  (`core-pin.mjs set main`, never committed). Do not drop the key: abaplint
-  then clones `main` silently.
+  (`core-pin.mjs set main`). Do not drop the key: abaplint
+  then clones `main` silently. **The pin is `main` for now, then at least
+  1.152.0:** the client double in
+  `z2ui5_cl_utk_pop_range.clas.testclasses.abap` implements every method of
+  `z2ui5_if_client` (no PARTIALLY IMPLEMENTED), so it follows the interface
+  of the pinned core exactly; the core's `main` removed `_event_client`,
+  1.151.0 still has it. So the pin is `main` (committed, `702` in the 7.02
+  config) until 1.152.0 is released: `core-pin.mjs next`, which
+  `bump-deps.yaml` and `bump-core.yaml` use, answers `main` while the newest
+  release is older than its `MIN_RELEASE`, and that release once it exists.
 
 ## Coding Style
 
