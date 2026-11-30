@@ -35,9 +35,10 @@
     "check_syntax": true,
     "global_class": true,
     // a style rule: the abap-util copies stay as abap-util ships them
-    // (AGENTS.md, Utility Access) - the master declares inline
+    // (AGENTS.md, Utility Access), the PDF copies in src/00/03 too - the
+    // master declares inline
     "definitions_top": {
-      "exclude": ["/src/00/z2ui5_cl_utk_util_", "/src/00/z2ui5_cx_utk_util_"]
+      "exclude": ["/src/00/z2ui5_cl_utk_util_", "/src/00/z2ui5_cx_utk_util_", "/src/00/03/"]
     },
     "implement_methods": true,
     "method_implemented_twice": true,

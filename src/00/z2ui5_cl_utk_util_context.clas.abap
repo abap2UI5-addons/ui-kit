@@ -427,6 +427,10 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    CLASS-METHODS x_raise
+      IMPORTING
+        v TYPE clike DEFAULT `CX_SY_SUBRC`.
+
 
 
 
@@ -569,6 +573,34 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
     CLASS-METHODS rtti_create_tab_by_comps
       IMPORTING
         val           TYPE abap_component_tab
+      RETURNING
+        VALUE(result) TYPE REF TO data.
+
+    "! A type of the dictionary - a data element, a structure, a table type
+    "! - or of a class (ZCL_X=>TY_S_ROW) as nodes. The components of an
+    "! include are components of the structure; a reference is left out.
+    "! Empty where the system has no such data type, as a runtime without a
+    "! dictionary has none
+    "! @parameter val   | the name of the type
+    "! @parameter depth | the levels of structures and tables read below the
+    "!                    type itself
+    CLASS-METHODS rtti_get_t_type_node_by_name
+      IMPORTING
+        val           TYPE clike
+        depth         TYPE i DEFAULT 4
+      RETURNING
+        VALUE(result) TYPE ty_t_type_node.
+
+    "! Data of a type given as nodes, as rtti_get_t_type_node_by_name reads
+    "! them or a caller builds them: a structure of its components, a table
+    "! of its row, an elementary type of its type, length and decimals - a
+    "! type without a length gets the default of the language, P 8 with its
+    "! decimals. A structure without a component, a D the system does not
+    "! know and an elementary type it cannot create are a STRING. Unbound
+    "! without a node of parent 0
+    CLASS-METHODS rtti_create_data_by_nodes
+      IMPORTING
+        val           TYPE ty_t_type_node
       RETURNING
         VALUE(result) TYPE REF TO data.
 
@@ -789,6 +821,16 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE abap_bool.
 
+    " ========== String Extras ==========
+
+    CLASS-METHODS c_pad_left
+      IMPORTING
+        val           TYPE clike
+        len           TYPE i
+        pad           TYPE c DEFAULT '0'
+      RETURNING
+        VALUE(result) TYPE string.
+
 
 
 
@@ -812,6 +854,27 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         val           TYPE clike
       RETURNING
         VALUE(result) TYPE decfloat34.
+
+    "! Builds a GS1 element string from AI/value pairs - the inverse of
+    "! barcode_gs1_parse. A group separator is inserted after every
+    "! variable-length field that is followed by another field.
+    "! @parameter separator      | separator instead of GS (ASCII 29)
+    "! @parameter human_readable | abap_true: `(01)...(10)...` for the label text
+    CLASS-METHODS barcode_gs1_build
+      IMPORTING
+        t_gs1          TYPE ty_t_gs1
+        separator      TYPE clike     OPTIONAL
+        human_readable TYPE abap_bool DEFAULT abap_false
+      RETURNING
+        VALUE(result)  TYPE string.
+
+    "! The GS1 check digit (modulo 10, weights 3-1 from the right) for the
+    "! digits of a GTIN-8/12/13/14, GLN, SSCC etc. without the check digit.
+    CLASS-METHODS barcode_gs1_calc_check_digit
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
 
     " ========== i18n / Text Resolution ==========
 
@@ -2506,6 +2569,47 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         value       TYPE string
         t_attribute TYPE ty_t_xml_attribute.
 
+    "! DEFLATE (RFC 1951) of bytes, without any header - what CL_ABAP_GZIP
+    "! writes. The class is released on ABAP Cloud and there on every
+    "! release down to 7.02
+    CLASS-METHODS gzip_compress
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
+
+    "! The bytes of a DEFLATE stream (RFC 1951, no header)
+    CLASS-METHODS gzip_decompress
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
+
+    "! A zlib stream (RFC 1950): the two header bytes 78 9C, the DEFLATE
+    "! data and the Adler-32 of the input. This is what a PDF stream with
+    "! the filter FlateDecode and the IDAT chunks of a PNG hold
+    CLASS-METHODS zlib_compress
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
+
+    "! The bytes of a zlib stream (RFC 1950). The checksum at its end is
+    "! not verified
+    CLASS-METHODS zlib_decompress
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
+
+    "! Adler-32 of bytes, as four bytes in network byte order - the
+    "! checksum that ends a zlib stream. Plain ABAP
+    CLASS-METHODS hash_adler32
+      IMPORTING
+        val           TYPE xstring
+      RETURNING
+        VALUE(result) TYPE xstring.
+
 
 
 
@@ -2554,6 +2658,14 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         val           TYPE clike
       RETURNING
         VALUE(result) TYPE string.
+
+    CLASS-METHODS num_round
+      IMPORTING
+        val           TYPE decfloat34
+        decimals      TYPE i DEFAULT 0
+        mode          TYPE clike DEFAULT `HALF_UP`
+      RETURNING
+        VALUE(result) TYPE decfloat34.
 
 
 
@@ -2607,6 +2719,53 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
       EXPORTING
         date TYPE d
         time TYPE t.
+
+    CLASS-METHODS cur_get_decimals
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE i.
+
+    CLASS-METHODS cur_amount_to_external
+      IMPORTING
+        val           TYPE decfloat34
+        currency      TYPE clike OPTIONAL
+        decimals      TYPE i DEFAULT -1
+      RETURNING
+        VALUE(result) TYPE decfloat34.
+
+    "! A value as the current user reads it: a date or a time in the
+    "! user's format (DATE = USER, TIME = USER), a number with the user's
+    "! separators (NUMBER = USER). With a currency the value is an amount
+    "! as the database keeps it (two decimals, cur_amount_to_external) and
+    "! is shown with the currency's decimals; with a unit a quantity is
+    "! shown with the unit's decimals, or without the zeros at its end
+    "! when the unit is not known. decimals overrides both. A text, or a
+    "! number of a type that is no number, comes back as it is.
+    CLASS-METHODS conv_get_text_by_user
+      IMPORTING
+        val           TYPE any
+        currency      TYPE clike OPTIONAL
+        unit          TYPE clike OPTIONAL
+        decimals      TYPE i DEFAULT -1
+      RETURNING
+        VALUE(result) TYPE string.
+
+    CLASS-METHODS hash_calculate
+      IMPORTING
+        val           TYPE clike
+        algorithm     TYPE clike DEFAULT `SHA256`
+      RETURNING
+        VALUE(result) TYPE string.
+
+    "! The hash of bytes, as bytes - MD5, SHA1, SHA256, ... as
+    "! CL_ABAP_MESSAGE_DIGEST knows them; raises HASH_CALCULATION_FAILED
+    CLASS-METHODS hash_calculate_raw
+      IMPORTING
+        val           TYPE xstring
+        algorithm     TYPE clike DEFAULT `SHA256`
+      RETURNING
+        VALUE(result) TYPE xstring.
 
 
 
@@ -2772,6 +2931,36 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
     CLASS-METHODS hash_string
       IMPORTING
         val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
+
+    " abap_true when the class exists AND implements the interface. The
+    " question to ask before a CREATE OBJECT ... TYPE (name) whose name came
+    " from outside (a URL parameter, a hash route, a typed-in class name):
+    " answered from the class descriptor, which loads and instantiates
+    " nothing, so a class that is no app is refused before its class pool
+    " is ever touched. The descriptor's list carries the interfaces a
+    " superclass implements as well, so an app that inherits its
+    " z2ui5_if_app passes. abap_false for a name that is not a class at all
+    " (an interface, a data type, nothing)
+    CLASS-METHODS rtti_check_class_impl_intf
+      IMPORTING
+        class         TYPE clike
+        intf          TYPE clike
+      RETURNING
+        VALUE(result) TYPE abap_bool.
+
+    " the name of the class or interface an UNBOUND object reference
+    " variable is typed with, upper case: `DATA li TYPE REF TO zif_any.`
+    " answers `ZIF_ANY`. The way to hand an object name to a dynamic lookup
+    " without spelling it as a string literal - the declaration is a
+    " reference the compiler, abaplint and a namespace rename (`abaplint
+    " --rename`) all see and rewrite, a literal is none of the three. Pass
+    " the variable unbound: the transpiled runtime describes a bound one by
+    " the class of the object it points to
+    CLASS-METHODS rtti_get_ref_type_name
+      IMPORTING
+        val           TYPE any
       RETURNING
         VALUE(result) TYPE string.
 
@@ -3091,6 +3280,34 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         classtype TYPE clike
         template  TYPE clike.
 
+    " a type and what it is made of as nodes, behind the nodes there are
+    CLASS-METHODS rtti_type_node_add
+      IMPORTING
+        type   TYPE REF TO cl_abap_datadescr
+        parent TYPE i
+        name   TYPE string
+        depth  TYPE i
+      CHANGING
+        result TYPE ty_t_type_node.
+
+    " the components of a structure as nodes of the parent - those of an
+    " include too
+    CLASS-METHODS rtti_type_node_comps
+      IMPORTING
+        type   TYPE REF TO cl_abap_structdescr
+        parent TYPE i
+        depth  TYPE i
+      CHANGING
+        result TYPE ty_t_type_node.
+
+    " the run time type of a node and of the nodes below it
+    CLASS-METHODS rtti_type_node_descr
+      IMPORTING
+        val           TYPE ty_t_type_node
+        id            TYPE i
+      RETURNING
+        VALUE(result) TYPE REF TO cl_abap_datadescr.
+
 
 
 
@@ -3197,6 +3414,17 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         value         TYPE any OPTIONAL
       RETURNING
         VALUE(result) TYPE REF TO data.
+
+    CLASS-METHODS barcode_gs1_get_rules
+      RETURNING
+        VALUE(result) TYPE ty_t_gs1_rule.
+
+    " the rule of the AI val starts with, initial if there is none
+    CLASS-METHODS barcode_gs1_find_rule
+      IMPORTING
+        val           TYPE string
+      RETURNING
+        VALUE(result) TYPE ty_s_gs1_rule.
 
 
 
@@ -4870,6 +5098,14 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD x_raise.
+
+    RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+      EXPORTING
+        val = v.
+
+  ENDMETHOD.
+
   METHOD rtti_get_t_attri_by_table_name.
 
     DATA lo_obj    TYPE REF TO cl_abap_typedescr.
@@ -5299,6 +5535,281 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD rtti_get_t_type_node_by_name.
+
+    DATA lv_name TYPE string.
+    DATA lo_type TYPE REF TO cl_abap_typedescr.
+    DATA lo_data TYPE REF TO cl_abap_datadescr.
+
+    lv_name = to_upper( condense( val ) ).
+    IF lv_name IS INITIAL.
+      RETURN.
+    ENDIF.
+    " the non-functional form: an unknown name comes back as sy-subrc
+    cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = lv_name
+                                         RECEIVING  p_descr_ref    = lo_type
+                                         EXCEPTIONS type_not_found = 1
+                                                    OTHERS         = 2 ).
+    IF sy-subrc <> 0 OR lo_type IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    IF    lo_type->kind <> cl_abap_typedescr=>kind_elem
+      AND lo_type->kind <> cl_abap_typedescr=>kind_struct
+      AND lo_type->kind <> cl_abap_typedescr=>kind_table.
+      RETURN.
+    ENDIF.
+    lo_data ?= lo_type.
+    rtti_type_node_add( EXPORTING type   = lo_data
+                                  parent = 0
+                                  name   = ``
+                                  depth  = depth
+                        CHANGING  result = result ).
+
+  ENDMETHOD.
+
+  METHOD rtti_type_node_add.
+
+    DATA ls_node      TYPE ty_s_type_node.
+    DATA lo_structure TYPE REF TO cl_abap_structdescr.
+    DATA lo_table     TYPE REF TO cl_abap_tabledescr.
+    DATA lo_element   TYPE REF TO cl_abap_elemdescr.
+
+    CASE type->kind.
+
+      WHEN cl_abap_typedescr=>kind_struct.
+        ls_node-id     = lines( result ) + 1.
+        ls_node-parent = parent.
+        ls_node-name   = name.
+        ls_node-kind   = `S`.
+        INSERT ls_node INTO TABLE result.
+        IF depth < 0.
+          RETURN.
+        ENDIF.
+        lo_structure ?= type.
+        rtti_type_node_comps( EXPORTING type   = lo_structure
+                                        parent = ls_node-id
+                                        depth  = depth - 1
+                              CHANGING  result = result ).
+
+      WHEN cl_abap_typedescr=>kind_table.
+        ls_node-id     = lines( result ) + 1.
+        ls_node-parent = parent.
+        ls_node-name   = name.
+        ls_node-kind   = `T`.
+        INSERT ls_node INTO TABLE result.
+        IF depth < 0.
+          RETURN.
+        ENDIF.
+        lo_table ?= type.
+        rtti_type_node_add( EXPORTING type   = lo_table->get_table_line_type( )
+                                      parent = ls_node-id
+                                      name   = ``
+                                      depth  = depth - 1
+                            CHANGING  result = result ).
+
+      WHEN cl_abap_typedescr=>kind_elem.
+        lo_element ?= type.
+        ls_node-id       = lines( result ) + 1.
+        ls_node-parent   = parent.
+        ls_node-name     = name.
+        ls_node-kind     = `E`.
+        ls_node-decimals = lo_element->decimals.
+        CASE lo_element->type_kind.
+          WHEN cl_abap_typedescr=>typekind_char.
+            ls_node-type   = `C`.
+            ls_node-length = lo_element->output_length.
+          WHEN cl_abap_typedescr=>typekind_num.
+            ls_node-type   = `N`.
+            ls_node-length = lo_element->output_length.
+          WHEN cl_abap_typedescr=>typekind_packed.
+            ls_node-type   = `P`.
+            ls_node-length = lo_element->length.
+          WHEN cl_abap_typedescr=>typekind_hex.
+            ls_node-type   = `X`.
+            ls_node-length = lo_element->length.
+          WHEN cl_abap_typedescr=>typekind_date.
+            ls_node-type = `D`.
+          WHEN cl_abap_typedescr=>typekind_time.
+            ls_node-type = `T`.
+          WHEN cl_abap_typedescr=>typekind_float.
+            ls_node-type = `F`.
+          WHEN cl_abap_typedescr=>typekind_int.
+            ls_node-type = `I`.
+          WHEN cl_abap_typedescr=>typekind_int1.
+            ls_node-type = `INT1`.
+          WHEN cl_abap_typedescr=>typekind_int2.
+            ls_node-type = `INT2`.
+          WHEN cl_abap_typedescr=>typekind_string.
+            ls_node-type = `STRING`.
+          WHEN cl_abap_typedescr=>typekind_xstring.
+            ls_node-type = `XSTRING`.
+          WHEN cl_abap_typedescr=>typekind_decfloat16.
+            ls_node-type = `DECFLOAT16`.
+          WHEN cl_abap_typedescr=>typekind_decfloat34.
+            ls_node-type = `DECFLOAT34`.
+          " the kinds of INT8 and UTCLONG by their value: their constants
+          " are younger than release 7.02
+          WHEN '8'.
+            ls_node-type = `INT8`.
+          WHEN 'p'.
+            ls_node-type = `UTCLONG`.
+          WHEN OTHERS.
+            CLEAR ls_node-type.
+        ENDCASE.
+        INSERT ls_node INTO TABLE result.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
+  METHOD rtti_type_node_comps.
+
+    DATA lt_component TYPE cl_abap_structdescr=>component_table.
+    DATA ls_component TYPE LINE OF cl_abap_structdescr=>component_table.
+    DATA lo_include   TYPE REF TO cl_abap_structdescr.
+
+    lt_component = type->get_components( ).
+    LOOP AT lt_component INTO ls_component.
+      IF ls_component-as_include = abap_true.
+        " the components of an include are those of the structure
+        lo_include ?= ls_component-type.
+        rtti_type_node_comps( EXPORTING type   = lo_include
+                                        parent = parent
+                                        depth  = depth
+                              CHANGING  result = result ).
+      ELSE.
+        rtti_type_node_add( EXPORTING type   = ls_component-type
+                                      parent = parent
+                                      name   = ls_component-name
+                                      depth  = depth
+                            CHANGING  result = result ).
+      ENDIF.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD rtti_create_data_by_nodes.
+
+    DATA ls_node TYPE ty_s_type_node.
+    DATA lo_type TYPE REF TO cl_abap_datadescr.
+
+    LOOP AT val INTO ls_node WHERE parent = 0.
+      EXIT.
+    ENDLOOP.
+    IF ls_node-id IS INITIAL.
+      RETURN.
+    ENDIF.
+    lo_type = rtti_type_node_descr( val = val
+                                    id  = ls_node-id ).
+    CREATE DATA result TYPE HANDLE lo_type.
+
+  ENDMETHOD.
+
+  METHOD rtti_type_node_descr.
+
+    DATA ls_node      TYPE ty_s_type_node.
+    DATA ls_child     TYPE ty_s_type_node.
+    DATA lt_component TYPE cl_abap_structdescr=>component_table.
+    DATA ls_component TYPE LINE OF cl_abap_structdescr=>component_table.
+    DATA lo_type      TYPE REF TO cl_abap_typedescr.
+    DATA lv_length    TYPE i.
+    DATA lv_type      TYPE string.
+
+    IF NOT line_exists( val[ id = id ] ).
+      result = cl_abap_elemdescr=>get_string( ).
+      RETURN.
+    ENDIF.
+    ls_node = val[ id = id ].
+
+    CASE ls_node-kind.
+
+      WHEN `S`.
+        LOOP AT val INTO ls_child WHERE parent = ls_node-id.
+          IF ls_child-name IS INITIAL OR line_exists( lt_component[ name = to_upper( ls_child-name ) ] ).
+            CONTINUE.
+          ENDIF.
+          CLEAR ls_component.
+          ls_component-name = to_upper( ls_child-name ).
+          ls_component-type = rtti_type_node_descr( val = val
+                                                    id  = ls_child-id ).
+          INSERT ls_component INTO TABLE lt_component.
+        ENDLOOP.
+        IF lt_component IS INITIAL.
+          result = cl_abap_elemdescr=>get_string( ).
+        ELSE.
+          result = cl_abap_structdescr=>create( lt_component ).
+        ENDIF.
+
+      WHEN `T`.
+        CLEAR ls_child.
+        LOOP AT val INTO ls_child WHERE parent = ls_node-id.
+          EXIT.
+        ENDLOOP.
+        IF ls_child-id IS NOT INITIAL.
+          result = cl_abap_tabledescr=>create( rtti_type_node_descr( val = val
+                                                                     id  = ls_child-id ) ).
+        ELSE.
+          result = cl_abap_tabledescr=>create( cl_abap_elemdescr=>get_string( ) ).
+        ENDIF.
+
+      WHEN `D`.
+        lv_type = to_upper( ls_node-type ).
+        cl_abap_typedescr=>describe_by_name( EXPORTING  p_name         = lv_type
+                                             RECEIVING  p_descr_ref    = lo_type
+                                             EXCEPTIONS type_not_found = 1
+                                                        OTHERS         = 2 ).
+        IF sy-subrc = 0 AND lo_type IS BOUND
+            AND ( lo_type->kind = cl_abap_typedescr=>kind_elem
+               OR lo_type->kind = cl_abap_typedescr=>kind_struct
+               OR lo_type->kind = cl_abap_typedescr=>kind_table ).
+          result ?= lo_type.
+        ELSE.
+          result = cl_abap_elemdescr=>get_string( ).
+        ENDIF.
+
+      WHEN OTHERS.
+        lv_length = ls_node-length.
+        lv_type = to_upper( ls_node-type ).
+        CASE lv_type.
+          WHEN `C`.
+            IF lv_length <= 0.
+              lv_length = 1.
+            ENDIF.
+            result = cl_abap_elemdescr=>get_c( lv_length ).
+          WHEN `N`.
+            IF lv_length <= 0.
+              lv_length = 1.
+            ENDIF.
+            result = cl_abap_elemdescr=>get_n( lv_length ).
+          WHEN `X`.
+            IF lv_length <= 0.
+              lv_length = 1.
+            ENDIF.
+            result = cl_abap_elemdescr=>get_x( lv_length ).
+          WHEN `P`.
+            IF lv_length <= 0.
+              lv_length = 8.
+            ENDIF.
+            result = cl_abap_elemdescr=>get_p( p_length   = lv_length
+                                               p_decimals = ls_node-decimals ).
+          WHEN `D`.
+            result = cl_abap_elemdescr=>get_d( ).
+          WHEN `T`.
+            result = cl_abap_elemdescr=>get_t( ).
+          WHEN `F`.
+            result = cl_abap_elemdescr=>get_f( ).
+          WHEN `I` OR `INT1` OR `INT2` OR `INT8`.
+            result = cl_abap_elemdescr=>get_i( ).
+          WHEN `XSTRING`.
+            result = cl_abap_elemdescr=>get_xstring( ).
+          WHEN OTHERS.
+            result = cl_abap_elemdescr=>get_string( ).
+        ENDCASE.
+
+    ENDCASE.
+
+  ENDMETHOD.
+
   METHOD rtti_create_tab_by_name.
 
     " type_not_found is a classic exception: called functionally, an unknown
@@ -5504,6 +6015,20 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
     " its padding along - neither is what the value says
     result = c_trim( result ).
 
+  ENDMETHOD.
+
+  METHOD c_pad_left.
+    result = val.
+    DATA(lv_missing) = len - strlen( result ).
+    IF lv_missing <= 0.
+      RETURN.
+    ENDIF.
+    " pad is TYPE c - space value would be trimmed by && (same as c_pad_right fix)
+    DATA(lv_pad) = COND string( WHEN pad IS INITIAL THEN ` ` ELSE CONV #( pad ) ).
+    " exactly the missing characters, also for a pad of several characters
+    result = substring( val = repeat( val = lv_pad
+                                      occ = lv_missing )
+                        len = lv_missing ) && result.
   ENDMETHOD.
 
   METHOD conv_string_to_number.
@@ -10976,6 +11501,122 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD gzip_compress.
+
+    DATA lv_class TYPE c LENGTH 12.
+
+    TRY.
+
+        lv_class = `CL_ABAP_GZIP`.
+        CALL METHOD (lv_class)=>compress_binary
+          EXPORTING
+            raw_in   = val
+          IMPORTING
+            gzip_out = result.
+
+      CATCH cx_root INTO DATA(x).
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = x.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD gzip_decompress.
+
+    DATA lv_class TYPE c LENGTH 12.
+
+    TRY.
+
+        lv_class = `CL_ABAP_GZIP`.
+        CALL METHOD (lv_class)=>decompress_binary
+          EXPORTING
+            gzip_in = val
+          IMPORTING
+            raw_out = result.
+
+      CATCH cx_root INTO DATA(x).
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error EXPORTING val = x.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD zlib_compress.
+
+    " an xstring has no append operator: the three parts in hex, then one
+    " conversion (conv_get_xstring_by_bintab does the same)
+    DATA lv_hex TYPE string.
+
+    lv_hex = `789C` && CONV string( gzip_compress( val ) ) && CONV string( hash_adler32( val ) ).
+    result = lv_hex.
+
+  ENDMETHOD.
+
+  METHOD zlib_decompress.
+
+    DATA lv_cmf TYPE i.
+    DATA lv_flg TYPE i.
+    DATA lv_off TYPE i VALUE 2.
+
+    DATA(lv_len) = xstrlen( val ).
+    IF lv_len < 6.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = `ZLIB_DECOMPRESS: not a zlib stream`.
+    ENDIF.
+
+    " CMF: the low four bits name the method, 8 is DEFLATE. FLG: bit 5
+    " announces a preset dictionary id of four bytes, and the two bytes
+    " together are a multiple of 31
+    lv_cmf = val(1).
+    lv_flg = val+1(1).
+    IF lv_cmf MOD 16 <> 8 OR ( lv_cmf * 256 + lv_flg ) MOD 31 <> 0.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = `ZLIB_DECOMPRESS: not a zlib stream`.
+    ENDIF.
+    IF ( lv_flg DIV 32 ) MOD 2 = 1.
+      lv_off = 6.
+    ENDIF.
+
+    lv_len = lv_len - lv_off - 4.
+    IF lv_len <= 0.
+      RETURN.
+    ENDIF.
+    DATA(lv_deflate) = val+lv_off(lv_len).
+    result = gzip_decompress( lv_deflate ).
+
+  ENDMETHOD.
+
+  METHOD hash_adler32.
+
+    DATA lv_a    TYPE i VALUE 1.
+    DATA lv_b    TYPE i.
+    DATA lv_byte TYPE i.
+    DATA lv_off  TYPE i.
+    DATA lv_xa   TYPE x LENGTH 2.
+    DATA lv_xb   TYPE x LENGTH 2.
+    DATA lv_hex  TYPE string.
+
+    " the modulo only every 2000 bytes: until then both sums stay below
+    " 2^31 (b grows by at most 2000 * 575520), and the loop is half as long
+    DATA(lv_len) = xstrlen( val ).
+    WHILE lv_off < lv_len.
+      lv_byte = val+lv_off(1).
+      lv_a = lv_a + lv_byte.
+      lv_b = lv_b + lv_a.
+      lv_off = lv_off + 1.
+      IF lv_off MOD 2000 = 0.
+        lv_a = lv_a MOD 65521.
+        lv_b = lv_b MOD 65521.
+      ENDIF.
+    ENDWHILE.
+
+    lv_xa = lv_a MOD 65521.
+    lv_xb = lv_b MOD 65521.
+    lv_hex = CONV string( lv_xb ) && CONV string( lv_xa ).
+    result = lv_hex.
+
+  ENDMETHOD.
+
   METHOD c_get_codepoints.
 
     DATA lv_x     TYPE xstring.
@@ -11132,6 +11773,71 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD num_round.
+
+    DATA lv_factor TYPE decfloat34 VALUE 1.
+
+    DO decimals TIMES.
+      lv_factor = lv_factor * 10.
+    ENDDO.
+
+    DATA lv_sign TYPE decfloat34 VALUE 1.
+    IF val < 0.
+      lv_sign = -1.
+    ENDIF.
+
+    DATA(lv_abs) = val * lv_sign * lv_factor.
+    DATA lv_rounded TYPE decfloat34.
+    DATA lv_half TYPE decfloat34 VALUE '0.5'.
+    DATA(lv_mode) = to_upper( CONV string( mode ) ).
+
+    lv_rounded = trunc( lv_abs ).
+
+    DATA(lv_frac) = frac( lv_abs ).
+
+    CASE lv_mode.
+      WHEN `UP`.
+        IF lv_frac > 0.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `DOWN`.
+        " truncation is already rounding toward zero
+      WHEN `CEILING`.
+        " toward plus infinity: away from zero for a positive value only
+        IF lv_frac > 0 AND lv_sign > 0.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `FLOOR`.
+        " toward minus infinity: away from zero for a negative value only
+        IF lv_frac > 0 AND lv_sign < 0.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `HALF_DOWN`.
+        IF lv_frac > lv_half.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN `HALF_EVEN`.
+        " the tie goes to the even neighbour
+        IF lv_frac > lv_half
+            OR ( lv_frac = lv_half AND frac( lv_rounded / 2 ) <> 0 ).
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+      WHEN OTHERS.
+        IF lv_frac >= lv_half.
+          lv_rounded = lv_rounded + 1.
+        ENDIF.
+    ENDCASE.
+
+    " no minus sign on a result that rounded to zero
+    IF lv_rounded = 0.
+      result = 0.
+      RETURN.
+    ENDIF.
+
+    result = lv_rounded * lv_sign / lv_factor.
+
+  ENDMETHOD.
+
   METHOD file_get_mimetype.
 
     DATA(lv_name) = to_lower( c_trim( val ) ).
@@ -11234,6 +11940,133 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD cur_get_decimals.
+
+    DATA lv_tab TYPE string.
+
+    DATA(lv_curr) = to_upper( c_trim( val ) ).
+    result = 2.
+
+    TRY.
+        lv_tab = `TCURX`.
+        SELECT SINGLE currdec FROM (lv_tab) WHERE currkey = @lv_curr INTO @result.
+        IF sy-subrc <> 0.
+          result = 2.
+        ENDIF.
+      CATCH cx_root.
+        TRY.
+            lv_tab = `I_CURRENCY`.
+            SELECT SINGLE decimals FROM (lv_tab) WHERE currency = @lv_curr INTO @result.
+            IF sy-subrc <> 0.
+              result = 2.
+            ENDIF.
+          CATCH cx_root.
+            result = 2.
+        ENDTRY.
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD cur_amount_to_external.
+
+    DATA(lv_dec) = decimals.
+    IF lv_dec < 0.
+      lv_dec = cur_get_decimals( currency ).
+    ENDIF.
+
+    DATA lv_factor TYPE decfloat34 VALUE 1.
+
+    IF lv_dec < 2.
+      DO 2 - lv_dec TIMES.
+        lv_factor = lv_factor * 10.
+      ENDDO.
+      result = val * lv_factor.
+    ELSEIF lv_dec > 2.
+      DO lv_dec - 2 TIMES.
+        lv_factor = lv_factor * 10.
+      ENDDO.
+      result = val / lv_factor.
+    ELSE.
+      result = val * lv_factor.
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD conv_get_text_by_user.
+
+    DATA lv_value    TYPE decfloat34.
+    DATA lv_decimals TYPE i.
+    DATA lv_text     TYPE string.
+    DATA lr_number   TYPE REF TO data.
+
+    " typed numeric: the format NUMBER = is checked statically, not for TYPE any
+    FIELD-SYMBOLS <number> TYPE p.
+
+    DATA(lv_kind) = rtti_get_type_kind( val ).
+
+    IF lv_kind = cv_typedescr_typekind_date.
+      DATA lv_date TYPE d.
+      lv_date = val.
+      IF lv_date IS NOT INITIAL.
+        result = |{ lv_date DATE = USER }|.
+      ENDIF.
+      RETURN.
+    ENDIF.
+
+    IF lv_kind = cv_typedescr_typekind_time.
+      DATA lv_time TYPE t.
+      lv_time = val.
+      result = |{ lv_time TIME = USER }|.
+      RETURN.
+    ENDIF.
+
+    " a number, or a text that is one: what is no number stays as it is
+    IF val IS INITIAL AND ( lv_kind = cv_typedescr_typekind_char OR lv_kind = cv_typedescr_typekind_string ).
+      RETURN.
+    ENDIF.
+    TRY.
+        lv_value = val.
+      CATCH cx_root.
+        result = |{ val }|.
+        RETURN.
+    ENDTRY.
+
+    lv_decimals = decimals.
+    IF currency IS NOT INITIAL.
+      lv_value = cur_amount_to_external( val      = lv_value
+                                         currency = currency ).
+      IF lv_decimals < 0.
+        lv_decimals = cur_get_decimals( currency ).
+      ENDIF.
+    ELSEIF unit IS NOT INITIAL AND lv_decimals < 0.
+      lv_decimals = unit_get_decimals( unit ).
+    ENDIF.
+
+    IF lv_decimals < 0.
+      " as many decimals as the value has, without the zeros at its end
+      lv_text = |{ lv_value }|.
+      DATA(lv_dot) = find( val = lv_text
+                           sub = `.` ).
+      lv_decimals = 0.
+      IF lv_dot >= 0 AND find( val = lv_text
+                               sub = `E` ) < 0.
+        lv_decimals = strlen( lv_text ) - lv_dot - 1.
+      ENDIF.
+    ENDIF.
+    IF lv_decimals > 14.
+      lv_decimals = 14.
+    ENDIF.
+
+    " a packed number of that many decimals: NUMBER = USER shows all of
+    " them, with the separators of the user
+    CREATE DATA lr_number TYPE p LENGTH 16 DECIMALS lv_decimals.
+    ASSIGN lr_number->* TO <number>.
+    <number> = num_round( val      = lv_value
+                          decimals = lv_decimals ).
+    result = |{ <number> NUMBER = USER }|.
+
+  ENDMETHOD.
+
   METHOD currency_get_decimals.
 
     DATA lr_row TYPE REF TO data.
@@ -11325,6 +12158,49 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
         ENDIF.
       CATCH cx_root ##NO_HANDLER.
         " no table to read - unknown
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD hash_calculate.
+
+    DATA lv_class TYPE string.
+    DATA lv_alg   TYPE c LENGTH 10.
+    DATA lv_data  TYPE string.
+
+    lv_alg = to_upper( c_trim( algorithm ) ).
+    lv_data = val.
+
+    TRY.
+        lv_class = `CL_ABAP_MESSAGE_DIGEST`.
+        CALL METHOD (lv_class)=>(`CALCULATE_HASH_FOR_CHAR`)
+          EXPORTING
+            if_algorithm  = lv_alg
+            if_data       = lv_data
+          IMPORTING
+            ef_hashstring = result.
+      CATCH cx_root.
+        x_raise( `HASH_CALCULATION_FAILED` ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD hash_calculate_raw.
+
+    DATA lv_class TYPE string.
+    DATA lv_alg   TYPE c LENGTH 10.
+
+    lv_alg = to_upper( c_trim( algorithm ) ).
+    TRY.
+        lv_class = `CL_ABAP_MESSAGE_DIGEST`.
+        CALL METHOD (lv_class)=>(`CALCULATE_HASH_FOR_RAW`)
+          EXPORTING
+            if_algorithm   = lv_alg
+            if_data        = val
+          IMPORTING
+            ef_hashxstring = result.
+      CATCH cx_root.
+        x_raise( `HASH_CALCULATION_FAILED` ).
     ENDTRY.
 
   ENDMETHOD.
@@ -11649,6 +12525,74 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD rtti_check_class_impl_intf.
+
+    DATA lo_typedescr  TYPE REF TO cl_abap_typedescr.
+    DATA lo_classdescr TYPE REF TO cl_abap_classdescr.
+    DATA lv_class      TYPE string.
+    DATA lv_intf       TYPE string.
+
+    " cached per pair - see gt_class_impl_intf at the declaration
+    lv_class = to_upper( class ).
+    lv_intf  = to_upper( intf ).
+
+    ASSIGN gt_class_impl_intf[ name = lv_class
+                               intf = lv_intf ] TO FIELD-SYMBOL(<ls_hit>).
+    IF sy-subrc = 0.
+      result = <ls_hit>-result.
+      RETURN.
+    ENDIF.
+
+    " ONE describe: the non-functional form answers "no such class" with
+    " sy-subrc rather than an exception, so the separate existence check
+    " that used to run first (its own describe of the same class) is not
+    " needed here
+    TRY.
+        cl_abap_classdescr=>describe_by_name( EXPORTING p_name          = lv_class
+                                              RECEIVING p_descr_ref     = lo_typedescr
+                                              EXCEPTIONS type_not_found = 1 ).
+        IF sy-subrc = 0.
+          " an interface or a data type carries the name too - the cast is
+          " what says "class", and a failed one is a plain abap_false
+          lo_classdescr ?= lo_typedescr.
+          " a handful of rows per class - the read is not the cost here
+          result = xsdbool( line_exists( lo_classdescr->interfaces[ name = lv_intf ] ) ). "#EC CI_SORTSEQ
+        ENDIF.
+
+      CATCH cx_sy_move_cast_error ##NO_HANDLER.
+        " an interface or a data type - no class, a plain abap_false
+      CATCH cx_root.
+        " the descriptor failed - not cached, so a class fixed meanwhile is
+        " checked anew; rtti_get_class_load_error( ) says why
+        RETURN.
+    ENDTRY.
+
+    INSERT VALUE #( name   = lv_class
+                    intf   = lv_intf
+                    result = result ) INTO TABLE gt_class_impl_intf.
+
+  ENDMETHOD.
+
+  METHOD rtti_get_ref_type_name.
+
+    DATA lo_refdescr TYPE REF TO cl_abap_refdescr.
+
+    TRY.
+        " the relative name, not the absolute one: `\INTERFACE=ZIF_ANY` on a
+        " system, `\CLASS=ZIF_ANY` in the transpiled runtime - the relative
+        " name is `ZIF_ANY` on both
+        lo_refdescr ?= cl_abap_typedescr=>describe_by_data( val ).
+        result = lo_refdescr->get_referenced_type( )->get_relative_name( ).
+      CATCH cx_root INTO DATA(lx).
+        " not a reference variable - a programming error at the caller
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val      = `RTTI_NOT_AN_OBJECT_REFERENCE`
+            previous = lx.
+    ENDTRY.
+
+  ENDMETHOD.
+
   METHOD xml_srtti_parse_pair.
     DATA srtti TYPE REF TO object.
     DATA rtti_type TYPE REF TO cl_abap_typedescr.
@@ -11904,6 +12848,233 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
       CATCH cx_root.
         CLEAR result.
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_build.
+
+    DATA lv_need_sep TYPE abap_bool.
+
+    DATA(lv_sep) = CONV string( separator ).
+    IF lv_sep IS INITIAL.
+      lv_sep = conv_get_string_by_xstring( CONV xstring( `1D` ) ).
+    ENDIF.
+
+    LOOP AT t_gs1 INTO DATA(ls_gs1).
+      IF human_readable = abap_true.
+        result = |{ result }({ ls_gs1-ai }){ ls_gs1-value }|.
+        CONTINUE.
+      ENDIF.
+      DATA(ls_rule) = barcode_gs1_find_rule( ls_gs1-ai ).
+      IF ls_rule IS INITIAL OR ls_rule-ai_len <> strlen( ls_gs1-ai ).
+        RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+          EXPORTING
+            val = |GS1: unknown application identifier ({ ls_gs1-ai })|.
+      ENDIF.
+      IF lv_need_sep = abap_true.
+        result = result && lv_sep.
+      ENDIF.
+      result = result && ls_gs1-ai && ls_gs1-value.
+      lv_need_sep = ls_rule-var.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_calc_check_digit.
+
+    DATA lv_sum TYPE i.
+
+    DATA(lv_val) = c_trim( CONV string( val ) ).
+    IF lv_val IS INITIAL OR lv_val CN `0123456789`.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = |GS1: check digit needs digits only: { lv_val }|.
+    ENDIF.
+
+    " weights 3, 1, 3, 1, ... starting with the rightmost digit
+    DATA(lv_weight) = 3.
+    DATA(lv_pos) = strlen( lv_val ) - 1.
+    WHILE lv_pos >= 0.
+      lv_sum = lv_sum + CONV i( substring( val = lv_val
+                                           off = lv_pos
+                                           len = 1 ) ) * lv_weight.
+      lv_weight = 4 - lv_weight.
+      lv_pos = lv_pos - 1.
+    ENDWHILE.
+
+    result = |{ ( 10 - lv_sum MOD 10 ) MOD 10 }|.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_find_rule.
+
+    IF gt_gs1_rule IS INITIAL.
+      gt_gs1_rule = barcode_gs1_get_rules( ).
+    ENDIF.
+
+    " the longest prefix first: 4-digit AIs (7003), then the 3-digit ones and
+    " the 3-digit prefixes of the measure AIs (310n), then the 2-digit AIs
+    DATA(lv_len) = 4.
+    WHILE lv_len >= 2.
+      IF strlen( val ) >= lv_len.
+        DATA(lv_prefix) = substring( val = val
+                                     len = lv_len ).
+        LOOP AT gt_gs1_rule INTO result WHERE prefix = lv_prefix.
+          RETURN.
+        ENDLOOP.
+      ENDIF.
+      lv_len = lv_len - 1.
+    ENDWHILE.
+    CLEAR result.
+
+  ENDMETHOD.
+
+  METHOD barcode_gs1_get_rules.
+
+    " GS1 General Specifications, section 3 (application identifiers):
+    " len = fixed length, or the maximum length with var = abap_true
+    result = VALUE #(
+      ( prefix = `00`   ai_len = 2 len = 18 numeric = abap_true check = abap_true title = `SSCC` )
+      ( prefix = `01`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `GTIN` )
+      ( prefix = `02`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `CONTENT` )
+      ( prefix = `03`   ai_len = 2 len = 14 numeric = abap_true check = abap_true title = `MTO GTIN` )
+      ( prefix = `10`   ai_len = 2 len = 20 var = abap_true title = `BATCH/LOT` )
+      ( prefix = `11`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `PROD DATE` )
+      ( prefix = `12`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `DUE DATE` )
+      ( prefix = `13`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `PACK DATE` )
+      ( prefix = `15`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `BEST BEFORE or BEST BY` )
+      ( prefix = `16`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `SELL BY` )
+      ( prefix = `17`   ai_len = 2 len = 6 numeric = abap_true is_date = abap_true title = `USE BY or EXPIRY` )
+      ( prefix = `20`   ai_len = 2 len = 2 numeric = abap_true title = `VARIANT` )
+      ( prefix = `21`   ai_len = 2 len = 20 var = abap_true title = `SERIAL` )
+      ( prefix = `22`   ai_len = 2 len = 20 var = abap_true title = `CPV` )
+      ( prefix = `235`  ai_len = 3 len = 28 var = abap_true title = `TPX` )
+      ( prefix = `240`  ai_len = 3 len = 30 var = abap_true title = `ADDITIONAL ID` )
+      ( prefix = `241`  ai_len = 3 len = 30 var = abap_true title = `CUST. PART No.` )
+      ( prefix = `242`  ai_len = 3 len = 6 var = abap_true numeric = abap_true title = `MTO VARIANT` )
+      ( prefix = `243`  ai_len = 3 len = 20 var = abap_true title = `PCN` )
+      ( prefix = `250`  ai_len = 3 len = 30 var = abap_true title = `SECONDARY SERIAL` )
+      ( prefix = `251`  ai_len = 3 len = 30 var = abap_true title = `REF. TO SOURCE` )
+      ( prefix = `253`  ai_len = 3 len = 30 var = abap_true title = `GDTI` )
+      ( prefix = `254`  ai_len = 3 len = 20 var = abap_true title = `GLN EXTENSION COMPONENT` )
+      ( prefix = `255`  ai_len = 3 len = 25 var = abap_true numeric = abap_true title = `GCN` )
+      ( prefix = `30`   ai_len = 2 len = 8 var = abap_true numeric = abap_true title = `VAR. COUNT` )
+      ( prefix = `310`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (kg)` )
+      ( prefix = `311`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (m)` )
+      ( prefix = `312`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (m)` )
+      ( prefix = `313`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (m)` )
+      ( prefix = `314`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (m2)` )
+      ( prefix = `315`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (l)` )
+      ( prefix = `316`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (m3)` )
+      ( prefix = `320`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (lb)` )
+      ( prefix = `321`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (in)` )
+      ( prefix = `322`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (ft)` )
+      ( prefix = `323`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (yd)` )
+      ( prefix = `324`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (in)` )
+      ( prefix = `325`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (ft)` )
+      ( prefix = `326`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (yd)` )
+      ( prefix = `327`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (in)` )
+      ( prefix = `328`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (ft)` )
+      ( prefix = `329`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (yd)` )
+      ( prefix = `330`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `GROSS WEIGHT (kg)` )
+      ( prefix = `331`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (m), log` )
+      ( prefix = `332`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (m), log` )
+      ( prefix = `333`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (m), log` )
+      ( prefix = `334`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (m2), log` )
+      ( prefix = `335`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (l), log` )
+      ( prefix = `336`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (m3), log` )
+      ( prefix = `337`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `KG PER m2` )
+      ( prefix = `340`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `GROSS WEIGHT (lb)` )
+      ( prefix = `341`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (in), log` )
+      ( prefix = `342`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (ft), log` )
+      ( prefix = `343`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `LENGTH (yd), log` )
+      ( prefix = `344`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (in), log` )
+      ( prefix = `345`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (ft), log` )
+      ( prefix = `346`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `WIDTH (yd), log` )
+      ( prefix = `347`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (in), log` )
+      ( prefix = `348`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (ft), log` )
+      ( prefix = `349`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `HEIGHT (yd), log` )
+      ( prefix = `350`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (in2)` )
+      ( prefix = `351`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (ft2)` )
+      ( prefix = `352`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (yd2)` )
+      ( prefix = `353`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (in2), log` )
+      ( prefix = `354`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (ft2), log` )
+      ( prefix = `355`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `AREA (yd2), log` )
+      ( prefix = `356`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET WEIGHT (t oz)` )
+      ( prefix = `357`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (oz)` )
+      ( prefix = `360`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (qt)` )
+      ( prefix = `361`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `NET VOLUME (g)` )
+      ( prefix = `362`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (qt), log` )
+      ( prefix = `363`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (g), log` )
+      ( prefix = `364`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (in3)` )
+      ( prefix = `365`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (ft3)` )
+      ( prefix = `366`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (yd3)` )
+      ( prefix = `367`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (in3), log` )
+      ( prefix = `368`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (ft3), log` )
+      ( prefix = `369`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `VOLUME (yd3), log` )
+      ( prefix = `37`   ai_len = 2 len = 8 var = abap_true numeric = abap_true title = `COUNT` )
+      ( prefix = `390`  ai_len = 4 len = 15 var = abap_true numeric = abap_true decimals = abap_true title = `AMOUNT` )
+      ( prefix = `391`  ai_len = 4 len = 18 var = abap_true numeric = abap_true decimals = abap_true title = `AMOUNT` )
+      ( prefix = `392`  ai_len = 4 len = 15 var = abap_true numeric = abap_true decimals = abap_true title = `PRICE` )
+      ( prefix = `393`  ai_len = 4 len = 18 var = abap_true numeric = abap_true decimals = abap_true title = `PRICE` )
+      ( prefix = `394`  ai_len = 4 len = 4 numeric = abap_true decimals = abap_true title = `PRCNT OFF` )
+      ( prefix = `395`  ai_len = 4 len = 6 numeric = abap_true decimals = abap_true title = `PRICE/UoM` )
+      ( prefix = `400`  ai_len = 3 len = 30 var = abap_true title = `ORDER NUMBER` )
+      ( prefix = `401`  ai_len = 3 len = 30 var = abap_true title = `GINC` )
+      ( prefix = `402`  ai_len = 3 len = 17 numeric = abap_true title = `GSIN` )
+      ( prefix = `403`  ai_len = 3 len = 30 var = abap_true title = `ROUTE` )
+      ( prefix = `410`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `SHIP TO LOC` )
+      ( prefix = `411`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `BILL TO` )
+      ( prefix = `412`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PURCHASE FROM` )
+      ( prefix = `413`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `SHIP FOR LOC` )
+      ( prefix = `414`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `LOC No.` )
+      ( prefix = `415`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PAY TO` )
+      ( prefix = `416`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PROD/SERV LOC` )
+      ( prefix = `417`  ai_len = 3 len = 13 numeric = abap_true check = abap_true title = `PARTY` )
+      ( prefix = `420`  ai_len = 3 len = 20 var = abap_true title = `SHIP TO POST` )
+      ( prefix = `421`  ai_len = 3 len = 12 var = abap_true title = `SHIP TO POST` )
+      ( prefix = `422`  ai_len = 3 len = 3 numeric = abap_true title = `ORIGIN` )
+      ( prefix = `423`  ai_len = 3 len = 15 var = abap_true numeric = abap_true title = `COUNTRY - INITIAL PROCESS.` )
+      ( prefix = `424`  ai_len = 3 len = 3 numeric = abap_true title = `COUNTRY - PROCESS.` )
+      ( prefix = `425`  ai_len = 3 len = 15 var = abap_true numeric = abap_true title = `COUNTRY - DISASSEMBLY` )
+      ( prefix = `426`  ai_len = 3 len = 3 numeric = abap_true title = `COUNTRY - FULL PROCESS` )
+      ( prefix = `7001` ai_len = 4 len = 13 numeric = abap_true title = `NSN` )
+      ( prefix = `7002` ai_len = 4 len = 30 var = abap_true title = `MEAT CUT` )
+      ( prefix = `7003` ai_len = 4 len = 10 numeric = abap_true title = `EXPIRY TIME` )
+      ( prefix = `7004` ai_len = 4 len = 4 var = abap_true numeric = abap_true title = `ACTIVE POTENCY` )
+      ( prefix = `7005` ai_len = 4 len = 12 var = abap_true title = `CATCH AREA` )
+      ( prefix = `7006` ai_len = 4 len = 6 numeric = abap_true is_date = abap_true title = `FIRST FREEZE DATE` )
+      ( prefix = `7007` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `HARVEST DATE` )
+      ( prefix = `7008` ai_len = 4 len = 3 var = abap_true title = `AQUATIC SPECIES` )
+      ( prefix = `7009` ai_len = 4 len = 10 var = abap_true title = `FISHING GEAR TYPE` )
+      ( prefix = `7010` ai_len = 4 len = 2 var = abap_true title = `PROD METHOD` )
+      ( prefix = `8001` ai_len = 4 len = 14 numeric = abap_true title = `DIMENSIONS` )
+      ( prefix = `8002` ai_len = 4 len = 20 var = abap_true title = `CMT No.` )
+      ( prefix = `8003` ai_len = 4 len = 30 var = abap_true title = `GRAI` )
+      ( prefix = `8004` ai_len = 4 len = 30 var = abap_true title = `GIAI` )
+      ( prefix = `8005` ai_len = 4 len = 6 numeric = abap_true title = `PRICE PER UNIT` )
+      ( prefix = `8006` ai_len = 4 len = 18 numeric = abap_true title = `ITIP` )
+      ( prefix = `8007` ai_len = 4 len = 34 var = abap_true title = `IBAN` )
+      ( prefix = `8008` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `PROD TIME` )
+      ( prefix = `8010` ai_len = 4 len = 30 var = abap_true title = `CPID` )
+      ( prefix = `8011` ai_len = 4 len = 12 var = abap_true numeric = abap_true title = `CPID SERIAL` )
+      ( prefix = `8012` ai_len = 4 len = 20 var = abap_true title = `VERSION` )
+      ( prefix = `8013` ai_len = 4 len = 25 var = abap_true title = `GMN` )
+      ( prefix = `8017` ai_len = 4 len = 18 numeric = abap_true check = abap_true title = `GSRN - PROVIDER` )
+      ( prefix = `8018` ai_len = 4 len = 18 numeric = abap_true check = abap_true title = `GSRN - RECIPIENT` )
+      ( prefix = `8019` ai_len = 4 len = 10 var = abap_true numeric = abap_true title = `SRIN` )
+      ( prefix = `8020` ai_len = 4 len = 25 var = abap_true title = `REF No.` )
+      ( prefix = `8200` ai_len = 4 len = 70 var = abap_true title = `PRODUCT URL` )
+      ( prefix = `90`   ai_len = 2 len = 30 var = abap_true title = `INTERNAL` )
+      ( prefix = `91`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `92`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `93`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `94`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `95`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `96`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `97`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `98`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` )
+      ( prefix = `99`   ai_len = 2 len = 90 var = abap_true title = `INTERNAL` ) ).
 
   ENDMETHOD.
 
