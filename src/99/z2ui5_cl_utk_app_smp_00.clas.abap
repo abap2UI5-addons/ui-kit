@@ -68,7 +68,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `36` text = `Transport Request` info = `pop_show_tr` )
                          ( key = `37` text = `Get Values` info = `pop_values` )
                          ( key = `47` text = `Popup Multi Select with Layout` info = `layo_pop_sel` )
-                         ( key = `52` text = `Filter popup` info = `pop_filter` ) ).
+                         ( key = `52` text = `Filter popup` info = `pop_filter` )
+                         ( key = `53` text = `Variant editor and selection by key` info = `var_pop_edit` ) ).
       view_display( ).
       RETURN.
     ELSEIF client->check_on_navigated( ) IS NOT INITIAL.
@@ -169,6 +170,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_47.
       WHEN `52`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_52.
+      WHEN `53`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_53.
       WHEN OTHERS.
         RETURN.
     ENDCASE.

@@ -782,6 +782,41 @@ ENDIF.
 | `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_utk1` (CONTROL `VARIANT`) |
 | `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_utk1` (CONTROL `VARIANT`, HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
 
+### Selection by key - data sources and their variants
+
+The selection framework selects data by a key alone: a **selection key**
+names a **data source** and one of its variants, and what is selected
+changes with the variant, not with code - a list, a tile or a job only
+knows the key.
+
+- A data source is a class of `z2ui5_if_utk_var_source`: `fields( )` names
+  the fields a variant may restrict, `read( )` gets the main filter of the
+  variant, its further blocks and `count_only`, and answers with a head
+  table, an optional position table and the count.
+- Its variants are those of `z2ui5_cl_utk_var_store` under the name of the
+  source's class; `z2ui5_cl_utk_var_pop_edit` maintains them - lines of field,
+  block, sign, option, low, high or a dynamic date, shared and protected,
+  saved, deleted and transported.
+- `z2ui5_cl_utk_var_sel` keeps the keys (rows of `z2ui5_utk1`, CONTROL
+  `SELECTION`) and runs them: `run( key )` creates the source by the name of
+  its class, reads the variant with its dynamic dates resolved and asks the
+  source; `run_variant( )` does the same for a source at hand.
+
+```abap
+" once - a key for a source and its variant (also transportable)
+z2ui5_cl_utk_var_sel=>save( VALUE #( key     = `OPEN_TASKS`
+                                    source  = `ZCL_MY_TASK_SOURCE`
+                                    variant = `LIFT_1` ) ).
+
+" anywhere - the data, or only its number for a tile
+DATA(data)  = z2ui5_cl_utk_var_sel=>run( `OPEN_TASKS` ).
+DATA(count) = z2ui5_cl_utk_var_sel=>run( key        = `OPEN_TASKS`
+                                         count_only = abap_true )-count.
+
+" the variants of a source - an app opens the editor
+client->nav_app_call( z2ui5_cl_utk_var_pop_edit=>factory( source = NEW zcl_my_task_source( ) ) ).
+```
+
 A variant also selects data without a screen - a central variant, maintained
 once and read by its name:
 
@@ -904,6 +939,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_47` | Popup to select several rows of a table, with a layout the user arranges and saves |
 | `z2ui5_cl_utk_app_smp_51` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` |
 | `z2ui5_cl_utk_app_smp_52` | Filter popup over an internal table |
+| `z2ui5_cl_utk_app_smp_53` | The selection framework: the app is a data source, its variants maintained in the editor, run by variant and by selection key |
 
 ## Demo
 
