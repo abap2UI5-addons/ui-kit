@@ -107,7 +107,10 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data   = temp1
 
   METHOD get_data.
 
-    SELECT * FROM z2ui5_utk1 INTO TABLE @mt_table UP TO 10 ROWS ORDER BY PRIMARY KEY   ##SUBRC_OK.
+    " the rows have a column of their own (SELKZ) behind those of the table
+    SELECT * FROM z2ui5_utk1
+      ORDER BY PRIMARY KEY
+      INTO CORRESPONDING FIELDS OF TABLE @mt_table UP TO 10 ROWS ##SUBRC_OK.
 
   ENDMETHOD.
 

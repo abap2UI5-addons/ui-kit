@@ -98,8 +98,8 @@ CLASS z2ui5_cl_utk_pop_range DEFINITION PUBLIC.
         max_length   TYPE i,
       END OF ty_s_setting.
 
-    "! the texts of the dialog - default_texts( ) has the English ones
     TYPES:
+      "! the texts of the dialog - default_texts( ) has the English ones
       BEGIN OF ty_s_texts,
         title             TYPE string,
         include           TYPE string,

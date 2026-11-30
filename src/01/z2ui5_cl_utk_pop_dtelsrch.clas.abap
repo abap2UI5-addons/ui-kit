@@ -40,8 +40,7 @@ CLASS z2ui5_cl_utk_pop_dtelsrch DEFINITION PUBLIC.
     "! of main( ) and calls main( ) with its own client; embedded, the app has
     "! no OK/Cancel buttons, never calls popup_display( ) and never leaves
     "! itself with nav_app_leave( )
-    " abap2ui5lint-disable-next-line nonserializable-attribute -- the host sets it before every main( ), it is never read from the draft
-    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder. " abap2ui5lint-disable-line nonserializable-attribute -- the host sets it before every main( )
     "! set by the app: the host must display its view again, the app's
     "! content changed - the host clears it after reading it
     DATA mv_view_display TYPE abap_bool.
@@ -453,8 +452,8 @@ CLASS z2ui5_cl_utk_pop_dtelsrch IMPLEMENTATION.
     lv_rows    = max_rows + 1.
 
     TRY.
-        SELECT rollname ddlanguage ddtext reptext scrtext_s scrtext_m scrtext_l
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_dd04t UP TO @lv_rows ROWS
+        SELECT rollname, ddlanguage, ddtext, reptext, scrtext_s, scrtext_m, scrtext_l
+          FROM (lv_tabname)
           WHERE ddlanguage = @lv_langu
             AND as4local   = 'A'
             AND (    rollname  LIKE @lv_p2 ESCAPE '#'
@@ -469,8 +468,7 @@ CLASS z2ui5_cl_utk_pop_dtelsrch IMPLEMENTATION.
                   OR scrtext_l LIKE @lv_p1 ESCAPE '#' OR scrtext_l LIKE @lv_p2 ESCAPE '#'
                   OR scrtext_l LIKE @lv_p3 ESCAPE '#' OR scrtext_l LIKE @lv_p4 ESCAPE '#' )
           ORDER BY rollname
-
-          .
+          INTO CORRESPONDING FIELDS OF TABLE @lt_dd04t UP TO @lv_rows ROWS.
 
       CATCH cx_root INTO lx.
         client->message_toast_display( |Search failed: { lx->get_text( ) }| ).
@@ -569,27 +567,27 @@ DATA lt_r_rollname TYPE temp2.
     lv_dd04l  = `DD04L`.
 
     TRY.
-        SELECT rollname ddlanguage ddtext reptext scrtext_s scrtext_m scrtext_l
-          FROM (lv_dd04t) INTO CORRESPONDING FIELDS OF TABLE @lt_text2
+        SELECT rollname, ddlanguage, ddtext, reptext, scrtext_s, scrtext_m, scrtext_l
+          FROM (lv_dd04t)
           WHERE rollname   IN @lt_r_rollname
             AND ddlanguage = @lv_langu2
             AND as4local   = 'A'
-          ORDER BY rollname ddlanguage
-          .
+          ORDER BY rollname, ddlanguage
+          INTO CORRESPONDING FIELDS OF TABLE @lt_text2.
 
-        SELECT rollname ddlanguage
-          FROM (lv_dd04t) INTO CORRESPONDING FIELDS OF TABLE @lt_count
+        SELECT rollname, ddlanguage
+          FROM (lv_dd04t)
           WHERE rollname IN @lt_r_rollname
             AND as4local = 'A'
-          ORDER BY rollname ddlanguage
-          .
+          ORDER BY rollname, ddlanguage
+          INTO CORRESPONDING FIELDS OF TABLE @lt_count.
 
-        SELECT rollname datatype leng
-          FROM (lv_dd04l) INTO CORRESPONDING FIELDS OF TABLE @lt_dd04l
+        SELECT rollname, datatype, leng
+          FROM (lv_dd04l)
           WHERE rollname IN @lt_r_rollname
             AND as4local = 'A'
           ORDER BY rollname
-          .
+          INTO CORRESPONDING FIELDS OF TABLE @lt_dd04l.
 
       CATCH cx_root INTO lx.
         client->message_toast_display( |Details could not be read: { lx->get_text( ) }| ).

@@ -1223,12 +1223,24 @@ MOVE-CORRESPONDING r_layout->* TO position.
 
   METHOD select_offered_layouts.
 
-    result = z2ui5_cl_utk_layo_manager=>select_layouts( control  = mo_layout->ms_layout-s_head-control
-                                                    handle01 = mo_layout->ms_layout-s_head-handle01
-                                                    handle02 = mo_layout->ms_layout-s_head-handle02
-                                                    handle03 = mo_layout->ms_layout-s_head-handle03
-                                                    handle04 = mo_layout->ms_layout-s_head-handle04
-                                                    format   = mo_layout->ms_layout-s_head-screen_format ).
+    DATA lt_head TYPE z2ui5_cl_utk_layo_manager=>ty_t_head.
+    DATA ls_head TYPE z2ui5_cl_utk_layo_manager=>ty_s_head.
+    DATA ls_layo TYPE ty_s_layo.
+
+    lt_head = z2ui5_cl_utk_layo_manager=>select_layouts( control  = mo_layout->ms_layout-s_head-control
+                                                         handle01 = mo_layout->ms_layout-s_head-handle01
+                                                         handle02 = mo_layout->ms_layout-s_head-handle02
+                                                         handle03 = mo_layout->ms_layout-s_head-handle03
+                                                         handle04 = mo_layout->ms_layout-s_head-handle04
+                                                         format   = mo_layout->ms_layout-s_head-screen_format ).
+
+    " a row of the popup has two columns behind those of a head (SELKZ,
+    " ACTIVE) - the tables do not convert into each other, row by row
+    LOOP AT lt_head INTO ls_head.
+      CLEAR ls_layo.
+      MOVE-CORRESPONDING ls_head TO ls_layo.
+      INSERT ls_layo INTO TABLE result.
+    ENDLOOP.
 
   ENDMETHOD.
 

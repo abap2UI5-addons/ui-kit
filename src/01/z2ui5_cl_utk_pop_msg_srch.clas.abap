@@ -42,8 +42,7 @@ CLASS z2ui5_cl_utk_pop_msg_srch DEFINITION PUBLIC
     "! of main( ) and calls main( ) with its own client; embedded, the app has
     "! no OK/Cancel buttons, never calls popup_display( ) and never leaves
     "! itself with nav_app_leave( )
-    " abap2ui5lint-disable-next-line nonserializable-attribute -- the host sets it before every main( ), it is never read from the draft
-    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder. " abap2ui5lint-disable-line nonserializable-attribute -- the host sets it before every main( )
     "! set by the app: the host must display its view again, the app's
     "! content changed - the host clears it after reading it
     DATA mv_view_display TYPE abap_bool.
@@ -411,11 +410,11 @@ DATA lt_t002c TYPE temp1.
     TRY.
 
         lv_tabname = `T002T`.
-        SELECT sprsl sptxt
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @t002t
+        SELECT sprsl, sptxt
+          FROM (lv_tabname)
           WHERE spras = @sy-langu
           ORDER BY sprsl
-          .
+          INTO CORRESPONDING FIELDS OF TABLE @t002t.
       CATCH cx_root ##NO_HANDLER.
         " T002T not readable - get_language_list( ) falls back to its texts
     ENDTRY.
@@ -429,10 +428,10 @@ DATA lt_t002c TYPE temp1.
 
         lv_tabname_c = `T002C`.
         SELECT spras
-          FROM (lv_tabname_c) INTO CORRESPONDING FIELDS OF TABLE @lt_t002c
+          FROM (lv_tabname_c)
           WHERE lainst = @abap_true
           ORDER BY spras
-          .
+          INTO CORRESPONDING FIELDS OF TABLE @lt_t002c.
       CATCH cx_root ##NO_HANDLER.
         " T002C not readable - no filter
     ENDTRY.
@@ -705,8 +704,8 @@ DATA lr_installed TYPE temp2.
     lv_rows    = max_rows + 1.
 
     TRY.
-        SELECT sprsl arbgb msgnr text
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_t100 UP TO @lv_rows ROWS
+        SELECT sprsl, arbgb, msgnr, text
+          FROM (lv_tabname)
           WHERE sprsl = @lv_langu
             AND arbgb LIKE @lv_msgid_pattern ESCAPE '#'
             AND msgnr LIKE @lv_msgno_pattern ESCAPE '#'
@@ -714,9 +713,8 @@ DATA lr_installed TYPE temp2.
                   OR text LIKE @lv_p2 ESCAPE '#'
                   OR text LIKE @lv_p3 ESCAPE '#'
                   OR text LIKE @lv_p4 ESCAPE '#' )
-          ORDER BY arbgb msgnr
-
-          .
+          ORDER BY arbgb, msgnr
+          INTO CORRESPONDING FIELDS OF TABLE @lt_t100 UP TO @lv_rows ROWS.
 
       CATCH cx_root INTO lx.
         client->message_toast_display( |Search failed: { lx->get_text( ) }| ).
@@ -825,21 +823,21 @@ DATA lt_r_msgnr TYPE temp5.
     lv_tabname = `T100`.
 
     TRY.
-        SELECT sprsl arbgb msgnr text
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_text2
+        SELECT sprsl, arbgb, msgnr, text
+          FROM (lv_tabname)
           WHERE sprsl = @lv_langu2
             AND arbgb IN @lt_r_arbgb
             AND msgnr IN @lt_r_msgnr
-          ORDER BY arbgb msgnr
-          .
+          ORDER BY arbgb, msgnr
+          INTO CORRESPONDING FIELDS OF TABLE @lt_text2.
 
-        SELECT arbgb msgnr COUNT( * ) AS cnt
-          FROM (lv_tabname) INTO CORRESPONDING FIELDS OF TABLE @lt_count
+        SELECT arbgb, msgnr, COUNT( * ) AS cnt
+          FROM (lv_tabname)
           WHERE arbgb IN @lt_r_arbgb
             AND msgnr IN @lt_r_msgnr
-          GROUP BY arbgb msgnr
-          ORDER BY arbgb msgnr
-          .
+          GROUP BY arbgb, msgnr
+          ORDER BY arbgb, msgnr
+          INTO CORRESPONDING FIELDS OF TABLE @lt_count.
 
       CATCH cx_root INTO lx.
         client->message_toast_display( |Details could not be read: { lx->get_text( ) }| ).
