@@ -1,5 +1,5 @@
 "! The variants of a data source (z2ui5_if_utk_var_source) - load, change,
-"! save, delete and transport them: the maintenance of the central
+"! test (the number of rows selected), save, delete and transport them: the maintenance of the central
 "! variants z2ui5_cl_utk_var_sel runs with. A variant is a list of lines -
 "! a field of the source, its block (0 the main filter, 1 - 4 further
 "! ones), sign, option, low and high, or a dynamic date in place of low
@@ -73,6 +73,10 @@ CLASS z2ui5_cl_utk_var_pop_edit DEFINITION PUBLIC FINAL CREATE PUBLIC.
     METHODS on_transport_back.
     METHODS variants_read.
     METHODS variant_load.
+
+    "! the number of rows the source selects with the lines as they are -
+    "! the source created by the name of its class
+    METHODS on_test.
 
     "! abap_false with a message when the lines cannot be saved
     METHODS check_lines
@@ -277,6 +281,9 @@ CLASS z2ui5_cl_utk_var_pop_edit IMPLEMENTATION.
         client->popup_destroy( ).
         client->nav_app_call( z2ui5_cl_utk_pop_show_tr=>factory( ) ).
 
+      WHEN `TEST`.
+        on_test( ).
+
       WHEN `CLOSE`.
         client->popup_destroy( ).
         client->nav_app_leave( ).
@@ -316,6 +323,29 @@ CLASS z2ui5_cl_utk_var_pop_edit IMPLEMENTATION.
                                                       name      = mv_name
                                                       transport = lr_transport->* ).
         client->message_toast_display( |Variant { mv_name } recorded in { lr_transport->transport }| ).
+      CATCH z2ui5_cx_utk_util_error INTO lx.
+        client->message_box_display( text = lx->get_text( )
+                                     type = `error` ).
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD on_test.
+
+    DATA lo_source TYPE REF TO z2ui5_if_utk_var_source.
+    DATA ls_data   TYPE z2ui5_if_utk_var_source=>ty_s_data.
+    DATA lx        TYPE REF TO z2ui5_cx_utk_util_error.
+
+    IF check_lines( ) = abap_false.
+      RETURN.
+    ENDIF.
+
+    TRY.
+        lo_source = z2ui5_cl_utk_var_sel=>source_of_class( mv_app ).
+        ls_data = lo_source->read( z2ui5_cl_utk_var_sel=>selection_of_values(
+            values     = z2ui5_cl_utk_var_store=>resolve( values_of_lines( ) )
+            count_only = abap_true ) ).
+        client->message_toast_display( |{ ls_data-count } rows selected| ).
       CATCH z2ui5_cx_utk_util_error INTO lx.
         client->message_box_display( text = lx->get_text( )
                                      type = `error` ).
@@ -529,6 +559,10 @@ CLASS z2ui5_cl_utk_var_pop_edit IMPLEMENTATION.
         )->a( n = `placeholder` v = `TODAY` ).
 
     dialog->ele( `buttons`
+        )->tag( `Button`
+        )->a( n = `text`  v = `Test`
+        )->a( n = `icon`  v = `sap-icon://inspection`
+        )->a( n = `press` v = client->_event( `TEST` )
         )->tag( `Button`
         )->a( n = `text`  v = `Delete`
         )->a( n = `icon`  v = `sap-icon://delete`

@@ -33,12 +33,16 @@ INTERFACE z2ui5_if_utk_var_source PUBLIC.
   TYPES:
     "! what a source is asked for
     BEGIN OF ty_s_selection,
-      "! the main filter of the variant (block 0), its dynamic dates resolved
+      "! the main filter of the variant (block 0), its dynamic dates resolved,
+      "! and after it the filter the caller added at run time - a field can
+      "! come twice then, and a row has to match both entries
       filter     TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi,
       "! the further filter blocks of the variant
       blocks     TYPE ty_t_block,
       "! only the number of head rows is asked - a tile, a badge
       count_only TYPE abap_bool,
+      "! at most this many head rows - 0: no limit
+      max_rows   TYPE i,
     END OF ty_s_selection.
 
   TYPES:

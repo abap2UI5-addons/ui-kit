@@ -30,6 +30,7 @@ CLASS ltcl_selection DEFINITION FINAL FOR TESTING
 
   PRIVATE SECTION.
     METHODS main_filter_and_blocks FOR TESTING.
+    METHODS added_filter_and_max_rows FOR TESTING.
 
 ENDCLASS.
 
@@ -74,6 +75,44 @@ CLASS ltcl_selection IMPLEMENTATION.
 
   ENDMETHOD.
 
+  METHOD added_filter_and_max_rows.
+
+    DATA lt_value     TYPE z2ui5_cl_utk_var_store=>ty_t_value.
+    DATA ls_value     LIKE LINE OF lt_value.
+    DATA lt_filter    TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA ls_filter    LIKE LINE OF lt_filter.
+    DATA ls_range     LIKE LINE OF ls_filter-t_range.
+    DATA ls_selection TYPE z2ui5_if_utk_var_source=>ty_s_selection.
+
+    ls_value-name   = `CARRID`.
+    ls_value-sign   = `I`.
+    ls_value-option = `EQ`.
+    ls_value-low    = `LH`.
+    INSERT ls_value INTO TABLE lt_value.
+
+    ls_filter-name = `CARRID`.
+    ls_range-sign   = `I`.
+    ls_range-option = `CP`.
+    ls_range-low    = `L*`.
+    INSERT ls_range INTO TABLE ls_filter-t_range.
+    INSERT ls_filter INTO TABLE lt_filter.
+
+    ls_selection = z2ui5_cl_utk_var_sel=>selection_of_values( values   = lt_value
+                                                             filter   = lt_filter
+                                                             max_rows = 5 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 5
+                                        act = ls_selection-max_rows ).
+    " the added filter is an entry of its own after the variant's - both apply
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( ls_selection-filter ) ).
+    cl_abap_unit_assert=>assert_equals( exp = `LH`
+                                        act = ls_selection-filter[ 1 ]-t_range[ 1 ]-low ).
+    cl_abap_unit_assert=>assert_equals( exp = `L*`
+                                        act = ls_selection-filter[ 2 ]-t_range[ 1 ]-low ).
+
+  ENDMETHOD.
+
 ENDCLASS.
 
 
@@ -95,6 +134,8 @@ CLASS ltcl_db DEFINITION FINAL FOR TESTING
     METHODS run_with_variant FOR TESTING RAISING z2ui5_cx_utk_util_error.
     METHODS unknown_variant_raises FOR TESTING.
     METHODS unknown_key_raises FOR TESTING.
+    METHODS unknown_class_raises FOR TESTING.
+    METHODS run_with_filter FOR TESTING RAISING z2ui5_cx_utk_util_error.
 
 ENDCLASS.
 
@@ -236,6 +277,38 @@ CLASS ltcl_db IMPLEMENTATION.
       CATCH z2ui5_cx_utk_util_error ##NO_HANDLER.
         " refused, as it should be
     ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD unknown_class_raises.
+
+    TRY.
+        z2ui5_cl_utk_var_sel=>source_of_class( `ZCL_UTK_NO_SUCH_SOURCE` ).
+        cl_abap_unit_assert=>fail( `a class that does not exist was created` ).
+      CATCH z2ui5_cx_utk_util_error ##NO_HANDLER.
+        " refused, as it should be
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD run_with_filter.
+
+    DATA lt_filter TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
+    DATA ls_filter LIKE LINE OF lt_filter.
+    DATA ls_data   TYPE z2ui5_if_utk_var_source=>ty_s_data.
+
+    ls_filter-name = `CARRID`.
+    INSERT ls_filter INTO TABLE lt_filter.
+
+    " no variant - only the filter of the caller, and the limit
+    ls_data = z2ui5_cl_utk_var_sel=>run_variant( source   = mo_source
+                                                 filter   = lt_filter
+                                                 max_rows = 3 ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 1
+                                        act = ls_data-count ).
+    cl_abap_unit_assert=>assert_equals( exp = 3
+                                        act = mo_source->ms_selection-max_rows ).
 
   ENDMETHOD.
 

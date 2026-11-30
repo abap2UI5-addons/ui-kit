@@ -800,7 +800,14 @@ knows the key.
 - `z2ui5_cl_utk_var_sel` keeps the keys (rows of `z2ui5_utk1`, CONTROL
   `SELECTION`) and runs them: `run( key )` creates the source by the name of
   its class, reads the variant with its dynamic dates resolved and asks the
-  source; `run_variant( )` does the same for a source at hand.
+  source; `run_variant( )` does the same for a source at hand. A caller
+  adds a filter at run time (`filter`, a further restriction such as the
+  warehouse - an entry of its own after the variant's, both apply) and
+  limits the rows (`max_rows`, handed to the source in its selection).
+- `z2ui5_cl_utk_var_pop_keys` maintains the keys: add, change, delete,
+  test (the number of rows each key selects), open the variants of a key's
+  source, transport a key together with its variant. The variant editor
+  also tests the lines as they are.
 
 ```abap
 " once - a key for a source and its variant (also transportable)
@@ -812,6 +819,15 @@ z2ui5_cl_utk_var_sel=>save( VALUE #( key     = `OPEN_TASKS`
 DATA(data)  = z2ui5_cl_utk_var_sel=>run( `OPEN_TASKS` ).
 DATA(count) = z2ui5_cl_utk_var_sel=>run( key        = `OPEN_TASKS`
                                          count_only = abap_true )-count.
+" the same key, restricted further at run time and limited
+DATA(mine)  = z2ui5_cl_utk_var_sel=>run(
+    key      = `OPEN_TASKS`
+    filter   = VALUE #( ( name    = `LGNUM`
+                          t_range = VALUE #( ( sign = `I` option = `EQ` low = `0001` ) ) ) )
+    max_rows = 500 ).
+
+" the keys - maintain, test, transport
+client->nav_app_call( z2ui5_cl_utk_var_pop_keys=>factory( ) ).
 
 " the variants of a source - an app opens the editor
 client->nav_app_call( z2ui5_cl_utk_var_pop_edit=>factory( source = NEW zcl_my_task_source( ) ) ).
