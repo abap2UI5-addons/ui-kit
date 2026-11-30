@@ -84,8 +84,8 @@ CLASS z2ui5_cl_utk_layo_migrate IMPLEMENTATION.
     lv_pos_tab  = |{ lv_prefix }T_12|.
 
     TRY.
-        CREATE DATA lr_heads TYPE STANDARD TABLE OF (lv_head_tab).
-        CREATE DATA lr_positions TYPE STANDARD TABLE OF (lv_pos_tab).
+        CREATE DATA lr_heads TYPE STANDARD TABLE OF (lv_head_tab) WITH EMPTY KEY.
+        CREATE DATA lr_positions TYPE STANDARD TABLE OF (lv_pos_tab) WITH EMPTY KEY.
       CATCH cx_root INTO lx.
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
           EXPORTING
