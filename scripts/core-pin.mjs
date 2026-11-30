@@ -15,6 +15,9 @@
  *   node scripts/core-pin.mjs get           print the pinned ref (fails when the configs disagree)
  *   node scripts/core-pin.mjs set <ref>     pin a tag (or `main` for the canary)
  *   node scripts/core-pin.mjs latest        print the newest release tag
+ *   node scripts/core-pin.mjs next          what the pin should move to: the
+ *                                           newest release tag when it is at
+ *                                           least MIN_RELEASE, else `main`
  *
  * The unit tests build in a checkout of the same release
  * (.github/scripts/unit.mjs, its `ref:` next to the core URL), so they move
@@ -23,13 +26,40 @@
  * The 7.02 configs carry the downported tag of the same release (`1.146.0`
  * there is `1.146.0-702`, `main` there is `702`), so one repository stays on
  * one framework version. `set main` is what a weekly canary run does in its
- * own checkout - it is never committed. bump-core moves the pin to `latest`
- * after the gates passed on it.
+ * own checkout. bump-deps (monthly) and bump-core (by hand) move the pin to
+ * `next` after the gates passed on it.
+ *
+ * MIN_RELEASE is the first release this repository compiles against. While
+ * the code needs a change of the core that no release has yet, the pin is
+ * `main` (committed) and MIN_RELEASE the release expected to carry it:
+ * `next` answers `main` until that release exists, so the monthly bump does
+ * not move the pin back to a release the code does not compile against.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 
 const CORE = 'https://github.com/abap2UI5/abap2UI5';
+// the first release with what the code needs - z2ui5_if_client without
+// _event_client (removed after 1.151.0), which the client double in
+// z2ui5_cl_utk_pop_range.clas.testclasses.abap no longer implements
+const MIN_RELEASE = '1.152.0';
+
+const cmpVersion = (a, b) => {
+  const pa = a.split('.').map(Number);
+  const pb = b.split('.').map(Number);
+  return pa[0] - pb[0] || pa[1] - pb[1] || pa[2] - pb[2];
+};
+
+// plain release tags only - `1.146.0`, not the downported `1.146.0-702`
+function latestRelease() {
+  const out = execFileSync('git', ['ls-remote', '--tags', '--refs', CORE], { encoding: 'utf8' });
+  const tags = out.split('\n')
+    .map((l) => l.split('refs/tags/')[1])
+    .filter((t) => t && /^\d+\.\d+\.\d+$/.test(t))
+    .sort(cmpVersion);
+  if (!tags.length) throw new Error('no release tag found');
+  return tags[tags.length - 1];
+}
 // every file that resolves the core, and whether it takes the downported
 // (-702) form of the tag: the abaplint configs and the unit runner, whose
 // entry names its own anchor and pin syntax. The namespace rename has none of
@@ -79,19 +109,11 @@ if (cmd === 'get') {
     console.log(`${entry.file}: core pinned to ${ref}`);
   }
 } else if (cmd === 'latest') {
-  // plain release tags only - `1.146.0`, not the downported `1.146.0-702`
-  const out = execFileSync('git', ['ls-remote', '--tags', '--refs', CORE], { encoding: 'utf8' });
-  const tags = out.split('\n')
-    .map((l) => l.split('refs/tags/')[1])
-    .filter((t) => t && /^\d+\.\d+\.\d+$/.test(t))
-    .sort((a, b) => {
-      const pa = a.split('.').map(Number);
-      const pb = b.split('.').map(Number);
-      return pa[0] - pb[0] || pa[1] - pb[1] || pa[2] - pb[2];
-    });
-  if (!tags.length) throw new Error('no release tag found');
-  console.log(tags[tags.length - 1]);
+  console.log(latestRelease());
+} else if (cmd === 'next') {
+  const latest = latestRelease();
+  console.log(cmpVersion(latest, MIN_RELEASE) >= 0 ? latest : 'main');
 } else {
-  console.error('usage: core-pin.mjs get | set <ref> | latest');
+  console.error('usage: core-pin.mjs get | set <ref> | latest | next');
   process.exit(1);
 }

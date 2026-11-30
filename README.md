@@ -42,7 +42,12 @@ installs next to them and an app switches when it is ready - see
   Development), S/4HANA and NetWeaver 7.50 or higher: the branch `main`
 - NetWeaver 7.02 - 7.40: the branch `702`, downported from `main` with
   abaplint on every push
-- [abap2UI5](https://github.com/abap2UI5/abap2UI5) - nothing else
+- [abap2UI5](https://github.com/abap2UI5/abap2UI5) - nothing else; the
+  checks run against the version pinned in `abaplint.jsonc` - its `main` for
+  now: the unit test of `z2ui5_cl_utk_pop_range` implements the client
+  interface of `main`, which dropped `_event_client` after 1.151.0 - with
+  1.151.0 or older that test class does not activate (until 1.152.0 is
+  released, install abap2UI5 from its `main`)
 
 **Steps** - with [abapGit](https://abapgit.org): abap2UI5, then this
 repository - branch `main`, or `702` below 7.50.
