@@ -60,7 +60,7 @@ CLASS z2ui5_cl_utk_var_sel DEFINITION PUBLIC FINAL CREATE PRIVATE.
     "! the data of the key: its source, created by the name of its class,
     "! asked with its variant
     "! filter - added at run time to the variant's main filter, a further
-    "! restriction (a warehouse, a user); max_rows - at most this many
+    "! restriction (an organisational unit, a user); max_rows - at most this many
     "! head rows, 0 no limit
     CLASS-METHODS run
       IMPORTING

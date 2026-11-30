@@ -44,7 +44,7 @@ CLASS z2ui5_cl_utk_app_smp_25 IMPLEMENTATION.
       temp2-type = `S`.
       temp2-id = `MSG1`.
       temp2-number = `003`.
-      temp2-message = `Handling unit created`.
+      temp2-message = `Document created`.
       INSERT temp2 INTO TABLE temp1.
       mt_msg = z2ui5_cl_utk_pop_popover=>msg_get_t( temp1 ).
       view_display( ).
