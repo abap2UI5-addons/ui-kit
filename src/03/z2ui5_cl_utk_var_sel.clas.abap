@@ -3,7 +3,8 @@
 "! app the class of the source). run( ) reads the variant, resolves its
 "! dynamic dates and hands its filters to the source: a list, a tile or a
 "! job selects its data by the key alone, and what is selected changes with
-"! the variant, not with code. The keys are central rows of Z2UI5_UTK1
+"! the variant, not with code. A caller adds a filter at run time (filter)
+"! and limits the rows (max_rows). The keys are central rows of Z2UI5_UTK1
 "! (CONTROL SELECTION, through z2ui5_cl_utk_layo_db) and are transported
 "! like the variants; z2ui5_cl_utk_var_pop_edit maintains the variants.
 CLASS z2ui5_cl_utk_var_sel DEFINITION PUBLIC FINAL CREATE PRIVATE.
@@ -58,11 +59,16 @@ CLASS z2ui5_cl_utk_var_sel DEFINITION PUBLIC FINAL CREATE PRIVATE.
 
     "! the data of the key: its source, created by the name of its class,
     "! asked with its variant
+    "! filter - added at run time to the variant's main filter, a further
+    "! restriction (a warehouse, a user); max_rows - at most this many
+    "! head rows, 0 no limit
     CLASS-METHODS run
       IMPORTING
         !key          TYPE clike
         count_only    TYPE abap_bool DEFAULT abap_false
         today         TYPE d OPTIONAL
+        !filter       TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi OPTIONAL
+        max_rows      TYPE i DEFAULT 0
       RETURNING
         VALUE(result) TYPE z2ui5_if_utk_var_source=>ty_s_data
       RAISING
@@ -76,8 +82,29 @@ CLASS z2ui5_cl_utk_var_sel DEFINITION PUBLIC FINAL CREATE PRIVATE.
         variant       TYPE clike OPTIONAL
         count_only    TYPE abap_bool DEFAULT abap_false
         today         TYPE d OPTIONAL
+        !filter       TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi OPTIONAL
+        max_rows      TYPE i DEFAULT 0
       RETURNING
         VALUE(result) TYPE z2ui5_if_utk_var_source=>ty_s_data
+      RAISING
+        z2ui5_cx_utk_util_error.
+
+    "! the source of a key, created by the name of its class
+    CLASS-METHODS source_of_key
+      IMPORTING
+        !key          TYPE clike
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_if_utk_var_source
+      RAISING
+        z2ui5_cx_utk_util_error.
+
+    "! a source created by the name of its class - it needs a public
+    "! constructor without parameters
+    CLASS-METHODS source_of_class
+      IMPORTING
+        !name         TYPE clike
+      RETURNING
+        VALUE(result) TYPE REF TO z2ui5_if_utk_var_source
       RAISING
         z2ui5_cx_utk_util_error.
 
@@ -87,6 +114,8 @@ CLASS z2ui5_cl_utk_var_sel DEFINITION PUBLIC FINAL CREATE PRIVATE.
       IMPORTING
         !values       TYPE z2ui5_cl_utk_var_store=>ty_t_value
         count_only    TYPE abap_bool DEFAULT abap_false
+        !filter       TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi OPTIONAL
+        max_rows      TYPE i DEFAULT 0
       RETURNING
         VALUE(result) TYPE z2ui5_if_utk_var_source=>ty_s_selection.
 
@@ -221,9 +250,7 @@ CLASS z2ui5_cl_utk_var_sel IMPLEMENTATION.
 
   METHOD run.
 
-    DATA ls_key    TYPE ty_s_key.
-    DATA lo_source TYPE REF TO z2ui5_if_utk_var_source.
-    DATA lx        TYPE REF TO cx_root.
+    DATA ls_key TYPE ty_s_key.
 
     ls_key = read( key ).
     IF ls_key IS INITIAL.
@@ -232,18 +259,45 @@ CLASS z2ui5_cl_utk_var_sel IMPLEMENTATION.
           val = |Selection key { key } not found|.
     ENDIF.
 
+    result = run_variant( source     = source_of_class( ls_key-source )
+                          variant    = ls_key-variant
+                          count_only = count_only
+                          today      = today
+                          filter     = filter
+                          max_rows   = max_rows ).
+
+  ENDMETHOD.
+
+  METHOD source_of_key.
+
+    DATA ls_key TYPE ty_s_key.
+
+    ls_key = read( key ).
+    IF ls_key IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = |Selection key { key } not found|.
+    ENDIF.
+    result = source_of_class( ls_key-source ).
+
+  ENDMETHOD.
+
+  METHOD source_of_class.
+
+    DATA lx TYPE REF TO cx_root.
+
+    IF name IS INITIAL.
+      RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
+        EXPORTING
+          val = `No data source given`.
+    ENDIF.
     TRY.
-        CREATE OBJECT lo_source TYPE (ls_key-source).
+        CREATE OBJECT result TYPE (name).
       CATCH cx_root INTO lx.
         RAISE EXCEPTION TYPE z2ui5_cx_utk_util_error
           EXPORTING
-            val = |Data source { ls_key-source } of selection key { key } cannot be created: { lx->get_text( ) }|.
+            val = |Data source { name } cannot be created: { lx->get_text( ) }|.
     ENDTRY.
-
-    result = run_variant( source     = lo_source
-                          variant    = ls_key-variant
-                          count_only = count_only
-                          today      = today ).
 
   ENDMETHOD.
 
@@ -264,7 +318,9 @@ CLASS z2ui5_cl_utk_var_sel IMPLEMENTATION.
     ENDIF.
 
     ls_selection = selection_of_values( values     = ls_variant-values
-                                        count_only = count_only ).
+                                        count_only = count_only
+                                        filter     = filter
+                                        max_rows   = max_rows ).
     result = source->read( ls_selection ).
 
   ENDMETHOD.
@@ -275,7 +331,11 @@ CLASS z2ui5_cl_utk_var_sel IMPLEMENTATION.
     DATA ls_block TYPE z2ui5_if_utk_var_source=>ty_s_block.
 
     result-count_only = count_only.
+    result-max_rows   = max_rows.
     result-filter     = z2ui5_cl_utk_var_store=>filter_of_values( values ).
+    " the filter of the caller restricts further - its own entries, also
+    " for a field the variant restricts already
+    APPEND LINES OF filter TO result-filter.
 
     LOOP AT values INTO ls_value WHERE block > 0.
       IF line_exists( result-blocks[ block = ls_value-block ] ).

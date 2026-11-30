@@ -1,7 +1,8 @@
 "! Sample: the selection framework. The app is its own data source (made-up
 "! flights) - Variants opens the editor of its variants, Run selects with
 "! one of them, Run by key registers the selection key UTK_SMP_53 and
-"! selects through it, as a list or a tile would by the key alone.
+"! selects through it, as a list or a tile would by the key alone; Keys
+"! opens the maintenance of every selection key.
 CLASS z2ui5_cl_utk_app_smp_53 DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -58,6 +59,9 @@ CLASS z2ui5_cl_utk_app_smp_53 IMPLEMENTATION.
     lt_flight = flights( ).
     z2ui5_cl_utk_util_context=>filter_itab( EXPORTING filter = selection-filter
                                             CHANGING  val    = lt_flight ).
+    IF selection-max_rows > 0 AND lines( lt_flight ) > selection-max_rows.
+      DELETE lt_flight FROM selection-max_rows + 1.
+    ENDIF.
     result-count = lines( lt_flight ).
     IF selection-count_only = abap_true.
       RETURN.
@@ -123,6 +127,9 @@ CLASS z2ui5_cl_utk_app_smp_53 IMPLEMENTATION.
             take( z2ui5_cl_utk_var_sel=>run( ls_key-key ) ).
             view_display( ).
 
+          WHEN `KEYS`.
+            client->nav_app_call( z2ui5_cl_utk_var_pop_keys=>factory( ) ).
+
           WHEN `BACK`.
             client->nav_app_leave( ).
 
@@ -176,6 +183,10 @@ CLASS z2ui5_cl_utk_app_smp_53 IMPLEMENTATION.
         )->tag( `Button`
         )->a( n = `text`  v = `Run by key`
         )->a( n = `press` v = client->_event( `RUN_KEY` )
+        )->tag( `Button`
+        )->a( n = `text`  v = `Keys`
+        )->a( n = `icon`  v = `sap-icon://key`
+        )->a( n = `press` v = client->_event( `KEYS` )
         )->tag( `ToolbarSpacer`
         )->tag( `Text`
         )->a( n = `text` v = |{ client->_bind( mv_count ) } flights| ).
