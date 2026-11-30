@@ -240,7 +240,7 @@ CLASS z2ui5_cl_utk_layo_manager DEFINITION
         VALUE(result) TYPE  ty_t_positions.
 
     "! Copies saved layouts with their positions under other handles - for
-    "! example the layouts of one app and warehouse to another. Every copy
+    "! example the layouts of one app and handle to another. Every copy
     "! gets new guids and keeps name, control, screen format, user and the
     "! default flag of its original; a copy flagged as default demotes the
     "! defaults of its new scope. One LUW.

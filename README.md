@@ -638,7 +638,7 @@ ENDTRY.
 ### Copy layouts
 
 Hand saved layouts on to other handles - for example from one app and
-warehouse to another - with `copy_layouts( )` instead of writing the layout
+handle to another - with `copy_layouts( )` instead of writing the layout
 tables yourself:
 
 ```abap
@@ -667,7 +667,7 @@ optional range (`guid`, `layout`, `control`, `handle01` to `handle04`,
 DATA handle03 TYPE z2ui5_cl_utk_layo_manager=>ty_r_handle.
 DATA handle04 TYPE z2ui5_cl_utk_layo_manager=>ty_r_handle.
 handle03 = VALUE #( ( sign = `I` option = `CP` low = `MY_APP*` ) ).
-handle04 = VALUE #( ( sign = `I` option = `EQ` low = `0001` ) ).
+handle04 = VALUE #( ( sign = `I` option = `EQ` low = `LH` ) ).
 
 DATA(heads) = z2ui5_cl_utk_layo_manager=>select_layouts_by_range( handle03   = handle03
                                                               handle04   = handle04
@@ -802,7 +802,7 @@ knows the key.
   its class, reads the variant with its dynamic dates resolved and asks the
   source; `run_variant( )` does the same for a source at hand. A caller
   adds a filter at run time (`filter`, a further restriction such as the
-  warehouse - an entry of its own after the variant's, both apply) and
+  organisational unit - an entry of its own after the variant's, both apply) and
   limits the rows (`max_rows`, handed to the source in its selection).
 - `z2ui5_cl_utk_var_pop_keys` maintains the keys: add, change, delete,
   test (the number of rows each key selects), open the variants of a key's
@@ -811,26 +811,26 @@ knows the key.
 
 ```abap
 " once - a key for a source and its variant (also transportable)
-z2ui5_cl_utk_var_sel=>save( VALUE #( key     = `OPEN_TASKS`
-                                    source  = `ZCL_MY_TASK_SOURCE`
-                                    variant = `LIFT_1` ) ).
+z2ui5_cl_utk_var_sel=>save( VALUE #( key     = `OPEN_ITEMS`
+                                    source  = `ZCL_MY_SOURCE`
+                                    variant = `DEFAULT` ) ).
 
 " anywhere - the data, or only its number for a tile
-DATA(data)  = z2ui5_cl_utk_var_sel=>run( `OPEN_TASKS` ).
-DATA(count) = z2ui5_cl_utk_var_sel=>run( key        = `OPEN_TASKS`
+DATA(data)  = z2ui5_cl_utk_var_sel=>run( `OPEN_ITEMS` ).
+DATA(count) = z2ui5_cl_utk_var_sel=>run( key        = `OPEN_ITEMS`
                                          count_only = abap_true )-count.
 " the same key, restricted further at run time and limited
 DATA(mine)  = z2ui5_cl_utk_var_sel=>run(
-    key      = `OPEN_TASKS`
-    filter   = VALUE #( ( name    = `LGNUM`
-                          t_range = VALUE #( ( sign = `I` option = `EQ` low = `0001` ) ) ) )
+    key      = `OPEN_ITEMS`
+    filter   = VALUE #( ( name    = `CARRID`
+                          t_range = VALUE #( ( sign = `I` option = `EQ` low = `LH` ) ) ) )
     max_rows = 500 ).
 
 " the keys - maintain, test, transport
 client->nav_app_call( z2ui5_cl_utk_var_pop_keys=>factory( ) ).
 
 " the variants of a source - an app opens the editor
-client->nav_app_call( z2ui5_cl_utk_var_pop_edit=>factory( source = NEW zcl_my_task_source( ) ) ).
+client->nav_app_call( z2ui5_cl_utk_var_pop_edit=>factory( source = NEW zcl_my_source( ) ) ).
 ```
 
 A variant also selects data without a screen - a central variant, maintained
@@ -840,14 +840,14 @@ once and read by its name:
 DATA(store)   = z2ui5_cl_utk_var_store=>factory( ).
 " the dynamic dates resolved: TODAY-7, MONTH_START, PREV_MONTH_END, YEAR-1, ...
 DATA(variant) = store->read( app  = `ZMY_APP`
-                             name = `OPEN_TASKS` ).
+                             name = `OPEN_ITEMS` ).
 " one filter per field - block 0, or a further filter block of the variant
 DATA(filter)  = z2ui5_cl_utk_var_store=>filter_of_values( variant-values ).
 DATA(where)   = z2ui5_cl_utk_util_context=>filter_get_sql_where( filter ).
 
 " a central variant moved with the customizing
 store->transport( app       = `ZMY_APP`
-                  name      = `OPEN_TASKS`
+                  name      = `OPEN_ITEMS`
                   transport = transport ).
 ```
 

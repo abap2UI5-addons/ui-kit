@@ -420,30 +420,30 @@ CLASS ltcl_dynamic IMPLEMENTATION.
     DATA lt_filter TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi.
     DATA ls_filter LIKE LINE OF lt_filter.
 
-    ls_value-name = `P_LGNUM`.
+    ls_value-name = `P_CARRID`.
     ls_value-kind = z2ui5_cl_utk_var_store=>cs_kind-parameter.
     ls_value-sign = `I`.
-    ls_value-low  = `E001`.
+    ls_value-low  = `LH`.
     INSERT ls_value INTO TABLE lt_value.
     CLEAR ls_value.
-    ls_value-name   = `S_LGTYP`.
+    ls_value-name   = `S_CONNID`.
     ls_value-kind   = z2ui5_cl_utk_var_store=>cs_kind-select_option.
     ls_value-sign   = `I`.
     ls_value-option = `EQ`.
-    ls_value-low    = `0010`.
+    ls_value-low    = `0400`.
     INSERT ls_value INTO TABLE lt_value.
     ls_value-sign   = `E`.
     ls_value-option = `EQ`.
-    ls_value-low    = `0020`.
+    ls_value-low    = `0401`.
     INSERT ls_value INTO TABLE lt_value.
     " an empty select-option: only the line without sign
     CLEAR ls_value.
-    ls_value-name = `S_MATNR`.
+    ls_value-name = `S_FLDATE`.
     ls_value-kind = z2ui5_cl_utk_var_store=>cs_kind-select_option.
     INSERT ls_value INTO TABLE lt_value.
     " a further block
     CLEAR ls_value.
-    ls_value-name   = `S_LGTYP`.
+    ls_value-name   = `S_CONNID`.
     ls_value-sign   = `I`.
     ls_value-option = `EQ`.
     ls_value-low    = `0900`.
@@ -453,11 +453,11 @@ CLASS ltcl_dynamic IMPLEMENTATION.
     lt_filter = z2ui5_cl_utk_var_store=>filter_of_values( lt_value ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( lt_filter ) ).
-    READ TABLE lt_filter INTO ls_filter WITH KEY name = `P_LGNUM`.
+    READ TABLE lt_filter INTO ls_filter WITH KEY name = `P_CARRID`.
     cl_abap_unit_assert=>assert_subrc( ).
     cl_abap_unit_assert=>assert_equals( exp = `EQ`
                                         act = ls_filter-t_range[ 1 ]-option ).
-    READ TABLE lt_filter INTO ls_filter WITH KEY name = `S_LGTYP`.
+    READ TABLE lt_filter INTO ls_filter WITH KEY name = `S_CONNID`.
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = lines( ls_filter-t_range ) ).
 
