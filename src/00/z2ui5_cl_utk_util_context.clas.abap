@@ -2004,7 +2004,7 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
 
     TYPES:
       BEGIN OF ty_s_lock_object,
-        "! the lock object (DD25L-VIEWNAME), ENQUEUE_<name> its module
+        "! the lock object (DD25L-VIEWNAME), ENQUEUE_&lt;name&gt; its module
         name    TYPE string,
         tabname TYPE string,
       END OF ty_s_lock_object.
@@ -2171,7 +2171,7 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
 
     "! Starts the report as a background job (JOB_OPEN, JOB_SUBMIT,
     "! JOB_CLOSE) and returns its name and count, the key job_get_status
-    "! takes. job_name: initial is JOB_<date><time>. A job that cannot be
+    "! takes. job_name: initial is JOB_&lt;date&gt;&lt;time&gt;. A job that cannot be
     "! submitted or closed is deleted again and raises
     "! z2ui5_cx_utk_util_error. Not on ABAP Cloud (application jobs).
     "! start_date / start_time: the job starts then instead of at once
@@ -8840,11 +8840,22 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
   METHOD bal_cloud_stamp.
 
-    " a packed time stamp or an ISO text - the digits in their order
-    DATA(lv_digits) = replace( val   = val
-                               regex = `[^0-9]`
-                               with  = ``
-                               occ   = 0 ).
+    " a packed time stamp or an ISO text - the digits in their order. The
+    " characters instead of a regex: PCRE is not on 7.02, POSIX is deprecated
+    " and not for ABAP Cloud
+    DATA(lv_text) = |{ val }|.
+    DATA(lv_length) = strlen( lv_text ).
+    DATA(lv_digits) = ``.
+    DATA(lv_pos) = 0.
+    WHILE lv_pos < lv_length.
+      DATA(lv_char) = substring( val = lv_text
+                                 off = lv_pos
+                                 len = 1 ).
+      IF lv_char CO `0123456789`.
+        lv_digits = lv_digits && lv_char.
+      ENDIF.
+      lv_pos = lv_pos + 1.
+    ENDWHILE.
     IF strlen( lv_digits ) < 14.
       RETURN.
     ENDIF.
@@ -10179,6 +10190,8 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
     DATA lr_rows  TYPE REF TO data.
     FIELD-SYMBOLS <rows> TYPE ANY TABLE.
+    " a TABLES parameter takes a standard table only
+    FIELD-SYMBOLS <editpos> TYPE STANDARD TABLE.
 
     TRY.
         IF check_abap_cloud( ).
@@ -10220,7 +10233,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
         lv_objectid   = objectid.
 
         CREATE DATA lr_rows TYPE STANDARD TABLE OF (`CDRED`).
-        ASSIGN lr_rows->* TO <rows>.
+        ASSIGN lr_rows->* TO <editpos>.
 
         lv_fm = `CHANGEDOCUMENT_READ`.
         CALL FUNCTION lv_fm
@@ -10230,7 +10243,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
             date_of_change = date_from
             date_until     = date_to
           TABLES
-            editpos        = <rows>
+            editpos        = <editpos>
           EXCEPTIONS
             no_position_found = 1
             error_message     = 2
@@ -10245,7 +10258,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
               EXPORTING
                 val = |CHANGEDOCUMENT_READ failed (sy-subrc { sy-subrc })|.
         ENDCASE.
-        result = changdoc_map( rows     = <rows>
+        result = changdoc_map( rows     = <editpos>
                                objectid = ``
                                date_to  = '99991231' ).
 
@@ -10387,7 +10400,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
           ENDIF.
           IF lv_base CP `DEQUEUE_*`.
             " _WAIT is a parameter of the enqueue only
-            DELETE lt_extra WHERE name = `_WAIT`.
+            DELETE lt_extra WHERE name = '_WAIT'.
           ENDIF.
           DATA(lo_lock) = dyn_call_obj( class_name = `CL_ABAP_LOCK_OBJECT_FACTORY`
                                         name       = `GET_INSTANCE`
@@ -13494,7 +13507,7 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
 
     " every namespace declaration, xmlns="..." or xmlns:p="..."
     FIND ALL OCCURRENCES OF REGEX `XMLNS(:[^\s=/>]*)?\s*=\s*("[^"]*"|'[^']*')`
-         IN lv_xml RESULTS lt_decl.
+         IN lv_xml RESULTS lt_decl ##REGEX_POSIX.
 
     LOOP AT lt_decl INTO ls_decl.
       CLEAR: ls_sub_pfx, ls_sub_val.

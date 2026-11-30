@@ -33,8 +33,7 @@ CLASS z2ui5_cl_utk_pop_attach DEFINITION
     " into the host's page - no popup, no Close, no nav_app_leave( )
     "! embedded mode: set by the host before main( ) - the node the app appends
     "! its content to; unbound, the app is a popup
-    " abap2ui5lint-disable-next-line nonserializable-attribute -- the host sets it before every main( ), it is never read from the draft
-    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA mo_parent_view  TYPE REF TO z2ui5_cl_ui5_view_builder. " abap2ui5lint-disable-line nonserializable-attribute -- the host sets it before every main( )
     "! set by the app: the host must display its view again - the host
     "! clears it after reading it
     DATA mv_view_display TYPE abap_bool.

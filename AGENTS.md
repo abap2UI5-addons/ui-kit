@@ -79,6 +79,35 @@ to `main` (`npm run auto_downport`). Never commit to `702` by hand. 2026-11-29:
 the former 7.02 `standard` became `main` with its SQL rewritten once, the
 branch `cloud` is gone.
 
+**ABAP SQL: commas in every list, `INTO` last.** A statement with `@` is
+checked in strict mode by the system, and abaplint (2.120.125) accepts what
+the system refuses - the SQL rewritten on 2026-11-29 passed every gate here
+and did not activate on the first pull (2026-11-30):
+
+```abap
+SELECT arbgb, msgnr, COUNT( * ) AS cnt
+  FROM (lv_tabname)
+  WHERE arbgb IN @lt_r_arbgb
+  GROUP BY arbgb, msgnr
+  ORDER BY arbgb, msgnr
+  INTO CORRESPONDING FIELDS OF TABLE @lt_count UP TO @lv_rows ROWS.
+```
+
+- the fields of the SELECT, of `GROUP BY` and of `ORDER BY` are separated by
+  commas - without them: *The elements in the "SELECT LIST" list must be
+  separated using commas* / *"MSGNR" is not allowed here*;
+- `INTO` is the last clause, `UP TO n ROWS` behind it. With a dynamic `FROM`
+  or `WHERE` an `INTO` in the middle is the warning *Possible runtime error:
+  INTO/APPENDING clause should be at the end of the SELECT*. The 702
+  downport writes the classic order from this form (`FROM ... UP TO n ROWS
+  INTO ... WHERE ...`);
+- `INTO TABLE @itab` takes a table of the line type of the database table -
+  a row type with a column of its own behind it (`SELKZ`) needs `INTO
+  CORRESPONDING FIELDS OF TABLE`; the same holds for a table assigned from a
+  method result: two tables whose rows differ do not convert into each
+  other where a row has a string in it, copy them row by row
+  (`MOVE-CORRESPONDING`).
+
 The abap2UI5-linter rules `boolc-instead-of-xsdbool` and `lifecycle-is-initial`
 are off (`abap2ui5lint.jsonc`): the code still carries `boolc( )` and
 `IF client->check_on_init( ) IS NOT INITIAL` from its 7.02 days; new code may

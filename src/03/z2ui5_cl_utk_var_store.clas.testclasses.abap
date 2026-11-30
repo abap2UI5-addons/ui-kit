@@ -343,7 +343,7 @@ DATA END OF ls_saved.
 
     lv_open = temp15.
 
-    SELECT SINGLE owner uname FROM z2ui5_utk1 INTO @ls_saved
+    SELECT SINGLE owner, uname FROM z2ui5_utk1 INTO @ls_saved
       WHERE handle01 = @lv_app AND layout = @lv_open
       .
     cl_abap_unit_assert=>assert_subrc( exp = 0 ).
