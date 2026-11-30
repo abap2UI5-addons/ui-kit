@@ -119,7 +119,6 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
     DATA popup TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA dialog TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA form TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA content TYPE REF TO z2ui5_cl_ui5_view_builder.
     popup = z2ui5_cl_ui5_view_builder=>factory(
                       )->ele( n = `FragmentDefinition` ns = `core`
                       )->a( n = `xmlns` v = `sap.m`
@@ -142,38 +141,39 @@ CLASS z2ui5_cl_utk_var_pop_save IMPLEMENTATION.
                      )->a( n = `labelSpanS` v = `4`
                      )->a( n = `adjustLabelSpan` b = abap_false ).
 
-    " one content aggregation - the toolbars separate the two groups in it
-    content = form->ele( n = `content` ns = `form` ).
+    " one content aggregation: the two toolbars open the two sections of the
+    " form - a second content tag would replace the first
+    form->ele( n = `content` ns = `form`
+        )->ele( `Toolbar`
+            )->tag( `Title`
+                )->a( n = `text` v = `Variant`
 
-    content->ele( `Toolbar`
-        )->tag( `Title`
-        )->a( n = `text` v = `Variant` ).
-
-    content->tag( `Label`
-        )->a( n = `text` v = `Variant`
-        )->tag( `Input`
-        )->a( n = `value` v = client->_bind( ms_variant_save-name )
-        )->a( n = `maxLength` v = |{ cv_name_length }|
+        )->end(
         )->tag( `Label`
-        )->a( n = `text` v = `Description`
+            )->a( n = `text` v = `Variant`
         )->tag( `Input`
-        )->a( n = `value` v = client->_bind( ms_variant_save-description )
-        )->a( n = `maxLength` v = |{ cv_descr_length }| ).
-
-    content->ele( `Toolbar`
-        )->tag( `Title`
-        )->a( n = `text` v = `Save Options` ).
-
-    content->tag( `Label`
-        )->a( n = `text` v = `Default Variant`
-        )->tag( `Switch`
-        )->a( n = `type` v = `AcceptReject`
-        )->a( n = `state` v = client->_bind( ms_variant_save-check_default )
+            )->a( n = `value`     v = client->_bind( ms_variant_save-name )
+            )->a( n = `maxLength` v = |{ cv_name_length }|
         )->tag( `Label`
-        )->a( n = `text` v = `User specific`
+            )->a( n = `text` v = `Description`
+        )->tag( `Input`
+            )->a( n = `value`     v = client->_bind( ms_variant_save-description )
+            )->a( n = `maxLength` v = |{ cv_descr_length }|
+        )->ele( `Toolbar`
+            )->tag( `Title`
+                )->a( n = `text` v = `Save Options`
+
+        )->end(
+        )->tag( `Label`
+            )->a( n = `text` v = `Default Variant`
         )->tag( `Switch`
-        )->a( n = `type` v = `AcceptReject`
-        )->a( n = `state` v = client->_bind( ms_variant_save-check_user ) ).
+            )->a( n = `type`  v = `AcceptReject`
+            )->a( n = `state` v = client->_bind( ms_variant_save-check_default )
+        )->tag( `Label`
+            )->a( n = `text` v = `User specific`
+        )->tag( `Switch`
+            )->a( n = `type`  v = `AcceptReject`
+            )->a( n = `state` v = client->_bind( ms_variant_save-check_user ) ).
 
     dialog->ele( `buttons`
         )->tag( `Button`
