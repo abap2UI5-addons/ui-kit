@@ -150,7 +150,7 @@ Differences beyond the names:
 | `z2ui5_cl_popup_sample_17` | `z2ui5_cl_utk_app_smp_17` |
 | `z2ui5_cl_popup_sample_18` | `z2ui5_cl_utk_app_smp_18` |
 | `z2ui5_cl_popup_sample_20` | `z2ui5_cl_utk_app_smp_20` |
-| `z2ui5_cl_popup_sample_21` | `z2ui5_cl_utk_app_smp_21` |
+| `z2ui5_cl_popup_sample_21` | - (no successor) |
 | `z2ui5_cl_popup_sample_22` | `z2ui5_cl_utk_app_smp_22` |
 | `z2ui5_cl_popup_sample_23` | `z2ui5_cl_utk_app_smp_23` |
 | `z2ui5_cl_popup_sample_24` | `z2ui5_cl_utk_app_smp_24` |
@@ -282,7 +282,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_table` | OK | the row reference of `result( )` | empty |
 | `z2ui5_cl_utk_pop_data` | always (only shows) | the data shown | empty |
 | `z2ui5_cl_utk_pop_demo_out`, `_html`, `_error` | always (only shows) | - | empty |
-| `z2ui5_cl_utk_pop_messages`, `_msgpopover` | always (only shows) | the messages shown (`ty_t_msg` of the class) | empty |
+| `z2ui5_cl_utk_pop_messages`, `_popover` | always (only shows) | the messages shown (`ty_t_msg` of the class) | empty |
 
 `value( )` references the popup's own attribute, not a copy. Copy the value
 (`DATA(r) = CAST <type>( popup->value( ) ).` then `my_field = r->*.`); do not
@@ -416,7 +416,7 @@ ENDMETHOD.
   view has to be rendered again: the popup changed what the view is built
   from (subcolumns), or the roundtrip is no return from the popup at all (a
   restored draft); otherwise the changed model alone shows the change
-  (samples 02 to 05).
+  (samples 42 to 45).
 
 The samples below are complete apps, `z2ui5_cl_utk_app_smp_43` is the table
 above with the namespaces of the view.
@@ -544,7 +544,7 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
   `Default`. An `Input` cell is bound to the row, so what
   the user types travels back with the table.
 - **Cell controls of the app** - the controls are found by the rollname
-  pattern `*_XML_S_ICON`, `*_XML_S_SWITCH`, ... (any namespace). An app with
+  pattern `*_UTK_S_ICON`, `*_UTK_S_SWITCH`, ... (any namespace). An app with
   structures of its own maps them in `i_t_cell_control`: `rollname` is a
   pattern (`CP`), `control` one of `z2ui5_cl_utk_layo_builder=>cs_cell_control`
   (`cs_cell_control-text` draws a matching column as text). The app's
@@ -781,6 +781,7 @@ ENDIF.
 | `z2ui5_cl_utk_var_pop_read`, `z2ui5_cl_utk_var_pop_save` | popups to load (and delete) and save a variant |
 | `z2ui5_cl_utk_var_db` | variant persistence in table `z2ui5_utk1` (CONTROL `VARIANT`) |
 | `z2ui5_cl_utk_var_store` | the selection variants of an app's selection screen (values by name, dynamic dates, protected and hidden fields) in table `z2ui5_utk1` (CONTROL `VARIANT`, HANDLE04 `SELSCREEN`): shared, protected, one owner each; abap-cloud-gui's report runtime keeps its variants there |
+| `z2ui5_cl_utk_util_context` | the helpers: `filter_get_sql_where( )`, `filter_itab( )`, RTTI |
 
 ### Selection by key - data sources and their variants
 
@@ -855,7 +856,6 @@ store->transport( app       = `ZMY_APP`
 fills low and high of a variant's values. A list layout of
 `z2ui5_cl_utk_layo_store` keeps the filter of the list next to its columns
 (`ty_s_saved-filter`) and is transported the same way (`transport( )`).
-| `z2ui5_cl_utk_util_context` | the helpers: `filter_get_sql_where( )`, `filter_itab( )`, RTTI |
 
 The select-options are a building block for an app you build yourself. For
 an app that works like a classic report - a selection screen with
