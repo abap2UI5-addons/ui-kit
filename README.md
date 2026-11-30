@@ -63,16 +63,9 @@ its own for every object, its tables included. Switch an app by replacing
 the class names - the methods, parameters and results are the same:
 
 1. Install ui-toolkit next to the old addons.
-2. Replace the names in your apps with the table below.
-3. Take the saved layouts of layout-management over once: start the app
-   `z2ui5_cl_utk_layo_migrate` (`?app_start=z2ui5_cl_utk_layo_migrate`) and
-   press Take over. It copies every layout of every user and app from
-   `z2ui5_t_11` and `z2ui5_t_12` into `z2ui5_utk1` - guid, name, control,
-   handles, screen format, description, default flag and user kept - and
-   leaves the old tables as they are; a layout taken over before is skipped,
-   so it can run again. It is the only object that reads the old tables.
-   Selection variants of the old addons are not taken over.
-4. Uninstall the old addons once nothing uses them.
+2. Replace the names in your apps with the table below. Saved layouts and
+   selection variants of the old addons are not taken over.
+3. Uninstall the old addons once nothing uses them.
 
 Differences beyond the names:
 
