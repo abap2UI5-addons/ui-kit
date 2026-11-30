@@ -24,7 +24,7 @@ features:
   - title: "Tables and forms users lay out themselves, saved as layout variants"
   - title: "Generic mode: hide, reorder and relabel the controls of any view by id"
   - title: "Select-options for every field of a table, inline or as a filter popup, with selection variants"
-  - title: "Installs next to layout-management, popups and range-filter - and takes the saved layouts of layout-management over once"
+  - title: "Installs next to layout-management, popups and range-filter - - with names of its own"
 ---
 
 ## What it does
