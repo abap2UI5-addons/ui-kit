@@ -122,14 +122,14 @@ are; `sync-check` compares them with it.
 [abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
 and ui-toolkit vendors them **for the addons built on it as well**:
-app-system-cockpit, sql-console, abap-cloud-gui and pdf-forms call `z2ui5_cl_utk_util_*`
-(pdf-forms also `z2ui5_cl_utk_pdf*`) instead of
+app-system-cockpit, sql-console, abap-cloud-gui and app-pdf-forms call `z2ui5_cl_utk_util_*`
+(app-pdf-forms also `z2ui5_cl_utk_pdf*`) instead of
 keeping copies of their own. So the copy holds what ui-toolkit **and its
 consumers** use, nothing more:
 
 | Object | Copy of | Used by |
 |---|---|---|
-| `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_util_context`, trimmed to the methods reached plus their helpers | all |
+| `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_util_context`, trimmed to the methods reached plus their helpers - with the report runtime helpers of abap-cloud-gui (field catalog, select-options as text and as a check, value helps, F1 texts), which it keeps no copy of | all |
 | `z2ui5_cl_utk_util_xlsx` | `zabaputil_cl_util_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
 | `z2ui5_cl_utk_util_db` / `z2ui5_utk4` | `zabaputil_cl_util_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
 | `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_util_error`, as-is | all |
@@ -137,7 +137,7 @@ consumers** use, nothing more:
 | `z2ui5_cl_utk_util_ai` | `zabaputil_cl_util_util_ai`, as-is | the chat popup and the assistance of `pop_textedit` |
 | `src/00/01` | abap-util `src/00/01`, ajson (`.github/vendor-mirror.json`) | `json_parse( )` / `json_stringify( )` |
 | `src/00/02` | abap-util `src/00/02`, S-RTTI (`.github/vendor-mirror.json`) | `xml_srtti_*( )` |
-| `src/00/03` | abap-util `src/01`, the PDF classes (`zabaputil_cl_util_pdf*`), as-is without their tests | pdf-forms (the form editor) |
+| `src/00/03` | abap-util `src/01`, the PDF classes (`zabaputil_cl_util_pdf*`), as-is without their tests | app-pdf-forms (the form editor) |
 
 **Every copy is named by one prefix swap**: abap-util's `zabaputil_<type>_util_`
 becomes `z2ui5_<type>_utk_` (`zabaputil_cl_util_util_context` ->
