@@ -113,10 +113,10 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
     " the columns of the list - text and numeric describe them and are not
     " kept with a layout
     mt_column = VALUE #(
-        ( name = `CARRID`   text = `Airline`    position = 1 )
-        ( name = `CONNID`   text = `Connection` position = 2 )
-        ( name = `CITYFROM` text = `From`       position = 3 )
-        ( name = `CITYTO`   text = `To`         position = 4 )
+        ( name = `CARRID`   text = `Airline`    position = 1 numeric = abap_false )
+        ( name = `CONNID`   text = `Connection` position = 2 numeric = abap_false )
+        ( name = `CITYFROM` text = `From`       position = 3 numeric = abap_false )
+        ( name = `CITYTO`   text = `To`         position = 4 numeric = abap_false )
         ( name = `DISTANCE` text = `Distance`   position = 5 numeric = abap_true ) ).
 
   ENDMETHOD.
@@ -359,9 +359,9 @@ CLASS z2ui5_cl_utk_app_smp_48 IMPLEMENTATION.
     LOOP AT mt_column INTO ls_col WHERE hidden = abap_false.
       columns->ele( `Column`
           )->tag( `Text`
-          )->a( n = `text` v = ls_col-text ).
+          )->a( n = `text` t = ls_col-text ).
       cells->tag( `Text`
-          )->a( n = `text` v = |\{{ ls_col-name }\}| ).
+          )->a( n = `text` v = |\{{ z2ui5_cl_ui5_view_builder=>component_path( ls_col-name ) }\}| ).
     ENDLOOP.
 
     page->tag( `Text`

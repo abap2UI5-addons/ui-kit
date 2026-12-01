@@ -24,6 +24,7 @@ CLASS z2ui5_cl_utk_app_smp_54 DEFINITION PUBLIC.
     " values_to_object( ) reach them by name
     DATA p_carrid TYPE string.
     DATA p_date   TYPE d.
+    " abap2ui5lint-disable-next-line unbound-public-attribute -- read and written by name through z2ui5_cl_utk_var_store, which needs it PUBLIC
     DATA s_connid TYPE z2ui5_cl_utk_util_context=>ty_t_range.
 
     DATA mv_connid  TYPE string.
