@@ -119,7 +119,7 @@ are; `sync-check` compares them with it.
 ## Utility Access
 
 `src/00` holds **renamed copies** from the
-[abap-util](https://github.com/abap-util/abap-util) master catalog. abapGit
+[abap-util](https://github.com/abap-util/technical-api) master catalog. abapGit
 has no dependency management, so utilities are vendored, not referenced -
 and ui-toolkit vendors them **for the addons built on it as well**:
 app-system-cockpit, sql-console and abap-cloud-gui call `z2ui5_cl_utk_util_*` instead of
@@ -172,7 +172,7 @@ their helpers from the master and renames them.
 
 `.github/abap-util.json` names the copies and their masters for abap-util's
 `sync-check`: with abap-util checked out next to this repository,
-`node ../abap-util/.github/scripts/sync-check.mjs --consumer . --report`
+`node ../technical-api/.github/scripts/sync-check.mjs --consumer . --report`
 lists every method whose body or declaration differs from the master and
 every method only this copy has. `commit` is the abap-util commit the copies
 match: run the script without `--report` at that commit and it fails on any
