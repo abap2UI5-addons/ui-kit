@@ -918,7 +918,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 
 | Sample | Shows |
 |---|---|
-| `z2ui5_cl_utk_app_smp_00` | Start page: every popup sample in one list |
+| `z2ui5_cl_utk_app_smp_00` | Start page: every sample in one list |
 | `z2ui5_cl_utk_app_smp_01` | Value-Help (`z2ui5_cl_utk_pop_val_help`) |
 | `z2ui5_cl_utk_app_smp_02` | Search-Help (`z2ui5_cl_utk_pop_shlp`) |
 | `z2ui5_cl_utk_app_smp_03` | Image editor (`z2ui5_cl_utk_pop_img_edit`) |
@@ -958,9 +958,11 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_45` | Table and form with two layouts on one page |
 | `z2ui5_cl_utk_app_smp_46` | Generic mode: a page with a panel of inputs, a toolbar and a list, personalized by control id |
 | `z2ui5_cl_utk_app_smp_47` | Popup to select several rows of a table, with a layout the user arranges and saves |
+| `z2ui5_cl_utk_app_smp_48` | The layouts of a list kept by the app with `z2ui5_cl_utk_layo_store` - its own column editor, saved, loaded, deleted, the default applied on the start |
 | `z2ui5_cl_utk_app_smp_51` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` |
 | `z2ui5_cl_utk_app_smp_52` | Filter popup over an internal table |
 | `z2ui5_cl_utk_app_smp_53` | The selection framework: the app is a data source, its variants maintained in the editor, run by variant and by selection key |
+| `z2ui5_cl_utk_app_smp_54` | Variants of the app's own fields with `z2ui5_cl_utk_var_store`: `values_of_object( )` / `values_to_object( )`, `values_of_range( )` and a dynamic date |
 
 ## Demo
 
