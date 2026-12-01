@@ -1155,4 +1155,6 @@ functionality, or improving documentation. Read
 
 ## License
 
-MIT - see [LICENSE](LICENSE).
+MIT - see [LICENSE](LICENSE). The work of others that is in the classes - copied in and
+renamed - is listed with its notice and its licence in
+[LICENSES-THIRD-PARTY.txt](LICENSES-THIRD-PARTY.txt).
