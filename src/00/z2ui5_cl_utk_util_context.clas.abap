@@ -2887,21 +2887,6 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE t.
 
-    "! The date format of the user as the pattern conv_string_to_date,
-    "! conv_date_to_string and check_is_date_valid take (`DD.MM.YYYY`,
-    "! `MM/DD/YYYY`, ...) - read from how a date is written for the user; `YYYY-MM-DD` where the
-    "! format is none of the six Gregorian ones
-    CLASS-METHODS user_format_date_pattern
-      RETURNING
-        VALUE(result) TYPE string.
-
-    CLASS-METHODS conv_string_to_date
-      IMPORTING
-        val           TYPE clike
-        format        TYPE clike DEFAULT `YYYY-MM-DD`
-      RETURNING
-        VALUE(result) TYPE d.
-
     CLASS-METHODS c_escape_json
       IMPORTING
         val           TYPE clike
@@ -3769,12 +3754,6 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
         val           TYPE string
       RETURNING
         VALUE(result) TYPE string_table.
-
-    " the current user's date and decimal format (USR01-DATFM, -DCPFM keys)
-    " from what DATE = USER and NUMBER = USER write
-    CLASS-METHODS user_format_derive
-      RETURNING
-        VALUE(result) TYPE ty_s_user_format.
 
     " a run of percent escapes of url_decode as text: the bytes as UTF-8,
     " or the escapes as they were written (raw) when they are no UTF-8
@@ -16296,170 +16275,6 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
     IF lv_group IS NOT INITIAL.
       INSERT lv_group INTO TABLE result.
     ENDIF.
-
-  ENDMETHOD.
-
-  METHOD user_format_date_pattern.
-
-    CASE user_format_derive( )-date_format.
-      WHEN `1`.
-        result = `DD.MM.YYYY`.
-      WHEN `2`.
-        result = `MM/DD/YYYY`.
-      WHEN `3`.
-        result = `MM-DD-YYYY`.
-      WHEN `4`.
-        result = `YYYY.MM.DD`.
-      WHEN `5`.
-        result = `YYYY/MM/DD`.
-      WHEN OTHERS.
-        result = `YYYY-MM-DD`.
-    ENDCASE.
-
-  ENDMETHOD.
-
-  METHOD user_format_derive.
-
-    " the 31st of December and 1234567.89 as the user's formatting writes
-    " them, read back to the keys of the user master (USR01-DATFM, -DCPFM)
-    DATA lv_date   TYPE d VALUE '20231231'.
-    DATA lv_number TYPE p LENGTH 8 DECIMALS 2 VALUE '1234567.89'.
-
-    DATA(lv_text) = |{ lv_date DATE = USER }|.
-    IF strlen( lv_text ) >= 10.
-      IF lv_text(4) = `2023`.
-        result-date_format = SWITCH #( lv_text+4(1) WHEN `.` THEN `4` WHEN `/` THEN `5` WHEN `-` THEN `6` ).
-      ELSEIF lv_text(2) = `31`.
-        result-date_format = `1`.
-      ELSEIF lv_text(2) = `12`.
-        result-date_format = SWITCH #( lv_text+2(1) WHEN `/` THEN `2` WHEN `-` THEN `3` ).
-      ENDIF.
-    ENDIF.
-
-    lv_text = |{ lv_number NUMBER = USER }|.
-    IF lv_text CS `,89`.
-      result-decimal_format = COND #( WHEN lv_text CS `.` THEN ` ` ELSE `Y` ).
-    ELSEIF lv_text CS `.89`.
-      result-decimal_format = `X`.
-    ENDIF.
-
-  ENDMETHOD.
-
-  METHOD conv_string_to_date.
-
-    DATA lt_val_groups TYPE string_table.
-    DATA lt_fmt_groups TYPE string_table.
-    DATA lv_group      TYPE string.
-    DATA lv_index      TYPE i.
-
-    DATA(lv_val) = CONV string( val ).
-    DATA(lv_fmt) = CONV string( format ).
-
-    " the digits of the value, all of them and in their runs
-    DATA(lv_clean) = ``.
-    DATA(lv_i) = 0.
-    WHILE lv_i < strlen( lv_val ).
-      DATA(lv_c) = lv_val+lv_i(1).
-      IF lv_c >= `0` AND lv_c <= `9`.
-        lv_clean = lv_clean && lv_c.
-        lv_group = lv_group && lv_c.
-      ELSEIF lv_group IS NOT INITIAL.
-        INSERT lv_group INTO TABLE lt_val_groups.
-        CLEAR lv_group.
-      ENDIF.
-      lv_i = lv_i + 1.
-    ENDWHILE.
-    IF lv_group IS NOT INITIAL.
-      INSERT lv_group INTO TABLE lt_val_groups.
-      CLEAR lv_group.
-    ENDIF.
-
-    " the letters of the format, all of them and in runs of one letter
-    DATA(lv_fmt_clean) = ``.
-    lv_i = 0.
-    WHILE lv_i < strlen( lv_fmt ).
-      lv_c = lv_fmt+lv_i(1).
-      IF lv_c = `Y` OR lv_c = `M` OR lv_c = `D`.
-        lv_fmt_clean = lv_fmt_clean && lv_c.
-        IF lv_group IS NOT INITIAL AND lv_group(1) <> lv_c.
-          INSERT lv_group INTO TABLE lt_fmt_groups.
-          CLEAR lv_group.
-        ENDIF.
-        lv_group = lv_group && lv_c.
-      ELSEIF lv_group IS NOT INITIAL.
-        INSERT lv_group INTO TABLE lt_fmt_groups.
-        CLEAR lv_group.
-      ENDIF.
-      lv_i = lv_i + 1.
-    ENDWHILE.
-    IF lv_group IS NOT INITIAL.
-      INSERT lv_group INTO TABLE lt_fmt_groups.
-    ENDIF.
-
-    DATA(lv_year)  = ``.
-    DATA(lv_month) = ``.
-    DATA(lv_day)   = ``.
-
-    " a value written with separators is read by its parts, in the order
-    " the format names them: `5.3.2024` is the 5th of March, and a time
-    " behind the date (`5.3.2024 10:30`) is left out. Read digit by digit,
-    " the first value came out as an initial date and the second as the
-    " year 2410. A day or a month may have one digit, a year its full
-    " length; a part longer than the format allows is no date
-    IF lines( lt_val_groups ) > 1 AND lines( lt_val_groups ) >= lines( lt_fmt_groups ).
-      LOOP AT lt_fmt_groups REFERENCE INTO DATA(lr_fmt).
-        lv_index = lv_index + 1.
-        lv_group = lt_val_groups[ lv_index ].
-        DATA(lv_len) = strlen( lr_fmt->* ).
-        IF strlen( lv_group ) > lv_len OR ( lr_fmt->*(1) = `Y` AND strlen( lv_group ) < lv_len ).
-          RETURN.
-        ENDIF.
-        WHILE strlen( lv_group ) < lv_len.
-          lv_group = `0` && lv_group.
-        ENDWHILE.
-        " a letter the format names twice (`DD.MM.YYYY HH:MM`) counts once
-        CASE lr_fmt->*(1).
-          WHEN `Y`.
-            IF lv_year IS INITIAL.
-              lv_year = lv_group.
-            ENDIF.
-          WHEN `M`.
-            IF lv_month IS INITIAL.
-              lv_month = lv_group.
-            ENDIF.
-          WHEN `D`.
-            IF lv_day IS INITIAL.
-              lv_day = lv_group.
-            ENDIF.
-        ENDCASE.
-      ENDLOOP.
-      result = lv_year && lv_month && lv_day.
-      RETURN.
-    ENDIF.
-
-    " fewer digits than the format asks for: no date, instead of reading
-    " behind the end of the value
-    IF strlen( lv_clean ) < strlen( lv_fmt_clean ).
-      RETURN.
-    ENDIF.
-
-    DATA(lv_pos) = 0.
-    lv_i = 0.
-    WHILE lv_i < strlen( lv_fmt_clean ).
-      lv_c = lv_fmt_clean+lv_i(1).
-      CASE lv_c.
-        WHEN `Y`.
-          lv_year = lv_year && lv_clean+lv_pos(1).
-        WHEN `M`.
-          lv_month = lv_month && lv_clean+lv_pos(1).
-        WHEN `D`.
-          lv_day = lv_day && lv_clean+lv_pos(1).
-      ENDCASE.
-      lv_pos = lv_pos + 1.
-      lv_i = lv_i + 1.
-    ENDWHILE.
-
-    result = lv_year && lv_month && lv_day.
 
   ENDMETHOD.
 
