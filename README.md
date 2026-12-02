@@ -1077,7 +1077,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_00` | Start page: every sample in one list |
 | `z2ui5_cl_utk_app_smp_01` | Value-Help (`z2ui5_cl_utk_pop_val_help`) |
 | `z2ui5_cl_utk_app_smp_02` | Search-Help (`z2ui5_cl_utk_pop_shlp`) |
-| `z2ui5_cl_utk_app_smp_03` | Image editor (`z2ui5_cl_utk_pop_img_edit`) |
+| `z2ui5_cl_utk_app_smp_03` | Image editor (`z2ui5_cl_utk_pop_img_edit`), as it comes and with its options: the mode it starts in and the modes offered (`iv_mode`, `iv_enabledbuttons`), aspect ratios and crop area (`iv_keepcropaspectratio`, `iv_keepresizeaspectratio`, `iv_scalecroparea`), a shape to crop by (`iv_customshapesrc`, `iv_customshapesrctype`), its texts |
 | `z2ui5_cl_utk_app_smp_04` | HTML (`z2ui5_cl_utk_pop_html`) |
 | `z2ui5_cl_utk_app_smp_05` | Confirm (`z2ui5_cl_utk_pop_confirm`) |
 | `z2ui5_cl_utk_app_smp_06` | Inform (`z2ui5_cl_utk_pop_inform`) |
@@ -1090,7 +1090,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_14` | The embedded mode: log, chat, attachments, data element search and message search as a part of a page instead of a popup (`mo_parent_view`, `mv_view_display`) |
 | `z2ui5_cl_utk_app_smp_15` | Table (`z2ui5_cl_utk_pop_table`) |
 | `z2ui5_cl_utk_app_smp_16` | File download (`z2ui5_cl_utk_pop_file_dl`) |
-| `z2ui5_cl_utk_app_smp_18` | `CL_DEMO_OUTPUT` (`z2ui5_cl_utk_pop_demo_out`) |
+| `z2ui5_cl_utk_app_smp_18` | `CL_DEMO_OUTPUT` (`z2ui5_cl_utk_pop_demo_out`) in a popup, in a popup that fills the screen (`i_stretch`) and as a page (`i_as_page`); the error text where the class is missing |
 | `z2ui5_cl_utk_app_smp_20` | Search-Help by name, prefilled (`z2ui5_cl_utk_pop_shlp`) |
 | `z2ui5_cl_utk_app_smp_22` | Calculator (`z2ui5_cl_utk_pop_calc`) |
 | `z2ui5_cl_utk_app_smp_23` | Data element search (`z2ui5_cl_utk_pop_dtelsrch`) |
@@ -1100,29 +1100,30 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_27` | Chat, answered by the sample itself - no model needed (`z2ui5_cl_utk_pop_chat`) |
 | `z2ui5_cl_utk_app_smp_28` | Show data (`z2ui5_cl_utk_pop_data`) |
 | `z2ui5_cl_utk_app_smp_29` | Decide between options (`z2ui5_cl_utk_pop_decide`) |
-| `z2ui5_cl_utk_app_smp_30` | Execute a report or, on ABAP Cloud, a job template in background, and the list of the jobs scheduled with their status (`z2ui5_cl_utk_pop_job`) |
-| `z2ui5_cl_utk_app_smp_31` | Application log, stored or from the app's messages (`z2ui5_cl_utk_pop_log`) |
+| `z2ui5_cl_utk_app_smp_30` | Execute a report with its variant (`i_variant`) or, on ABAP Cloud, a job template with the values of its parameters (`i_params`) in background, and the list of the jobs scheduled with their status (`z2ui5_cl_utk_pop_job`) |
+| `z2ui5_cl_utk_app_smp_31` | Application log (`z2ui5_cl_utk_pop_log`): every log of an object (`factory( )`), the app's messages (`factory_by_msg( )`), and one log by its handle out of the list `bal_search( )` finds (`factory_by_handle( )`) |
 | `z2ui5_cl_utk_app_smp_32` | Send as mail (`z2ui5_cl_utk_pop_mail`) |
 | `z2ui5_cl_utk_app_smp_33` | Choose a month (`z2ui5_cl_utk_pop_month`) |
 | `z2ui5_cl_utk_app_smp_34` | Print parameters (`z2ui5_cl_utk_pop_print`) |
-| `z2ui5_cl_utk_app_smp_35` | Select-options for one field (`z2ui5_cl_utk_pop_range`) |
-| `z2ui5_cl_utk_app_smp_36` | Transport request (`z2ui5_cl_utk_pop_show_tr`) |
+| `z2ui5_cl_utk_app_smp_35` | Select-options for one field (`z2ui5_cl_utk_pop_range`), and its helpers called without the popup: `rows_from_text( )`, `rows_add_values( )`, `row_set_value( )`, `rows_to_range( )`, `rows_from_range( )`, `line_append( )` |
+| `z2ui5_cl_utk_app_smp_36` | Transport request (`z2ui5_cl_utk_pop_show_tr`), and table rows recorded on the request chosen - the layouts the samples saved - with `add_data_to_transport( )`, after a question |
 | `z2ui5_cl_utk_app_smp_37` | Get values (`z2ui5_cl_utk_pop_values`) |
-| `z2ui5_cl_utk_app_smp_38` | Import a spreadsheet into a table, with a sample file and a check of the rows (`z2ui5_cl_utk_pop_import`) |
-| `z2ui5_cl_utk_app_smp_41` | Table with every cell control - icons, tags, progress indicators, radial charts and status indicators, and an input, a switch and a button per row with their events - sorted by a click on a column header |
+| `z2ui5_cl_utk_app_smp_38` | Import a spreadsheet into a table, with a sample file and a check of the rows (`z2ui5_cl_utk_pop_import`); the order of day and month (`i_date_order`) and the rows of the preview (`i_preview_rows`) chosen on the page |
+| `z2ui5_cl_utk_app_smp_41` | Table with every cell control - icons, tags, progress indicators, radial charts and status indicators, and an input, a switch and a button per row with their events - sorted by a click on a column header. Check boxes switch the other options of `xml_build_table( )`: a selection bound to the rows (`i_sel_mode`, `i_sel_bind_to`), a colour per row (`i_row_color`), subcolumns in the cell of a control (`i_sub_col_controls`), no toolbar (`i_toolbar`); a search field (`i_search_value`) and a structure of the app drawn as an icon (`i_t_cell_control`) |
 | `z2ui5_cl_utk_app_smp_42` | Simple form with the same field types |
-| `z2ui5_cl_utk_app_smp_43` | Table from a database table |
+| `z2ui5_cl_utk_app_smp_43` | Table from a database table, and its layouts handled by code: the layout popup on its Select or Delete tab (`z2ui5_cl_utk_layo_pop=>factory( )` with `open_layout` / `delete_layout`), a saved layout chosen from a list and loaded by its guid (`choose_layout( )`, `factory_by_guid( )`), the user's layouts copied to other handles after a question (`copy_layouts( )`) |
 | `z2ui5_cl_utk_app_smp_44` | Simple form from a database record |
 | `z2ui5_cl_utk_app_smp_45` | Table and form with two layouts on one page |
-| `z2ui5_cl_utk_app_smp_46` | Generic mode: a page with a panel of inputs, a toolbar and a list, personalized by control id |
-| `z2ui5_cl_utk_app_smp_47` | Popup to select several rows of a table, with a layout the user arranges and saves |
-| `z2ui5_cl_utk_app_smp_48` | The layouts of a list kept by the app with `z2ui5_cl_utk_layo_store` - its own column editor, saved, loaded, deleted, the default applied on the start |
+| `z2ui5_cl_utk_app_smp_46` | Generic mode: a page with a panel of inputs, two toolbars and a list, personalized by control id - registered one by one (`register( )`) and by the prefix of their ids from the XML of the view (`register_by_xml( )`) |
+| `z2ui5_cl_utk_app_smp_47` | Popup to select rows of a table, with a layout the user arranges and saves (`z2ui5_cl_utk_layo_pop_sel`): several rows, and one row with handles of the app (`i_handle01`, `i_handle02`, `result( )-row`) |
+| `z2ui5_cl_utk_app_smp_48` | The layouts of a list kept by the app with `z2ui5_cl_utk_layo_store` - its own column editor, saved, loaded, deleted, the default applied on the start, a saved layout recorded on a transport request (`transport( )`) |
 | `z2ui5_cl_utk_app_smp_49` | The authorization hook `z2ui5_if_utk_layo_auth`: what `z2ui5_cl_utk_layo_auth=>check( )` decides for the user, with the shipped default and with a hook of the sample (`set_instance( )`), and the layouts `select_layouts_by_range( all_users = abap_true )` reads with it |
-| `z2ui5_cl_utk_app_smp_51` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` |
+| `z2ui5_cl_utk_app_smp_51` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` - the error text where the table is missing (ABAP Cloud) |
 | `z2ui5_cl_utk_app_smp_52` | Filter popup over an internal table |
 | `z2ui5_cl_utk_app_smp_53` | The selection framework: the app is a data source, its variants maintained in the editor, run by variant and by selection key |
 | `z2ui5_cl_utk_app_smp_54` | Variants of the app's own fields with `z2ui5_cl_utk_var_store`: `values_of_object( )` / `values_to_object( )`, `values_of_range( )` and a dynamic date |
 | `z2ui5_cl_utk_app_smp_55` | Select-options for a filter the app keeps (`z2ui5_cl_utk_var_filter=>factory_by_filter( )`), the variant popups called by the app (`z2ui5_cl_utk_var_pop_save`, `z2ui5_cl_utk_var_pop_read`, `read_default( )`) and the same filter as a popup (`z2ui5_cl_utk_pop_filter=>factory( )`) |
+| `z2ui5_cl_utk_app_smp_56` | Variants and selection keys by code: the dynamic dates and their values today (`z2ui5_cl_utk_var_store=>dynamic_value( )`), a variant resolved and as a filter per block (`resolve( )`, `filter_of_values( )`), the selection keys of the system (`z2ui5_cl_utk_var_sel=>keys( )`) and the key of the sample deleted and recorded on a transport request with its variant, after a question (`delete( )`, `transport( )` of both classes) |
 
 ## Demo
 
