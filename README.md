@@ -263,7 +263,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_confirm` (also `factory_data_loss( )`: the warning before unsaved changes are dropped) | OK / Discard | - (unbound) | empty |
 | `z2ui5_cl_utk_pop_decide` | an option was pressed (not Cancel) | `string`, the number of the option | the number, `1` for the first |
 | `z2ui5_cl_utk_pop_inform` | always (only informs) | - | empty |
-| `z2ui5_cl_utk_pop_select` (the hit list in windows of 100 rows, the search on the server) | Confirm | the chosen row (`LIKE LINE OF` your table); with `i_multiselect` the chosen rows (`LIKE` your table) | single select: the line of a table of elementary lines, else the first component of the row; empty with `i_multiselect` |
+| `z2ui5_cl_utk_pop_select` (the first 100 hits, the search on the server) | Confirm | the chosen row (`LIKE LINE OF` your table); with `i_multiselect` the chosen rows (`LIKE` your table) | single select: the line of a table of elementary lines, else the first component of the row; empty with `i_multiselect` |
 | `z2ui5_cl_utk_pop_input` | OK or Enter | `string`, the value entered | the value |
 | `z2ui5_cl_utk_pop_textedit` (with `i_ai_config` or `i_answer_class`: Improve, Shorten, Translate, Undo) | OK | `string`, the text | the text |
 | `z2ui5_cl_utk_pop_values` | OK | `z2ui5_cl_utk_pop_values=>ty_t_field`, the fields with their values | empty (`result_value( )` reads one field) |
