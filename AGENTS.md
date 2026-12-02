@@ -244,7 +244,7 @@ pinned by commit in the `uses:` lines and moved by `bump-deps`):
 * `ci-702` — writes the branch `702` on every push to `main` (`npm run
   auto_downport`, template `addon-702.yaml`) and force-pushes it. Never
   commit to `702` by hand
-* `build-rename`, `deploy-pages`, `bump-deps` — calls of the template
+* `build-rename`, `bump-deps` — calls of the template
 * `bump-core` — moves the abap2UI5 release pin, see Dependencies
 
 Several addons pin this repository by commit in their `.github/deps.json`;
