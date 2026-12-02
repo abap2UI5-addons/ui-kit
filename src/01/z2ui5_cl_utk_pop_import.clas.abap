@@ -199,8 +199,8 @@ CLASS z2ui5_cl_utk_pop_import DEFINITION
     "! A file as its header row and its cells. The header is the first row
     "! that holds a value. A CSV file is UTF-8 text, its separator the one
     "! of `;`, `,` and the tab its first line has most of; the header of a
-    "! CSV column is what a component name takes of it (ORDER_DATE for
-    "! `Order date`).
+    "! CSV column is the text the file has (`Order date`), as that of a
+    "! workbook - a column without one is none.
     "! @parameter format | one of cs_format
     "! @parameter sheet  | the sheet of a workbook - empty: the first one
     "! @raising z2ui5_cx_utk_util_error | no such format, the file is not what its format says
@@ -638,16 +638,14 @@ CLASS z2ui5_cl_utk_pop_import IMPLEMENTATION.
 
     DATA lv_text   TYPE string.
     DATA lx_error  TYPE REF TO cx_root.
-    DATA lr_csv    TYPE REF TO data.
-    DATA lt_comp   TYPE abap_component_tab.
-    DATA ls_comp   LIKE LINE OF lt_comp.
+    DATA lt_rows   TYPE z2ui5_cl_utk_util_context=>ty_t_csv_cells.
+    DATA lt_cells  TYPE string_table.
+    DATA lv_value  TYPE string.
     DATA ls_column TYPE ty_s_column.
     DATA ls_cell   TYPE z2ui5_cl_utk_util_xlsx=>ty_s_cell.
     DATA lv_row    TYPE i.
-    DATA lv_cols   TYPE i.
-    FIELD-SYMBOLS <csv>  TYPE STANDARD TABLE.
-    FIELD-SYMBOLS <line> TYPE any.
-    FIELD-SYMBOLS <cell> TYPE any.
+    DATA lv_col    TYPE i.
+    DATA lv_header TYPE abap_bool.
 
     TRY.
         lv_text = z2ui5_cl_utk_util_context=>conv_get_string_by_xstring( content ).
@@ -658,38 +656,42 @@ CLASS z2ui5_cl_utk_pop_import IMPLEMENTATION.
             previous = lx_error.
     ENDTRY.
 
-    lr_csv = z2ui5_cl_utk_util_context=>itab_get_itab_by_csv( val       = lv_text
-                                                              separator = csv_separator( lv_text ) ).
-    IF lr_csv IS NOT BOUND.
-      RETURN.
-    ENDIF.
-    ASSIGN lr_csv->* TO <csv>.
+    " the cells as the file writes them - the header texts too, as a
+    " workbook gives them. Empty lines are no rows
+    lt_rows = z2ui5_cl_utk_util_context=>csv_get_cells( val       = lv_text
+                                                        separator = csv_separator( lv_text ) ).
 
-    lt_comp = z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( <csv> ).
-    LOOP AT lt_comp INTO ls_comp.
-      CLEAR ls_column.
-      ls_column-col    = sy-tabix.
-      ls_column-header = ls_comp-name.
-      INSERT ls_column INTO TABLE result-t_column.
-    ENDLOOP.
-    lv_cols = lines( lt_comp ).
+    LOOP AT lt_rows INTO lt_cells.
+      lv_row = sy-tabix.
 
-    LOOP AT <csv> ASSIGNING <line>.
-      " the header is row 1
-      lv_row = sy-tabix + 1.
-      DO lv_cols TIMES.
-        UNASSIGN <cell>.
-        ASSIGN COMPONENT sy-index OF STRUCTURE <line> TO <cell>.
-        IF <cell> IS NOT ASSIGNED OR <cell> IS INITIAL.
+      " the first row that holds a value is the header
+      IF lv_header = abap_false.
+        LOOP AT lt_cells INTO lv_value.
+          CLEAR ls_column.
+          ls_column-col    = sy-tabix.
+          ls_column-header = z2ui5_cl_utk_util_context=>c_trim( lv_value ).
+          IF ls_column-header IS NOT INITIAL.
+            INSERT ls_column INTO TABLE result-t_column.
+          ENDIF.
+        ENDLOOP.
+        IF result-t_column IS NOT INITIAL.
+          lv_header = abap_true.
+        ENDIF.
+        CONTINUE.
+      ENDIF.
+
+      LOOP AT lt_cells INTO lv_value.
+        lv_col = sy-tabix.
+        IF lv_value IS INITIAL.
           CONTINUE.
         ENDIF.
         CLEAR ls_cell.
         ls_cell-row   = lv_row.
-        ls_cell-col   = sy-index.
+        ls_cell-col   = lv_col.
         ls_cell-kind  = z2ui5_cl_utk_util_xlsx=>cs_kind-text.
-        ls_cell-value = <cell>.
+        ls_cell-value = lv_value.
         INSERT ls_cell INTO TABLE result-t_cell.
-      ENDDO.
+      ENDLOOP.
     ENDLOOP.
 
   ENDMETHOD.

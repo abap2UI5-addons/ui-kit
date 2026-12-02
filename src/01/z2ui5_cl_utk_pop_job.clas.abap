@@ -15,7 +15,9 @@
 "! An application job repeats daily or weekly only, so the popup offers
 "! nothing else there. ABAP Cloud has no API that lists jobs: the popup
 "! remembers every job it schedules for its user, on either platform -
-"! history_read( ) has them, history_drop( ) forgets one.
+"! history_read( ) has them, history_drop( ) forgets one. Every job is a row
+"! of its own in the key/value store, so two jobs scheduled at the same
+"! time are both remembered.
 CLASS z2ui5_cl_utk_pop_job DEFINITION PUBLIC.
 
   PUBLIC SECTION.
@@ -149,6 +151,35 @@ CLASS z2ui5_cl_utk_pop_job DEFINITION PUBLIC.
       CHANGING
         history  TYPE ty_t_history.
 
+    TYPES:
+      "! what tells the row of a job in the key/value store from the others
+      "! of its user: HANDLE2 and HANDLE3 of the row
+      BEGIN OF ty_s_history_key,
+        handle2 TYPE string,
+        handle3 TYPE string,
+      END OF ty_s_history_key.
+
+    "! The key of the row a job is remembered in - without the database:
+    "! the job name and the job count as they are, and a hash of 32
+    "! characters for one that is longer than the 32 a handle has.
+    CLASS-METHODS history_key
+      IMPORTING
+        jobname       TYPE clike
+        jobcount      TYPE clike
+      RETURNING
+        VALUE(result) TYPE ty_s_history_key.
+
+    "! history as the list shows it - without the database: one entry per
+    "! job (the one scheduled last), the newest first, max at most.
+    "! @parameter overflow | the entries beyond max, the oldest ones
+    CLASS-METHODS history_arrange
+      IMPORTING
+        max      TYPE i DEFAULT cv_history_max
+      EXPORTING
+        overflow TYPE ty_t_history
+      CHANGING
+        history  TYPE ty_t_history.
+
     "! what the user chooses
     DATA mv_job_name TYPE string.
     "! ABAP Cloud: the description of the application job
@@ -173,7 +204,13 @@ CLASS z2ui5_cl_utk_pop_job DEFINITION PUBLIC.
     DATA mt_param TYPE z2ui5_cl_utk_util_context=>ty_t_job_param.
     DATA mv_cloud TYPE abap_bool.
 
-    "! the handle the list of a user is kept under in the key/value store
+    "! the handle the jobs of a user are kept under in the key/value store:
+    "! one row per job, the job in HANDLE2 and HANDLE3 (history_key). The
+    "! store derives the id of a row from its handles, so a save is one
+    "! MODIFY of the row of that job and never reads and rewrites a list -
+    "! what lost an entry when a user scheduled two jobs at the same time.
+    "! A row with both empty is the list of the first version
+    "! (history_migrate)
     CONSTANTS cv_history_handle TYPE string VALUE `UTK_POP_JOB_HISTORY`.
 
     METHODS display.
@@ -185,9 +222,31 @@ CLASS z2ui5_cl_utk_pop_job DEFINITION PUBLIC.
     "! the job just scheduled into the list of the user
     METHODS history_save.
 
-    CLASS-METHODS history_write
+    "! one job into its row - a job that has a row already is overwritten
+    CLASS-METHODS history_store
       IMPORTING
-        history TYPE ty_t_history.
+        entry TYPE ty_s_history.
+
+    "! every entry the current user has a row for, in no order - with the
+    "! entries of a list of the first version that was not migrated yet
+    CLASS-METHODS history_load
+      RETURNING
+        VALUE(result) TYPE ty_t_history.
+
+    "! The first version kept all jobs of a user as one list in one row.
+    "! Its entries become rows of their own - a job that has one keeps it -
+    "! and the list row goes. Nothing to do: nothing happens
+    CLASS-METHODS history_migrate.
+
+    "! deletes the rows of the jobs beyond cv_history_max, the oldest ones
+    CLASS-METHODS history_trim.
+
+    "! val as a handle of the key/value store, see history_key
+    CLASS-METHODS history_handle
+      IMPORTING
+        val           TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
 
   PRIVATE SECTION.
 ENDCLASS.
@@ -284,47 +343,213 @@ CLASS z2ui5_cl_utk_pop_job IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD history_read.
+  METHOD history_handle.
 
-    " no row yet: the store raises - an empty list
-    TRY.
-        z2ui5_cl_utk_util_db=>load_by_handle( EXPORTING uname  = sy-uname
-                                                        handle = cv_history_handle
-                                              IMPORTING result = result ).
-      CATCH cx_root.
-        CLEAR result.
-    ENDTRY.
+    DATA lv_hash TYPE string.
+
+    result = val.
+    IF strlen( result ) <= 32.
+      RETURN.
+    ENDIF.
+    " longer than a handle: a hash, so that two long names with the same
+    " beginning stay two rows
+    lv_hash = to_upper( z2ui5_cl_utk_util_context=>hash_string( result ) ).
+    IF strlen( lv_hash ) > 32.
+      lv_hash = substring( val = lv_hash
+                           len = 32 ).
+    ENDIF.
+    result = lv_hash.
 
   ENDMETHOD.
 
-  METHOD history_write.
+  METHOD history_key.
 
-    z2ui5_cl_utk_util_db=>save( uname  = sy-uname
-                                handle = cv_history_handle
-                                data   = history ).
+    result-handle2 = history_handle( jobname ).
+    result-handle3 = history_handle( jobcount ).
+
+  ENDMETHOD.
+
+  METHOD history_arrange.
+
+    DATA ls_entry TYPE ty_s_history.
+    DATA lv_from  TYPE i.
+
+    CLEAR overflow.
+
+    " one entry per job: the one scheduled last
+    SORT history BY jobname ASCENDING jobcount ASCENDING scheduled_at DESCENDING.
+    DELETE ADJACENT DUPLICATES FROM history COMPARING jobname jobcount.
+    " the newest first - jobs of the same second by name and count, so the
+    " order is the same on every read
+    SORT history BY scheduled_at DESCENDING jobname ASCENDING jobcount DESCENDING.
+
+    IF max <= 0 OR lines( history ) <= max.
+      RETURN.
+    ENDIF.
+    lv_from = max + 1.
+    LOOP AT history INTO ls_entry FROM lv_from.
+      INSERT ls_entry INTO TABLE overflow.
+    ENDLOOP.
+    DELETE history FROM lv_from.
+
+  ENDMETHOD.
+
+  METHOD history_load.
+
+    DATA lt_db    TYPE z2ui5_cl_utk_util_db=>ty_t_db.
+    DATA ls_db    TYPE z2ui5_cl_utk_util_db=>ty_s_db.
+    DATA lt_list  TYPE ty_t_history.
+    DATA ls_entry TYPE ty_s_history.
+
+    lt_db = z2ui5_cl_utk_util_db=>load_multi_by_handle( uname  = sy-uname
+                                                        handle = cv_history_handle ).
+    LOOP AT lt_db INTO ls_db.
+      " a row that cannot be read is no entry
+      TRY.
+          IF ls_db-handle2 IS INITIAL AND ls_db-handle3 IS INITIAL.
+            " the list of the first version
+            CLEAR lt_list.
+            z2ui5_cl_utk_util_context=>xml_parse( EXPORTING xml = ls_db-data
+                                                  IMPORTING any = lt_list ).
+            INSERT LINES OF lt_list INTO TABLE result.
+          ELSE.
+            CLEAR ls_entry.
+            z2ui5_cl_utk_util_context=>xml_parse( EXPORTING xml = ls_db-data
+                                                  IMPORTING any = ls_entry ).
+            IF ls_entry-jobname IS NOT INITIAL OR ls_entry-jobcount IS NOT INITIAL.
+              INSERT ls_entry INTO TABLE result.
+            ENDIF.
+          ENDIF.
+        CATCH cx_root ##NO_HANDLER.
+      ENDTRY.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD history_read.
+
+    result = history_load( ).
+    history_arrange( CHANGING history = result ).
+
+  ENDMETHOD.
+
+  METHOD history_store.
+
+    DATA ls_key TYPE ty_s_history_key.
+
+    ls_key = history_key( jobname  = entry-jobname
+                          jobcount = entry-jobcount ).
+    " no key: it would be the row of the old list
+    IF ls_key-handle2 IS INITIAL AND ls_key-handle3 IS INITIAL.
+      RETURN.
+    ENDIF.
+    z2ui5_cl_utk_util_db=>save( uname   = sy-uname
+                                handle  = cv_history_handle
+                                handle2 = ls_key-handle2
+                                handle3 = ls_key-handle3
+                                data    = entry ).
+
+  ENDMETHOD.
+
+  METHOD history_migrate.
+
+    DATA lt_list  TYPE ty_t_history.
+    DATA ls_entry TYPE ty_s_history.
+    DATA ls_key   TYPE ty_s_history_key.
+    DATA lt_db    TYPE z2ui5_cl_utk_util_db=>ty_t_db.
+
+    " the list row has no HANDLE2 and no HANDLE3
+    lt_db = z2ui5_cl_utk_util_db=>load_multi_by_handle( uname   = sy-uname
+                                                        handle  = cv_history_handle
+                                                        handle2 = ``
+                                                        handle3 = `` ).
+    IF lt_db IS INITIAL.
+      RETURN.
+    ENDIF.
+    TRY.
+        z2ui5_cl_utk_util_db=>load_by_handle( EXPORTING uname  = sy-uname
+                                                        handle = cv_history_handle
+                                              IMPORTING result = lt_list ).
+      CATCH cx_root.
+        " a list that cannot be read has no entry to keep
+        CLEAR lt_list.
+    ENDTRY.
+
+    LOOP AT lt_list INTO ls_entry.
+      ls_key = history_key( jobname  = ls_entry-jobname
+                            jobcount = ls_entry-jobcount ).
+      " a job scheduled again since has its row, which is the newer one
+      lt_db = z2ui5_cl_utk_util_db=>load_multi_by_handle( uname   = sy-uname
+                                                          handle  = cv_history_handle
+                                                          handle2 = ls_key-handle2
+                                                          handle3 = ls_key-handle3 ).
+      IF lt_db IS INITIAL.
+        history_store( ls_entry ).
+      ENDIF.
+    ENDLOOP.
+
+    z2ui5_cl_utk_util_db=>delete_by_handle( uname  = sy-uname
+                                            handle = cv_history_handle ).
+
+  ENDMETHOD.
+
+  METHOD history_trim.
+
+    DATA lt_history  TYPE ty_t_history.
+    DATA lt_overflow TYPE ty_t_history.
+    DATA ls_entry    TYPE ty_s_history.
+    DATA ls_key      TYPE ty_s_history_key.
+
+    " deleting a row is all that happens here: two trims at the same time
+    " delete the same oldest rows, and a row saved meanwhile is newer than
+    " every one of them
+    lt_history = history_load( ).
+    history_arrange( IMPORTING overflow = lt_overflow
+                     CHANGING  history  = lt_history ).
+    LOOP AT lt_overflow INTO ls_entry.
+      ls_key = history_key( jobname  = ls_entry-jobname
+                            jobcount = ls_entry-jobcount ).
+      IF ls_key-handle2 IS INITIAL AND ls_key-handle3 IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      z2ui5_cl_utk_util_db=>delete_by_handle( uname   = sy-uname
+                                              handle  = cv_history_handle
+                                              handle2 = ls_key-handle2
+                                              handle3 = ls_key-handle3 ).
+    ENDLOOP.
 
   ENDMETHOD.
 
   METHOD history_drop.
 
-    DATA lt_history TYPE ty_t_history.
-    DATA lv_lines   TYPE i.
+    DATA ls_key TYPE ty_s_history_key.
+    DATA lt_db  TYPE z2ui5_cl_utk_util_db=>ty_t_db.
 
-    lt_history = history_read( ).
-    lv_lines = lines( lt_history ).
-    history_remove( EXPORTING jobname  = jobname
-                              jobcount = jobcount
-                    CHANGING  history  = lt_history ).
-    IF lines( lt_history ) <> lv_lines.
-      history_write( lt_history ).
+    history_migrate( ).
+
+    ls_key = history_key( jobname  = jobname
+                          jobcount = jobcount ).
+    IF ls_key-handle2 IS INITIAL AND ls_key-handle3 IS INITIAL.
+      RETURN.
     ENDIF.
+    " a job the user has no row for: nothing is written
+    lt_db = z2ui5_cl_utk_util_db=>load_multi_by_handle( uname   = sy-uname
+                                                        handle  = cv_history_handle
+                                                        handle2 = ls_key-handle2
+                                                        handle3 = ls_key-handle3 ).
+    IF lt_db IS INITIAL.
+      RETURN.
+    ENDIF.
+    z2ui5_cl_utk_util_db=>delete_by_handle( uname   = sy-uname
+                                            handle  = cv_history_handle
+                                            handle2 = ls_key-handle2
+                                            handle3 = ls_key-handle3 ).
 
   ENDMETHOD.
 
   METHOD history_save.
 
-    DATA lt_history TYPE ty_t_history.
-    DATA ls_entry   TYPE ty_s_history.
+    DATA ls_entry TYPE ty_s_history.
 
     ls_entry-jobname      = ms_job-jobname.
     ls_entry-jobcount     = ms_job-jobcount.
@@ -338,10 +563,11 @@ CLASS z2ui5_cl_utk_pop_job IMPLEMENTATION.
     ls_entry-scheduled_at = z2ui5_cl_utk_util_context=>time_get_timestamp( ).
     ls_entry-period       = mv_period.
 
-    lt_history = history_read( ).
-    history_insert( EXPORTING entry   = ls_entry
-                    CHANGING  history = lt_history ).
-    history_write( lt_history ).
+    " the row of this job and nothing else is written - no list is read
+    " and written back, so a job scheduled at the same time keeps its row
+    history_migrate( ).
+    history_store( ls_entry ).
+    history_trim( ).
 
   ENDMETHOD.
 

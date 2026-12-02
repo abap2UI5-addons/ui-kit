@@ -154,7 +154,9 @@ Differences beyond the names:
 | `z2ui5_cl_popup_sample_16` | `z2ui5_cl_utk_app_smp_16` |
 | `z2ui5_cl_popup_sample_17` | `z2ui5_cl_utk_app_smp_17` |
 | `z2ui5_cl_popup_sample_18` | `z2ui5_cl_utk_app_smp_18` |
+| `z2ui5_cl_utk_app_smp_19` | Attachments in a store of the app - the hook `z2ui5_if_utk_pop_store`, here the key/value store, so it runs on ABAP Cloud too (`z2ui5_cl_utk_pop_attach`, `i_store_class`, `i_file_type`) |
 | `z2ui5_cl_popup_sample_20` | `z2ui5_cl_utk_app_smp_20` |
+| `z2ui5_cl_utk_app_smp_21` | The factory parameters that change what a popup shows: `factory_data_loss( )`, a decision without Cancel, several files of chosen types, a growing table, a sorted list, list boxes and a read-only field, an editable text with its assistance (`z2ui5_if_utk_pop_chat`), dates without intervals, an HTML mail with an attachment, printers of the app's choice, the message search preset, a download with a name and a type |
 | `z2ui5_cl_popup_sample_21` | - (no successor) |
 | `z2ui5_cl_popup_sample_22` | `z2ui5_cl_utk_app_smp_22` |
 | `z2ui5_cl_popup_sample_23` | `z2ui5_cl_utk_app_smp_23` |
@@ -374,8 +376,9 @@ ENDIF.
 The popup neither writes to the database nor checks an authorization - what
 is done with the rows is the app's. A CSV file is read as UTF-8, its
 separator the one of `;`, `,` and the tab its first line has most of; the
-header of a CSV column is shown as the component name it makes
-(`ORDER_DATE` for `Order date`).
+header of a CSV column is shown as the file has it (`Order date`), as that
+of a workbook (`z2ui5_cl_utk_util_context=>csv_get_cells( )` reads the
+cells) - a column without a header text is none.
 
 Without the popup, for a file the app already has, the same steps are static
 methods without a client and without the database:
@@ -426,7 +429,11 @@ All of it goes through `z2ui5_cl_utk_util_context=>job_submit`; the result is
 
 ABAP Cloud has no API that lists jobs. The popup therefore remembers every
 job it schedules, per user and on either platform, in the key/value store
-(`z2ui5_utk4`) - the newest `cv_history_max` (200):
+(`z2ui5_utk4`) - the newest `cv_history_max` (200). Every job is a row of
+its own (the job name and count in HANDLE2 / HANDLE3 under the handle
+`UTK_POP_JOB_HISTORY`), so two jobs a user schedules at the same time are
+both remembered; a list an earlier version kept in one row becomes rows
+with the next job scheduled or dropped:
 
 ```abap
 LOOP AT z2ui5_cl_utk_pop_job=>history_read( ) INTO DATA(job).   " the current user's, newest first
@@ -1080,6 +1087,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_10` | Input value (`z2ui5_cl_utk_pop_input`) |
 | `z2ui5_cl_utk_app_smp_11` | File upload (`z2ui5_cl_utk_pop_file_ul`) |
 | `z2ui5_cl_utk_app_smp_12`, `_13` | PDF (`z2ui5_cl_utk_pop_pdf`) |
+| `z2ui5_cl_utk_app_smp_14` | The embedded mode: log, chat, attachments, data element search and message search as a part of a page instead of a popup (`mo_parent_view`, `mv_view_display`) |
 | `z2ui5_cl_utk_app_smp_15` | Table (`z2ui5_cl_utk_pop_table`) |
 | `z2ui5_cl_utk_app_smp_16` | File download (`z2ui5_cl_utk_pop_file_dl`) |
 | `z2ui5_cl_utk_app_smp_18` | `CL_DEMO_OUTPUT` (`z2ui5_cl_utk_pop_demo_out`) |
@@ -1101,7 +1109,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_36` | Transport request (`z2ui5_cl_utk_pop_show_tr`) |
 | `z2ui5_cl_utk_app_smp_37` | Get values (`z2ui5_cl_utk_pop_values`) |
 | `z2ui5_cl_utk_app_smp_38` | Import a spreadsheet into a table, with a sample file and a check of the rows (`z2ui5_cl_utk_pop_import`) |
-| `z2ui5_cl_utk_app_smp_41` | Table with icons, tags, progress indicators, radial charts and status indicators, sorted by a click on a column header |
+| `z2ui5_cl_utk_app_smp_41` | Table with every cell control - icons, tags, progress indicators, radial charts and status indicators, and an input, a switch and a button per row with their events - sorted by a click on a column header |
 | `z2ui5_cl_utk_app_smp_42` | Simple form with the same field types |
 | `z2ui5_cl_utk_app_smp_43` | Table from a database table |
 | `z2ui5_cl_utk_app_smp_44` | Simple form from a database record |
@@ -1109,10 +1117,12 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_46` | Generic mode: a page with a panel of inputs, a toolbar and a list, personalized by control id |
 | `z2ui5_cl_utk_app_smp_47` | Popup to select several rows of a table, with a layout the user arranges and saves |
 | `z2ui5_cl_utk_app_smp_48` | The layouts of a list kept by the app with `z2ui5_cl_utk_layo_store` - its own column editor, saved, loaded, deleted, the default applied on the start |
+| `z2ui5_cl_utk_app_smp_49` | The authorization hook `z2ui5_if_utk_layo_auth`: what `z2ui5_cl_utk_layo_auth=>check( )` decides for the user, with the shipped default and with a hook of the sample (`set_instance( )`), and the layouts `select_layouts_by_range( all_users = abap_true )` reads with it |
 | `z2ui5_cl_utk_app_smp_51` | Select-options for table `T100` inline in the page, result read with a dynamic `WHERE` |
 | `z2ui5_cl_utk_app_smp_52` | Filter popup over an internal table |
 | `z2ui5_cl_utk_app_smp_53` | The selection framework: the app is a data source, its variants maintained in the editor, run by variant and by selection key |
 | `z2ui5_cl_utk_app_smp_54` | Variants of the app's own fields with `z2ui5_cl_utk_var_store`: `values_of_object( )` / `values_to_object( )`, `values_of_range( )` and a dynamic date |
+| `z2ui5_cl_utk_app_smp_55` | Select-options for a filter the app keeps (`z2ui5_cl_utk_var_filter=>factory_by_filter( )`), the variant popups called by the app (`z2ui5_cl_utk_var_pop_save`, `z2ui5_cl_utk_var_pop_read`, `read_default( )`) and the same filter as a popup (`z2ui5_cl_utk_pop_filter=>factory( )`) |
 
 ## Demo
 
