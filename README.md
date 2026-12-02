@@ -14,7 +14,7 @@ themselves and save as layout variants; select-options for every field of a
 table with saved selection variants. For developers of abap2UI5 apps, on ABAP
 Cloud as well as on every Standard ABAP release from 7.02 on.
 
-> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org). Documentation: [abap2ui5-addons.github.io/ui-toolkit](https://abap2ui5-addons.github.io/ui-toolkit/).
+> Part of [abap2UI5-addons](https://github.com/abap2UI5-addons) - addons and apps for [abap2UI5](https://github.com/abap2UI5/abap2UI5), installed with [abapGit](https://abapgit.org).
 
 ui-toolkit is the successor of
 [layout-management](https://github.com/abap2UI5-addons/layout-management),
@@ -1015,7 +1015,7 @@ an app that works like a classic report - a selection screen with
 `PARAMETERS`, `SELECT-OPTIONS`, radio buttons and event blocks, then a list
 or an ALV - use
 [abap2UI5-addons/abap-cloud-gui](https://github.com/abap2UI5-addons/abap-cloud-gui);
-[Select-options or abap-cloud-gui?](https://abap2ui5-addons.github.io/ui-toolkit/which)
+[Select-options or abap-cloud-gui?](docs/which.md)
 compares the two.
 
 ## Features
@@ -1293,8 +1293,6 @@ npm run check:702       # a downported copy in build/702, abaplint 7.02 (the bra
 npm run check:abap2ui5  # abap2UI5-linter over apps and views
 npm run rename          # namespace rename check
 npm run unit            # ABAP Unit tests on abap2UI5's transpiled Node runtime
-npm run site            # the GitHub Pages site (VitePress) into build/site
-npm run site:dev        # the same with the VitePress dev server
 ```
 
 ## Contributing

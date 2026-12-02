@@ -1,8 +1,3 @@
----
-title: Select-options or abap-cloud-gui?
-description: When to use the select-options of ui-toolkit and when abap-cloud-gui - two addons of abap2UI5 that both have select-options and variants.
----
-
 # Select-options or abap-cloud-gui?
 
 Both addons have select-options and variants. They are built for different
@@ -31,10 +26,8 @@ Typical for the select-options: data browsers, generic table apps, list apps
 with a Filter button. Typical for abap-cloud-gui: evaluations, mass changes,
 admin and tool reports - whatever is a Z report with a transaction today.
 
-::: info Formerly range-filter
-The select-options were the addon `range-filter` (before that
+**Formerly range-filter.** The select-options were the addon `range-filter` (before that
 `selection-screen`), then part of layout-management. In ui-toolkit they are
 `z2ui5_cl_utk_var_filter`, their variants are rows of `z2ui5_utk1` (CONTROL `VARIANT`); the
-[guide](./guide#switching-from-layout-management-popups-or-range-filter) says
+[README](../README.md#switching-from-layout-management-popups-or-range-filter) says
 how an app switches.
-:::
