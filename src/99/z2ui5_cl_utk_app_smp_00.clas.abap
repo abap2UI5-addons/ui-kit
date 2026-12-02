@@ -68,6 +68,7 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
                          ( key = `35` text = `Select-Options` info = `pop_range` )
                          ( key = `36` text = `Transport Request` info = `pop_show_tr` )
                          ( key = `37` text = `Get Values` info = `pop_values` )
+                         ( key = `38` text = `Import a Spreadsheet` info = `pop_import` )
                          ( key = `41` text = `Layout - Table with cell controls` info = `layo_manager, layo_pop` )
                          ( key = `42` text = `Layout - Simple form` info = `layo_manager, layo_pop` )
                          ( key = `43` text = `Layout - Table from a database table` info = `layo_manager, layo_pop` )
@@ -176,6 +177,8 @@ CLASS z2ui5_cl_utk_app_smp_00 IMPLEMENTATION.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_36.
       WHEN `37`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_37.
+      WHEN `38`.
+        CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_38.
       WHEN `41`.
         CREATE OBJECT lo_app TYPE z2ui5_cl_utk_app_smp_41.
       WHEN `42`.

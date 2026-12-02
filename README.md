@@ -28,7 +28,7 @@ installs next to them and an app switches when it is ready - see
 
 | Package | Prefix | What |
 |---|---|---|
-| `src/01` | `z2ui5_cl_utk_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. Every popup has `check_confirmed( )`, `value( )` and `value_string( )` |
+| `src/01` | `z2ui5_cl_utk_pop_*` | Popups: confirm, decide, inform, select, input, get values, file upload and download, import of a spreadsheet into an internal table, table, data, text editor, HTML, PDF, messages, error, value help, search help, transport request, calculator, data element and message search, range and filter popups. Every popup has `check_confirmed( )`, `value( )` and `value_string( )` |
 | `src/02` | `z2ui5_cl_utk_layo_*` | Tables and forms users lay out themselves, saved as layout variants in `z2ui5_utk1` - the one table of layouts and selection variants, `z2ui5_cl_utk_layo_db`; the popup to select rows with a layout; the authorization hook `z2ui5_if_utk_layo_auth`; the store of the layouts of a list (an ALV grid: hidden, position, sort and its rank, total, subtotal) `z2ui5_cl_utk_layo_store` |
 | `src/03` | `z2ui5_cl_utk_var_*` | Select-options for every field of a table or your data, with selection variants (`z2ui5_utk1`, CONTROL `VARIANT`); the store of the selection variants of an app's selection screen `z2ui5_cl_utk_var_store` |
 | `src/00` | `z2ui5_cl_utk_util_*` | The abap-util classes the addons on ui-toolkit use - context, xlsx, key/value store (`z2ui5_utk4`), exception - with ajson and S-RTTI. An addon on ui-toolkit calls these instead of vendoring its own copies |
@@ -274,6 +274,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_dtelsrch` | a data element was chosen | `z2ui5_cl_utk_pop_dtelsrch=>ty_s_result`, the data element and its texts | the data element |
 | `z2ui5_cl_utk_pop_msg_srch` | a message was chosen | `z2ui5_cl_utk_pop_msg_srch=>ty_s_result`, message class, number and text | empty |
 | `z2ui5_cl_utk_pop_file_ul` (`i_filter` takes a SAP GUI file filter, the events) | OK with a file | `z2ui5_cl_utk_pop_file_ul=>ty_s_result`, the files with name and bytes | the last file as UTF-8 text |
+| `z2ui5_cl_utk_pop_import` (`messages( )` has the messages, `result( )` the counts) | Import with at least one row taken | the rows imported, a standard table of the line type of your table | empty |
 | `z2ui5_cl_utk_pop_file_dl` | the file was downloaded | - | empty |
 | `z2ui5_cl_utk_pop_attach` | a file was uploaded or deleted | `z2ui5_cl_utk_util_context=>ty_t_gos`, the attachments as last read | empty |
 | `z2ui5_cl_utk_pop_log` | always (only shows) | `z2ui5_cl_utk_util_context=>ty_t_msg`, the messages of the log | empty |
@@ -296,6 +297,100 @@ that is not PUBLIC fails to serialize into the draft on a system
 (CX_REFERENCE_NOT_SERIALIZABLE), although the transpiled tests pass. The class of
 each popup repeats its line of the table above its `check_confirmed( )`. The older ways to read a result -
 `result( )`, `ms_result`, `mv_return_value`, `ms_transport` - keep working.
+
+### Import a spreadsheet
+
+`z2ui5_cl_utk_pop_import` brings the rows of an .xlsx or .csv file into an
+internal table of yours: the user picks the file (and the sheet of a workbook
+with several), the popup maps the columns to the fields by the header row,
+converts every cell to the type of its field, shows the rows with their state
+and their messages, and hands back the good ones.
+
+```abap
+" mt_order - any standard table of a flat structure; only its line type is taken
+IF client->check_on_event( `IMPORT` ).
+  client->nav_app_call( z2ui5_cl_utk_pop_import=>factory(
+      i_tab    = mt_order
+      i_fields = VALUE #( ( name = `ID`       label = `Order`         mandatory = abap_true )
+                          ( name = `DELIVERY` label = `Delivery date` )
+                          ( name = `PRICE` ) ) ) ).
+
+ELSEIF client->check_on_nav_back( ).
+  DATA(import) = CAST z2ui5_cl_utk_pop_import( client->get_app_prev( ) ).
+  IF import->check_confirmed( ) = abap_true.
+    DATA(rows) = import->value( ).
+    FIELD-SYMBOLS <rows> LIKE mt_order.
+    ASSIGN rows->* TO <rows>.
+    INSERT LINES OF <rows> INTO TABLE mt_order.
+    DATA(messages) = import->messages( ).   " also of the rows left out
+  ENDIF.
+ENDIF.
+```
+
+* **The target** is `i_tab`. Without `i_fields` every elementary component
+  is imported; with it only the fields named, each with a `label`, a
+  `mandatory` flag and `aliases` (more header texts that name it).
+* **The mapping** goes by the header row, the first row that holds a value:
+  a column whose header is the name of a field is that field, then a column
+  whose header is its label, one of its aliases or a text of its data
+  element. Upper and lower case, blanks and punctuation make no difference
+  (`Order-Id` is `ORDER_ID`). The popup shows the mapping and the user
+  changes it; a column no field takes is ignored, a mandatory field without
+  a column is an error and nothing can be imported.
+* **The conversion** never cuts, rounds or guesses silently - a cell that
+  does not fit is an error of its row and field:
+  dates as `20240315`, `2024-03-15`, `15.03.2024`, `15/03/2024` (or
+  `3/15/2024` with `i_date_order` set to MDY), checked against the calendar;
+  times as `103000`, `10:30:00`, `10:30`, `9:30 PM`; numbers with a point or
+  a comma as the decimal separator, thousands separators and the sign in
+  front or behind (`1.234,56`, `1,234.56`, `12-`); flags as `X`, `TRUE`,
+  `YES`, `1` or empty, `FALSE`, `NO`, `0`; a character field through the
+  conversion exit of its domain (`ALPHA`, `CUNIT`, ...). One separator alone
+  is the decimal one, so the text `1,234` of a CSV file is 1.234 - a number
+  cell of a workbook has no such question. A mandatory field needs a value
+  in every row.
+* **Your own check** of a row is a class that implements
+  `z2ui5_if_utk_pop_import` - one method, the converted row in, messages out.
+  Pass its name as `i_check_class`; a message of type `E` makes the row a bad
+  one, a `W` is shown and the row stays good:
+
+  ```abap
+  METHOD z2ui5_if_utk_pop_import~check_row.
+    DATA order TYPE ty_s_order.
+    order = row.
+    IF order-quantity <= 0.
+      INSERT VALUE #( field = `QUANTITY` text = `The quantity has to be more than 0` ) INTO TABLE result.
+    ENDIF.
+  ENDMETHOD.
+  ```
+
+* **Import** takes the good rows and leaves the bad ones out; with
+  `i_all_or_nothing = abap_true` it is offered only while no row has an
+  error. The file is read again when Import is pressed, so what comes back
+  is what the file and the mapping give, not what the browser showed.
+  `result( )` has the counts (`rows_total`, `rows_good`, `rows_bad`) and the
+  file name.
+
+The popup neither writes to the database nor checks an authorization - what
+is done with the rows is the app's. A CSV file is read as UTF-8, its
+separator the one of `;`, `,` and the tab its first line has most of; the
+header of a CSV column is shown as the component name it makes
+(`ORDER_DATE` for `Order date`).
+
+Without the popup, for a file the app already has, the same steps are static
+methods without a client and without the database:
+
+```abap
+DATA(grid) = z2ui5_cl_utk_pop_import=>file_read( content = lv_xstring format = `XLSX` ).
+DATA(map)  = z2ui5_cl_utk_pop_import=>map_columns(
+                 t_column = grid-t_column
+                 t_field  = z2ui5_cl_utk_pop_import=>fields_by_tab( lt_order ) ).
+z2ui5_cl_utk_pop_import=>rows_convert( EXPORTING grid      = grid
+                                                 t_map     = map
+                                       IMPORTING t_message = DATA(messages)
+                                                 t_status  = DATA(status)
+                                       CHANGING  rows      = lt_order ).
+```
 
 ### Message popover
 
@@ -877,6 +972,7 @@ compares the two.
 * Confirm, Inform & Select popups (`z2ui5_cl_utk_pop_confirm`, `z2ui5_cl_utk_pop_inform`, `z2ui5_cl_utk_pop_select`)
 * Decide and Get Values - the classic POPUP_TO_DECIDE (a button per option) and POPUP_GET_VALUES (inputs, dates, checkboxes, listboxes, required fields) (`z2ui5_cl_utk_pop_decide`, `z2ui5_cl_utk_pop_values`)
 * File Download & Upload (`z2ui5_cl_utk_pop_file_dl`, `z2ui5_cl_utk_pop_file_ul` - the upload hands over the file's name and bytes, binary files too, several files with `i_multiple` and limited to types with `i_file_type`)
+* Import a spreadsheet into an internal table - an .xlsx or .csv file, the columns mapped to the fields by the header row and corrected by the user, every cell converted to the type of its field, a preview with the state and the messages of every row, your own check of a row through `z2ui5_if_utk_pop_import`, the good rows handed back (`z2ui5_cl_utk_pop_import`)
 * Table, Data & Demo Output (`z2ui5_cl_utk_pop_table`, `z2ui5_cl_utk_pop_data`, `z2ui5_cl_utk_pop_demo_out`)
 * Text Editor, HTML & PDF display (`z2ui5_cl_utk_pop_textedit`, `z2ui5_cl_utk_pop_html`, `z2ui5_cl_utk_pop_pdf`)
 * Messages, Error & Input Validation (`z2ui5_cl_utk_pop_messages`, `z2ui5_cl_utk_pop_error`, `z2ui5_cl_utk_pop_input`)
@@ -951,6 +1047,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_35` | Select-options for one field (`z2ui5_cl_utk_pop_range`) |
 | `z2ui5_cl_utk_app_smp_36` | Transport request (`z2ui5_cl_utk_pop_show_tr`) |
 | `z2ui5_cl_utk_app_smp_37` | Get values (`z2ui5_cl_utk_pop_values`) |
+| `z2ui5_cl_utk_app_smp_38` | Import a spreadsheet into a table, with a sample file and a check of the rows (`z2ui5_cl_utk_pop_import`) |
 | `z2ui5_cl_utk_app_smp_41` | Table with icons, tags, progress indicators, radial charts and status indicators, sorted by a click on a column header |
 | `z2ui5_cl_utk_app_smp_42` | Simple form with the same field types |
 | `z2ui5_cl_utk_app_smp_43` | Table from a database table |
