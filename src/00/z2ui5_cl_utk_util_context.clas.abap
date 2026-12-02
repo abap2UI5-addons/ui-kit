@@ -3259,6 +3259,25 @@ CLASS z2ui5_cl_utk_util_context DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    TYPES ty_t_csv_cells TYPE STANDARD TABLE OF string_table WITH EMPTY KEY.
+
+    "! A CSV text as a grid of cell texts, one string_table per row, read by
+    "! RFC 4180 and nothing converted: the first row is the header as the
+    "! file writes it (`Order date`, not the component name ORDER_DATE
+    "! itab_get_itab_by_csv makes of it). A cell in double quotes may carry
+    "! the separator, a line break and a doubled quote (one quote of the
+    "! text); rows end with CRLF, LF or CR; an empty row - the one behind the
+    "! last line end too - is left out; a leading byte order mark is dropped.
+    "! Rows keep the number of cells they were written with - a separator
+    "! behind the last cell is one more, empty cell.
+    "! separator: the character between the cells, `;` by default
+    CLASS-METHODS csv_get_cells
+      IMPORTING
+        val           TYPE string
+        separator     TYPE string DEFAULT `;`
+      RETURNING
+        VALUE(result) TYPE ty_t_csv_cells.
+
     "! One CSV cell: wrapped in double quotes when it carries the separator,
     "! a quote or a line break, quotes doubled.
     CLASS-METHODS csv_escape_cell
@@ -14149,6 +14168,13 @@ CLASS z2ui5_cl_utk_util_context IMPLEMENTATION.
       ASSIGN result->* TO FIELD-SYMBOL(<value>).
       <value> = value.
     ENDIF.
+
+  ENDMETHOD.
+
+  METHOD csv_get_cells.
+
+    result = csv_split_rows( val       = csv_strip_bom( val )
+                             separator = separator ).
 
   ENDMETHOD.
 

@@ -374,8 +374,9 @@ ENDIF.
 The popup neither writes to the database nor checks an authorization - what
 is done with the rows is the app's. A CSV file is read as UTF-8, its
 separator the one of `;`, `,` and the tab its first line has most of; the
-header of a CSV column is shown as the component name it makes
-(`ORDER_DATE` for `Order date`).
+header of a CSV column is shown as the file has it (`Order date`), as that
+of a workbook (`z2ui5_cl_utk_util_context=>csv_get_cells( )` reads the
+cells) - a column without a header text is none.
 
 Without the popup, for a file the app already has, the same steps are static
 methods without a client and without the database:
@@ -426,7 +427,11 @@ All of it goes through `z2ui5_cl_utk_util_context=>job_submit`; the result is
 
 ABAP Cloud has no API that lists jobs. The popup therefore remembers every
 job it schedules, per user and on either platform, in the key/value store
-(`z2ui5_utk4`) - the newest `cv_history_max` (200):
+(`z2ui5_utk4`) - the newest `cv_history_max` (200). Every job is a row of
+its own (the job name and count in HANDLE2 / HANDLE3 under the handle
+`UTK_POP_JOB_HISTORY`), so two jobs a user schedules at the same time are
+both remembered; a list an earlier version kept in one row becomes rows
+with the next job scheduled or dropped:
 
 ```abap
 LOOP AT z2ui5_cl_utk_pop_job=>history_read( ) INTO DATA(job).   " the current user's, newest first

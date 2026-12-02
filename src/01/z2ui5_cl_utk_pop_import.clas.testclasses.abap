@@ -82,6 +82,7 @@ CLASS ltcl_pure DEFINITION FINAL
     METHODS separator            FOR TESTING RAISING cx_static_check.
     METHODS read_csv             FOR TESTING RAISING cx_static_check.
     METHODS read_csv_comma       FOR TESTING RAISING cx_static_check.
+    METHODS read_csv_header      FOR TESTING RAISING cx_static_check.
     METHODS read_xlsx            FOR TESTING RAISING cx_static_check.
     METHODS read_xlsx_sheets     FOR TESTING RAISING cx_static_check.
     METHODS read_no_workbook     FOR TESTING RAISING cx_static_check.
@@ -186,7 +187,8 @@ CLASS ltcl_pure IMPLEMENTATION.
     cl_abap_unit_assert=>assert_equals( exp = 3
                                         act = lines( ls_grid-t_column ) ).
     READ TABLE ls_grid-t_column INTO ls_column INDEX 2.
-    cl_abap_unit_assert=>assert_equals( exp = `ORDER_DATE`
+    " the header as the file writes it, not the component name ORDER_DATE
+    cl_abap_unit_assert=>assert_equals( exp = `Order date`
                                         act = ls_column-header ).
     cl_abap_unit_assert=>assert_equals( exp = 2
                                         act = ls_column-col ).
@@ -219,6 +221,70 @@ CLASS ltcl_pure IMPLEMENTATION.
     " no row at all
     ls_grid = csv( `` ).
     cl_abap_unit_assert=>assert_initial( ls_grid ).
+
+  ENDMETHOD.
+
+  METHOD read_csv_header.
+
+    DATA ls_grid   TYPE z2ui5_cl_utk_pop_import=>ty_s_grid.
+    DATA ls_column TYPE z2ui5_cl_utk_pop_import=>ty_s_column.
+    DATA ls_cell   TYPE z2ui5_cl_utk_util_xlsx=>ty_s_cell.
+    DATA lt_map    TYPE z2ui5_cl_utk_pop_import=>ty_t_map.
+    DATA ls_map    TYPE z2ui5_cl_utk_pop_import=>ty_s_map.
+    DATA lv_bom    TYPE xstring.
+    DATA lv_file   TYPE xstring.
+
+    " a quoted header with the separator and a doubled quote in it, a header
+    " twice, a column without one, blanks around a header, a row of
+    " separators only above the header and a longer row under it
+    ls_grid = csv( |;;;;\r\n"Name; ""first""";2nd value;; Amount ;2nd value\r\nA;b;c;1;e;f\r\n\r\n| ).
+
+    cl_abap_unit_assert=>assert_equals( exp = 4
+                                        act = lines( ls_grid-t_column ) ).
+    READ TABLE ls_grid-t_column INTO ls_column INDEX 1.
+    cl_abap_unit_assert=>assert_equals( exp = `Name; "first"`
+                                        act = ls_column-header ).
+    READ TABLE ls_grid-t_column INTO ls_column INDEX 2.
+    cl_abap_unit_assert=>assert_equals( exp = `2nd value`
+                                        act = ls_column-header ).
+    " the column without a header is none - the next one keeps its number
+    READ TABLE ls_grid-t_column INTO ls_column INDEX 3.
+    cl_abap_unit_assert=>assert_equals( exp = `Amount`
+                                        act = ls_column-header ).
+    cl_abap_unit_assert=>assert_equals( exp = 4
+                                        act = ls_column-col ).
+    READ TABLE ls_grid-t_column INTO ls_column INDEX 4.
+    cl_abap_unit_assert=>assert_equals( exp = `2nd value`
+                                        act = ls_column-header ).
+    cl_abap_unit_assert=>assert_equals( exp = 5
+                                        act = ls_column-col ).
+
+    " the rows are counted as the file has them without its empty lines
+    READ TABLE ls_grid-t_cell INTO ls_cell WITH KEY row = 3
+                                                    col = 4.
+    cl_abap_unit_assert=>assert_equals( exp = `1`
+                                        act = ls_cell-value ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_util_xlsx=>cs_kind-text
+                                        act = ls_cell-kind ).
+
+    " and the mapping finds the field by the text
+    lt_map = z2ui5_cl_utk_pop_import=>map_columns( t_column = ls_grid-t_column
+                                                   t_field  = fields( ) ).
+    READ TABLE lt_map INTO ls_map WITH KEY name = `AMOUNT`.
+    cl_abap_unit_assert=>assert_equals( exp = `4`
+                                        act = ls_map-column ).
+
+    " a byte order mark in front of the first header is not part of it
+    lv_bom = `EFBBBF`.
+    lv_file = z2ui5_cl_utk_util_context=>conv_get_xstring_by_string( |Order date;Name\n1;2\n| ).
+    CONCATENATE lv_bom lv_file INTO lv_file IN BYTE MODE.
+    ls_grid = z2ui5_cl_utk_pop_import=>file_read( content = lv_file
+                                                  format  = z2ui5_cl_utk_pop_import=>cs_format-csv ).
+    cl_abap_unit_assert=>assert_equals( exp = 2
+                                        act = lines( ls_grid-t_column ) ).
+    READ TABLE ls_grid-t_column INTO ls_column INDEX 1.
+    cl_abap_unit_assert=>assert_equals( exp = `Order date`
+                                        act = ls_column-header ).
 
   ENDMETHOD.
 
@@ -437,7 +503,7 @@ CLASS ltcl_pure IMPLEMENTATION.
     INSERT `Betrag (netto)` INTO TABLE ls_given-aliases.
     INSERT ls_given INTO TABLE lt_given.
 
-    " a CSV header is what a component name takes of it
+    " the header texts of a CSV file are compared as those of a workbook
     ls_grid = csv( |betrag netto;ORDER-DATE\n1;2\n| ).
     lt_map = z2ui5_cl_utk_pop_import=>map_columns(
                  t_column = ls_grid-t_column
