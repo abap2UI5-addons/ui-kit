@@ -1,6 +1,6 @@
 {
   "master": "abap-util/technical-api",
-  "commit": "b6fb0fedb072c3e0703668c95793bc645bb931c0",
+  "commit": "b68703e2b6dfe177e20da9ebcd729e310094d7bc",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
@@ -115,8 +115,7 @@
       "settled": {
         "class_constructor": "sets only the attributes this trimmed copy keeps; the master also sets cv_typedescr_typekind_float, which no method here reads",
         "xml_srtti_parse_pair": "refuses a document that names a class other than the S-RTTI ones (xml_srtti_check_classes) before deserializing it, and a document without a type description - the history documents of app-sql-console come back from the database; to be synced back",
-        "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows",
-        "bal_std_map_msg": "ahead of the commit above: hands the problem class of a log message over in the meta data (t_meta, name PROBCLASS), as the master does from 207a5b974beb2c9a0d7edf808aafb776ec754942 on - drop this entry with the next refresh"
+        "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows"
       },
       "own": {
         "xml_srtti_check_classes": "the class allow-list behind xml_srtti_parse_pair; not in the master yet - to be synced back",
