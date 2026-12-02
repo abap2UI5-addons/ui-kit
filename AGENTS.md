@@ -22,7 +22,7 @@ lives in:
 
 | Area | Package | Objects |
 |---|---|---|
-| `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; three hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`), `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers) and `z2ui5_if_utk_pop_import` (the app's check of a row `pop_import` reads from a file). `pop_import` keeps reading, mapping and conversion in static methods without a client and without the database (`file_read( )`, `map_columns( )`, `rows_convert( )`, `cell_to_field( )`) - they are what its unit tests run. Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
+| `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; three hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`), `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers) and `z2ui5_if_utk_pop_import` (the app's check of a row `pop_import` reads from a file). `pop_import` keeps reading, mapping and conversion in static methods without a client and without the database (`file_read( )`, `map_columns( )`, `rows_convert( )`, `cell_to_field( )`) - they are what its unit tests run. `pop_job` schedules a report on Standard ABAP and an application job of a job template on ABAP Cloud (`job_submit`), and keeps the jobs it scheduled per user in `z2ui5_cl_utk_util_db` under one handle (`history_read( )`, `history_drop( )`) - ABAP Cloud has no API that lists jobs. Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
 | `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the one table of layouts and selection variants `z2ui5_utk1` and its only access `z2ui5_cl_utk_layo_db`, the structure of a layout column `z2ui5_utk_s_layo_pos` and the cell-control structures `z2ui5_utk_s_*` |
 | `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) - with `values_of_object( )` / `values_to_object( )`, the values of a variant read from and written into the public attributes of an app (its parameters and select-options), and `values_of_range( )`; a variant is a row of `z2ui5_utk1` with CONTROL `VARIANT`, `z2ui5_utk_s_var_head` its head as `var_db` and the popups take it; the selection framework: data sources `z2ui5_if_utk_var_source`, selection keys and their run `z2ui5_cl_utk_var_sel` (rows with CONTROL `SELECTION`), the variant editor `z2ui5_cl_utk_var_pop_edit`, the maintenance of the keys `z2ui5_cl_utk_var_pop_keys` |
 | `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, ajson (`src/00/01`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/02`, `z2ui5_c*_utk_srt*`) - see "Utility Access". The PDF classes are not here: [abap-util/abap-pdf](https://github.com/abap-util/abap-pdf), which app-pdf-forms installs next to it |
@@ -128,7 +128,7 @@ consumers** use, nothing more:
 
 | Object | Copy of | Used by |
 |---|---|---|
-| `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_util_context`, trimmed to the methods reached plus their helpers - with the report runtime helpers of abap-cloud-gui (field catalog, select-options as text and as a check, value helps, F1 texts, the sort over several fields `itab_sort_index( )`, `text_edit_mask( )`, `conv_string_to_time( )`, `c_html_to_text( )`, `url_decode( )`, `c_escape_json( )`, `csv_escape_cell( )`), which it keeps no copy of | all |
+| `z2ui5_cl_utk_util_context` | `zabaputil_cl_util_util_context`, trimmed to the methods reached plus their helpers - with the jobs on both platforms (`job_submit` with a job template on ABAP Cloud, `job_get_status`, `job_status_is_final`, `job_cancel`, `job_get_runtime_info`), the interface monitoring (`qrfc_in_get_overview`, `qrfc_out_get_overview`, `trfc_search`, `idoc_search`, `idoc_get_status`, `dump_search`) and the workflow inbox (`wf_get_worklist`, `wf_get_detail`, `wf_decide`, `wf_complete`, `wf_reserve`, `wf_release`, `wf_forward`) app-system-cockpit calls, and the report runtime helpers of abap-cloud-gui (field catalog, select-options as text and as a check, value helps, F1 texts, the sort over several fields `itab_sort_index( )`, `text_edit_mask( )`, `conv_string_to_time( )`, `c_html_to_text( )`, `url_decode( )`, `c_escape_json( )`, `csv_escape_cell( )`), which it keeps no copy of | all |
 | `z2ui5_cl_utk_util_xlsx` | `zabaputil_cl_util_util_xlsx`, as-is | app-table-cockpit, sql-console (export, import), abap-cloud-gui (ALV export) |
 | `z2ui5_cl_utk_util_db` / `z2ui5_utk4` | `zabaputil_cl_util_util_db` / `zabaputil_t_91`; `load_by_id` left out (it read any user's row) | sql-console (history) |
 | `z2ui5_cx_utk_util_error` | `zabaputil_cx_util_util_error`, as-is | all |
@@ -204,15 +204,18 @@ Installed alongside via abapGit; declared in the abaplint configs:
   checks run against it (`bump-core.yaml` does it alone, by hand), and the
   scheduled run of `ci` checks once against the core's `main` as the canary
   (`core-pin.mjs set main`). Do not drop the key: abaplint
-  then clones `main` silently. **The pin is `main` for now, then at least
-  1.152.0:** the client double in
+  then clones `main` silently. **The pin is 1.152.0 (since 2026-12-02), and it cannot be `main`
+  at the moment:** the client double in
   `z2ui5_cl_utk_pop_range.clas.testclasses.abap` implements every method of
   `z2ui5_if_client` (no PARTIALLY IMPLEMENTED), so it follows the interface
-  of the pinned core exactly; the core's `main` removed `_event_client`,
-  1.151.0 still has it. So the pin is `main` (committed, `702` in the 7.02
-  config) until 1.152.0 is released: `core-pin.mjs next`, which
-  `bump-deps.yaml` and `bump-core.yaml` use, answers `main` while the newest
-  release is older than its `MIN_RELEASE`, and that release once it exists.
+  of the pinned core exactly. 1.152.0 is the first release without
+  `_event_client` (`MIN_RELEASE` in `core-pin.mjs`). The core's `main`
+  removed the windowed table the same day (`window_bind_tab( )`, its request
+  types and `cs_window_reason`, abap2UI5#3160): `z2ui5_cl_utk_pop_select`
+  pages its hit list with it and the client double stubs it, so against
+  `main` the lints and the unit tests fail until `pop_select` reads its
+  pages itself - the weekly canary shows that, and the pin does not move
+  past the last release that has the windowed table before it is done.
 
 ## Coding Style
 

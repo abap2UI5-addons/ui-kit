@@ -279,7 +279,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_attach` | a file was uploaded or deleted | `z2ui5_cl_utk_util_context=>ty_t_gos`, the attachments as last read | empty |
 | `z2ui5_cl_utk_pop_log` | always (only shows) | `z2ui5_cl_utk_util_context=>ty_t_msg`, the messages of the log | empty |
 | `z2ui5_cl_utk_pop_mail` | the mail was handed over to the mail system | `z2ui5_cl_utk_pop_mail=>ty_s_mail`, what was sent | the recipients |
-| `z2ui5_cl_utk_pop_job` | the job was scheduled | `z2ui5_cl_utk_util_context=>ty_s_job`, its name and count | the job name |
+| `z2ui5_cl_utk_pop_job` (on ABAP Cloud an application job of `i_template`; `history_read( )` lists the jobs it scheduled) | the job was scheduled | `z2ui5_cl_utk_util_context=>ty_s_job`, its name and count | the job name |
 | `z2ui5_cl_utk_pop_month` | OK with a month | `string`, the month as YYYYMM | the month as YYYYMM |
 | `z2ui5_cl_utk_pop_print` | Print with a device of the list | `z2ui5_cl_utk_pop_print=>ty_s_result`, device, copies, immediately, delete after output, spool title | the device's short name |
 | `z2ui5_cl_utk_pop_chat` | at least one answer came | `z2ui5_cl_utk_util_ai=>ty_t_message`, the conversation | the last answer |
@@ -391,6 +391,59 @@ z2ui5_cl_utk_pop_import=>rows_convert( EXPORTING grid      = grid
                                                  t_status  = DATA(status)
                                        CHANGING  rows      = lt_order ).
 ```
+
+### Execute in background
+
+`z2ui5_cl_utk_pop_job` schedules a background job as the current user - at
+once or at a date and time, once or repeated. What a job is depends on the
+platform, so the popup takes both and uses what the system can run:
+
+```abap
+client->nav_app_call( z2ui5_cl_utk_pop_job=>factory(
+    i_report   = `ZMY_REPORT`            " Standard ABAP: the report ...
+    i_variant  = `DEFAULT`               " ... and its variant
+    i_template = `ZMY_JOB_TEMPLATE`      " ABAP Cloud: the job template of an application job
+    i_job_text = `Recalculate the stock` " ABAP Cloud: its description
+    i_params   = VALUE #( ( name = `P_PLANT` t_range = VALUE #( ( low = `1000` ) ) ) ) ) ).
+```
+
+* **Standard ABAP** - the report with its variant (`JOB_OPEN`, `JOB_SUBMIT`,
+  `JOB_CLOSE`), once or every hour, day, week or month. `i_template`,
+  `i_job_text` and `i_params` are not used.
+* **ABAP Cloud** - an application job of the job template
+  (`CL_APJ_RT_API`), with the parameter values of `i_params`, once or every
+  day or week; the popup does not offer hours and months there, because an
+  application job cannot repeat in them. `i_report` and `i_variant` are not
+  used, the framework names the job. Without `i_template` the popup says
+  that nothing can be scheduled.
+* A job the system refuses - a template that does not exist, a missing
+  authorization - is shown with the text of the system, and the popup stays.
+
+All of it goes through `z2ui5_cl_utk_util_context=>job_submit`; the result is
+`z2ui5_cl_utk_util_context=>ty_s_job`, the job name and count that
+`job_get_status`, `job_status_is_final`, `job_cancel` and
+`job_get_runtime_info` take.
+
+ABAP Cloud has no API that lists jobs. The popup therefore remembers every
+job it schedules, per user and on either platform, in the key/value store
+(`z2ui5_utk4`) - the newest `cv_history_max` (200):
+
+```abap
+LOOP AT z2ui5_cl_utk_pop_job=>history_read( ) INTO DATA(job).   " the current user's, newest first
+  DATA(status) = z2ui5_cl_utk_util_context=>job_get_status( jobname  = job-jobname
+                                                             jobcount = job-jobcount ).
+ENDLOOP.
+
+" cancel the job, then forget it - history_drop( ) alone leaves the job as it is
+z2ui5_cl_utk_util_context=>job_cancel( jobname = job-jobname jobcount = job-jobcount ).
+z2ui5_cl_utk_pop_job=>history_drop( jobname = job-jobname jobcount = job-jobcount ).
+```
+
+An entry holds `jobname`, `jobcount`, `template` or `report`, `job_text`,
+`uname`, `scheduled_at` (UTC) and `period`. A job stays in the list when it
+has finished; a job scheduled another way - the Application Jobs app, SM36 -
+is not in it. Remembering a job commits (`COMMIT WORK`), which an application
+job needs anyway to start.
 
 ### Message popover
 
@@ -986,7 +1039,7 @@ compares the two.
 * Attachments of a business object - list, upload, download, delete with a confirmation (`z2ui5_cl_utk_pop_attach`). By default the GOS attachments SAP GUI shows under Services for Object - Standard ABAP only, and without an authorization check: `i_store_class` names your own `z2ui5_if_utk_pop_store` for another store or for your checks; `i_read_only`, `i_file_type` and `i_max_size` limit what a user may do. Embeds into a page (`mo_parent_view`).
 * Application log - the messages of a log (`bal_read`), of one log by its handle (`factory_by_handle`, `bal_read_by_handle`) or of messages you have, filtered by type, as BAL_DSP_LOG_DISPLAY shows them; embeds into a page (`z2ui5_cl_utk_pop_log`)
 * Send as Mail - recipient, copy, subject, text and your attachments, sent with `mail_send` (`z2ui5_cl_utk_pop_mail`)
-* Execute in Background - a report as a job at once or at a date and time, once or every hour, day, week or month; Standard ABAP only (`z2ui5_cl_utk_pop_job`)
+* Execute in Background - a report as a job at once or at a date and time, once or every hour, day, week or month; on ABAP Cloud the application job of a job template, once, daily or weekly. The popup remembers the jobs it scheduled per user, which is what lists them where the platform has no job list (`z2ui5_cl_utk_pop_job`)
 * Choose a month - month and year as YYYYMM (`z2ui5_cl_utk_pop_month`)
 * Print parameters - output device from the system's list (the user's SU3 default first), copies, print immediately, delete after output, spool title; Standard ABAP only (`z2ui5_cl_utk_pop_print`)
 * Chat with a language model - as a popup or embedded beside your data (`z2ui5_cl_utk_pop_chat`). The answers come from `z2ui5_cl_utk_util_ai` (Claude, an OpenAI-compatible endpoint such as the Generative AI Hub, or the ABAP AI SDK) with the configuration you pass, or from your own class (`z2ui5_if_utk_pop_chat`) that decides what goes to a model. One answer per roundtrip, no streaming. What the user types leaves the system - offer it only where that is allowed; an answer is shown as text, never run.
@@ -1039,7 +1092,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_27` | Chat, answered by the sample itself - no model needed (`z2ui5_cl_utk_pop_chat`) |
 | `z2ui5_cl_utk_app_smp_28` | Show data (`z2ui5_cl_utk_pop_data`) |
 | `z2ui5_cl_utk_app_smp_29` | Decide between options (`z2ui5_cl_utk_pop_decide`) |
-| `z2ui5_cl_utk_app_smp_30` | Execute a report in background (`z2ui5_cl_utk_pop_job`) |
+| `z2ui5_cl_utk_app_smp_30` | Execute a report or, on ABAP Cloud, a job template in background, and the list of the jobs scheduled with their status (`z2ui5_cl_utk_pop_job`) |
 | `z2ui5_cl_utk_app_smp_31` | Application log, stored or from the app's messages (`z2ui5_cl_utk_pop_log`) |
 | `z2ui5_cl_utk_app_smp_32` | Send as mail (`z2ui5_cl_utk_pop_mail`) |
 | `z2ui5_cl_utk_app_smp_33` | Choose a month (`z2ui5_cl_utk_pop_month`) |
