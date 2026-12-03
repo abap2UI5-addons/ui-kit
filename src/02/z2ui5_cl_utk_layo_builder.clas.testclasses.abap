@@ -52,6 +52,12 @@ CLASS ltcl_app_cells DEFINITION FINAL FOR TESTING.
         hideonnodata TYPE abap_bool,
       END OF ty_s_own_radial.
     TYPES:
+      BEGIN OF ty_s_own_button,
+        text    TYPE string,
+        enabled TYPE abap_bool,
+        press   TYPE string,
+      END OF ty_s_own_button.
+    TYPES:
       BEGIN OF ty_s_own_color,
         color TYPE string,
       END OF ty_s_own_color.
@@ -69,6 +75,7 @@ CLASS ltcl_app_cells DEFINITION FINAL FOR TESTING.
         number     TYPE z2ui5_utk_s_objnumber,
         ident      TYPE z2ui5_utk_s_objident,
         link       TYPE z2ui5_utk_s_link,
+        own_button TYPE ty_s_own_button,
       END OF ty_s_row.
 
     TYPES temp2_03c362f023 TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
@@ -567,6 +574,11 @@ DATA temp12 LIKE LINE OF temp11.
     temp21-rollname = `Z2UI5_UTK_S_LINK`.
     temp21-tlabel = `Link`.
     INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `OWN_BUTTON`.
+    temp21-rollname = `TY_S_OWN_BUTTON`.
+    temp21-tlabel = `Own button`.
+    INSERT temp21 INTO TABLE temp20.
     app->mo_layout->ms_layout-t_layout = temp20.
 
     client_for( app ).
@@ -584,6 +596,9 @@ temp12-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-icon.
 INSERT temp12 INTO TABLE temp11.
 temp12-rollname = `TY_S_OWN_RAD*`.
 temp12-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-radial_chart.
+INSERT temp12 INTO TABLE temp11.
+temp12-rollname = `TY_S_OWN_BUTTON`.
+temp12-control = z2ui5_cl_utk_layo_builder=>cs_cell_control-button.
 INSERT temp12 INTO TABLE temp11.
 z2ui5_cl_utk_layo_builder=>xml_build_table(
         i_data             = temp22
@@ -897,6 +912,10 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data      = temp46
         act = xml ).
     cl_abap_unit_assert=>assert_char_cp(
         exp = `*<Link text="{LINK/TEXT}" press=".eB([${LINK/PRESS}], ${LINK/PRESS_VALUE})"/>*`
+        act = xml ).
+    " ENABLED only where an app's own structure has it
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<Button text="{OWN_BUTTON/TEXT}" enabled="{OWN_BUTTON/ENABLED}" press=".eB([${OWN_BUTTON/PRESS}])"/>*`
         act = xml ).
 
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_status

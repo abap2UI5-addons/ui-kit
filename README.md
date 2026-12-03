@@ -570,6 +570,23 @@ ENDMETHOD.
   `z2ui5_cl_utk_layo_builder=>xml_build_simple_form( )`.
 - `handle01` to `handle04` are the keys the variants are saved under - e.g.
   the app class and the table name.
+- `t_column` (optional) is how the app wants its columns while no layout is
+  saved: `fname`, the label `text` (for a field without a data element
+  text - a column of a local type is labelled with its name otherwise),
+  `width`, `halign`, and `hidden`. A field the app names is visible unless
+  `hidden`, beyond the ten columns shown by default; a field it does not
+  name stays as before. A saved layout keeps what the user chose, a field
+  added to the structure since then takes its entry:
+
+  ```abap
+  mo_layout = z2ui5_cl_utk_layo_manager=>factory(
+      control  = z2ui5_cl_utk_layo_manager=>m_table
+      data     = REF #( mt_table )
+      handle01 = `ZCL_MY_APP`
+      t_column = VALUE #( ( fname = `ORDER` text = `Order` width = `9rem` )
+                          ( fname = `QTY`   text = `Quantity` halign = `End` )
+                          ( fname = `GUID`  hidden = abap_true ) ) ).
+  ```
 - `z2ui5_cl_utk_layo_pop=>take_over( )` copies the layout back from the popup
   when it is the layout passed (same control and handles), so an app with a
   form and a table layout calls it for both. It returns `abap_true` when the

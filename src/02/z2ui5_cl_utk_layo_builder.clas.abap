@@ -223,7 +223,8 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
         i_t_comp TYPE string_table OPTIONAL.
 
     "! table case: sap.m.Button over TEXT, ICON, TYPE and the event PRESS /
-    "! PRESS_VALUE - each one the structure has
+    "! PRESS_VALUE - each one the structure has; ENABLED when an app's own
+    "! structure has it
     CLASS-METHODS xml_build_button
       IMPORTING
         i_client TYPE REF TO z2ui5_if_client
@@ -1672,6 +1673,9 @@ GET REFERENCE OF <temp62> INTO line.
     IF has_comp( t_comp = i_t_comp name = `TYPE` ) = abap_true.
       " an empty TYPE is no value of the enum - UI5 rejects it and the view breaks
       button->a( n = `type` v = |\{= $\{{ path }/TYPE\} \|\| 'Default' \}| ).
+    ENDIF.
+    IF has_comp_strict( t_comp = i_t_comp name = `ENABLED` ) = abap_true.
+      button->a( n = `enabled` v = |\{{ path }/ENABLED\}| ).
     ENDIF.
     IF has_comp( t_comp = i_t_comp name = `PRESS` ) = abap_true.
       button->a( n = `press` v = row_event( i_client = i_client
