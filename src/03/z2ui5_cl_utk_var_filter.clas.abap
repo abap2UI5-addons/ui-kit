@@ -294,7 +294,9 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
     " The name of a field takes what the others leave: the values have a
     " share of the width, the two buttons what a button needs. Below a tablet
     " the values move under their row (demandPopin), so the name is never
-    " squeezed into a few characters
+    " squeezed into a few characters. Popped in as a Block: without a header
+    " (WithoutHeader) UI5 renders the value as an inline-block, which shrinks
+    " an empty field to the size of its input - half the row on a phone
     DATA(columns) = tab->ele( `columns` ).
     columns->ele( `Column`
         )->tag( `Text`
@@ -303,7 +305,7 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
         )->a( n = `width`          v = `55%`
         )->a( n = `minScreenWidth` v = `Tablet`
         )->a( n = `demandPopin`    v = `true`
-        )->a( n = `popinDisplay`   v = `WithoutHeader`
+        )->a( n = `popinDisplay`   v = `Block`
         )->tag( `Text`
             )->a( n = `text` t = ms_texts-options ).
     columns->ele( `Column`
