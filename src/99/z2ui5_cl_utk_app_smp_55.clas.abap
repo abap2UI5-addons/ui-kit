@@ -1,7 +1,8 @@
 "! Sample: select-options for a filter the app keeps itself, and the
 "! variant popups called by the app. z2ui5_cl_utk_var_filter=>factory_by_filter( )
 "! renders the select-options of the app's own table inline, without the
-"! Load and Save of factory_by_name( ) (sample 51); the toolbar of the app
+"! Load and Save of factory_by_name( ) (sample 51), its fields with labels
+"! (t_label) and its texts given (texts); the toolbar of the app
 "! opens z2ui5_cl_utk_var_pop_save and z2ui5_cl_utk_var_pop_read under a
 "! handle of its own, reads the default variant without a popup
 "! (read_default( )) and opens the same filter as a popup
@@ -70,9 +71,16 @@ CLASS z2ui5_cl_utk_app_smp_55 IMPLEMENTATION.
 
     IF client->check_on_init( ).
       mt_flight = flights( ).
-      " a filter the app keeps: one line per field of the table, no variants
+      " a filter the app keeps: one line per field of the table, no variants;
+      " the fields shown with labels, the select-options with a title
       mo_filter = z2ui5_cl_utk_var_filter=>factory_by_filter(
-                      z2ui5_cl_utk_util_context=>filter_get_multi_by_data( mt_flight ) ).
+                      val     = z2ui5_cl_utk_util_context=>filter_get_multi_by_data( mt_flight )
+                      t_label = VALUE #( ( name = `CARRID`   text = `Airline` )
+                                         ( name = `CONNID`   text = `Connection` )
+                                         ( name = `CITYFROM` text = `From` )
+                                         ( name = `CITYTO`   text = `To` )
+                                         ( name = `SEATS`    text = `Seats` ) )
+                      texts   = VALUE #( title = `Flights` ) ).
       view_display( ).
     ELSEIF client->check_on_nav_back( ).
       " back from a popup: the select-options take the return of the range
