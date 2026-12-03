@@ -81,9 +81,12 @@ Differences beyond the names:
   `value( )` and `value_string( )` of its own; the interfaces
   `z2ui5_if_popup_result` and `z2ui5_if_popup_embed` of popups have no
   successor - read the result from the popup's class.
-- **Cell controls of the layouts** are recognized by the end of the structure
-  name: `*_UTK_S_ICON`, `*_UTK_S_BUTTON`, ... (was `*_XML_S_*`). A structure
-  of your own named like the old ones has to be renamed.
+- **Cell controls of the layouts** are recognized by the end of the type
+  name: the class types `z2ui5_cl_utk_layo_builder=>ty_s_cell_icon`,
+  `ty_s_cell_button`, ... (`*_CELL_<kind>`; was the DDIC structures
+  `*_XML_S_*`). The name pattern `*_UTK_S_<kind>` is still recognized - for
+  an app's own structure and for layouts saved before. A structure of your
+  own named like the old ones has to be renamed.
 - **Default event names** of the confirm, decide and get-values popups
   follow the class: `z2ui5_cl_utk_pop_confirm_confirmed`, ... - an app that
   compares with the literal instead of the popup's constant has to change.
@@ -174,15 +177,15 @@ Differences beyond the names:
 | `z2ui5_if_popup_embed` | - (the attributes `mo_parent_view`, `mv_view_display` of the two searches) |
 | `z2ui5_if_popup_result` | - (`check_confirmed( )`, `value( )`, `value_string( )` of every popup) |
 | `z2ui5_t_11` | `z2ui5_utk1` |
-| `z2ui5_t_12` | `z2ui5_utk1-data` (the columns of a layout, lines of `z2ui5_utk_s_layo_pos`) |
-| `z2ui5_xml_s_button` | `z2ui5_utk_s_button` |
-| `z2ui5_xml_s_generictag` | `z2ui5_utk_s_generictag` |
-| `z2ui5_xml_s_icon` | `z2ui5_utk_s_icon` |
-| `z2ui5_xml_s_input` | `z2ui5_utk_s_input` |
-| `z2ui5_xml_s_progressind` | `z2ui5_utk_s_progressind` |
-| `z2ui5_xml_s_radialchart` | `z2ui5_utk_s_radialchart` |
-| `z2ui5_xml_s_statusind` | `z2ui5_utk_s_statusind` |
-| `z2ui5_xml_s_switch` | `z2ui5_utk_s_switch` |
+| `z2ui5_t_12` | `z2ui5_utk1-data` (the columns of a layout, lines of `z2ui5_cl_utk_layo_db=>ty_s_position`) |
+| `z2ui5_xml_s_button` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_button` |
+| `z2ui5_xml_s_generictag` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_generictag` |
+| `z2ui5_xml_s_icon` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_icon` |
+| `z2ui5_xml_s_input` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_input` |
+| `z2ui5_xml_s_progressind` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_progressind` |
+| `z2ui5_xml_s_radialchart` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_radialchart` |
+| `z2ui5_xml_s_statusind` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_statusind` |
+| `z2ui5_xml_s_switch` | `z2ui5_cl_utk_layo_builder=>ty_s_cell_switch` |
 
 ### Parallel installation (namespace rename)
 
@@ -680,21 +683,22 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
   its colour, e.g. `tr[data-color="red_1"] > td { background-color: #FFEAF4; }`.
   The field has to be a string (`writeToDom` writes nothing else).
 - **Cell controls** - a column whose rollname (its data element, or for a
-  structured column its structure type) is one of the structures below is
-  drawn as that control instead of text. The cells bind the components of
-  the row; a component the structure does not have is left out, so an
-  app's own structure may carry fewer of them:
+  structured column the name of its type) ends like one of the types
+  `z2ui5_cl_utk_layo_builder=>ty_s_cell_*` below is drawn as that control
+  instead of text. The cells bind the components of the row; a component
+  the type does not have is left out, so an app's own type may carry fewer
+  of them:
 
-  | Structure | Control | Components |
+  | Type | Control | Components |
   |---|---|---|
-  | `z2ui5_utk_s_icon` | `sap.ui.core.Icon` | `SRC`, `ICON_SIZE` (or `SIZE`), and `COLOR`, `PRESS`, `PRESS_VALUE` when the structure has them |
-  | `z2ui5_utk_s_generictag` | `sap.m.GenericTag` | `TEXT`, `DESIGN`, `STATUS` |
-  | `z2ui5_utk_s_progressind` | `sap.m.ProgressIndicator` | `PERCENTVALUE`, `DISPLAYVALUE`, `SHOWVALUE`, `STATE` |
-  | `z2ui5_utk_s_radialchart` | `sap.suite.ui.microchart.RadialMicroChart` | `RADIALMICROCHART_SIZE` (or `SIZE`), `PERCENTAGE`, `VALUECOLOR`, `HIDEONNODATA` |
-  | `z2ui5_utk_s_statusind` | `sap.suite.ui.commons.statusindicator.StatusIndicator` | `CLASS`, `STATUSINDICATOR_SIZE` (or `SIZE`), `VALUE`, `FILLCOLOR_GOOD` / `_CRITICAL` / `_ERROR`, `SHAPEID` |
-  | `z2ui5_utk_s_switch` | `sap.m.Switch` | `STATE`, `CUSTOMTEXTON`, `CUSTOMTEXTOFF`, `ENABLED`, `TYPE`, `CHANGE` / `CHANGE_VALUE` |
-  | `z2ui5_utk_s_input` | `sap.m.Input` | `VALUE`, `PLACEHOLDER`, `ENABLED`, `EDITABLE`, `VISIBLE` |
-  | `z2ui5_utk_s_button` | `sap.m.Button` | `TEXT`, `ICON`, `TYPE`, `PRESS` / `PRESS_VALUE` |
+  | `ty_s_cell_icon` | `sap.ui.core.Icon` | `SRC`, `ICON_SIZE` (or `SIZE`), and `COLOR`, `PRESS`, `PRESS_VALUE` when the type has them |
+  | `ty_s_cell_generictag` | `sap.m.GenericTag` | `TEXT`, `DESIGN`, `STATUS` |
+  | `ty_s_cell_progressind` | `sap.m.ProgressIndicator` | `PERCENTVALUE`, `DISPLAYVALUE`, `SHOWVALUE`, `STATE` |
+  | `ty_s_cell_radialchart` | `sap.suite.ui.microchart.RadialMicroChart` | `RADIALMICROCHART_SIZE` (or `SIZE`), `PERCENTAGE`, `VALUECOLOR`, `HIDEONNODATA` |
+  | `ty_s_cell_statusind` | `sap.suite.ui.commons.statusindicator.StatusIndicator` | `CLASS`, `STATUSINDICATOR_SIZE` (or `SIZE`), `VALUE`, `FILLCOLOR_GOOD` / `_CRITICAL` / `_ERROR`, `SHAPEID` |
+  | `ty_s_cell_switch` | `sap.m.Switch` | `STATE`, `CUSTOMTEXTON`, `CUSTOMTEXTOFF`, `ENABLED`, `TYPE`, `CHANGE` / `CHANGE_VALUE` |
+  | `ty_s_cell_input` | `sap.m.Input` | `VALUE`, `PLACEHOLDER`, `ENABLED`, `EDITABLE`, `VISIBLE` |
+  | `ty_s_cell_button` | `sap.m.Button` | `TEXT`, `ICON`, `TYPE`, `PRESS` / `PRESS_VALUE` |
 
   `PRESS` / `CHANGE` hold the **name of the event** of the row and
   `PRESS_VALUE` / `CHANGE_VALUE` its argument - the click sends
@@ -704,8 +708,11 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
   `Default`. An `Input` cell is bound to the row, so what
   the user types travels back with the table.
 - **Cell controls of the app** - the controls are found by the rollname
-  pattern `*_UTK_S_ICON`, `*_UTK_S_SWITCH`, ... (any namespace). An app with
-  structures of its own maps them in `i_t_cell_control`: `rollname` is a
+  pattern `*_CELL_ICON`, `*_CELL_SWITCH`, ... - so an app's own type
+  `ty_s_my_cell_icon` matches too - and by the pattern of the former DDIC
+  structures `*_UTK_S_ICON`, ... (any namespace; layouts saved with them
+  still hold that rollname). An app with
+  types of other names maps them in `i_t_cell_control`: `rollname` is a
   pattern (`CP`), `control` one of `z2ui5_cl_utk_layo_builder=>cs_cell_control`
   (`cs_cell_control-text` draws a matching column as text). The app's
   entries are checked first.
