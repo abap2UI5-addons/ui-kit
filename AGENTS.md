@@ -49,6 +49,14 @@ lives in:
   stores are told from the others by CONTROL `VARIANT` with HANDLE04
   `SELSCREEN` and by CONTROL `ALV` - `var_db` reads only variants with
   HANDLE04 empty.
+- **The select-options write one row per field, not a row template**
+  (`z2ui5_cl_utk_var_filter->set_output( )`, 2026-12): the label of a field
+  (`mt_component-label` - the text of its data element or the caller's
+  `t_label` / `set_labels( )`) is not part of `ms_result-t_filter`, which
+  variants store and consumers read under the technical names - so that
+  table's type stays as it is, and the tokens of a row are bound to its cell
+  (`_bind( val = ... tab = ... tab_index = ... )`). A host that adds or
+  removes fields calls `set_output( )` again.
 - **One table, one access** (2026-11-29): layouts and selection variants are
   rows of `z2ui5_utk1` - the head as columns, what a row holds serialized in
   DATA (the columns of a layout, the values of a variant). Nothing but

@@ -902,6 +902,28 @@ METHOD read_data.
 ENDMETHOD.
 ```
 
+The Name column shows a label for each field and the technical name under
+it: the text of the field's data element (`factory_by_name`,
+`factory_by_data`), or what the app passes - `t_label` of the three factories
+(and of `z2ui5_cl_utk_pop_filter`), or `set_labels( )` later; a passed label
+replaces the text of the data element, a field without either shows its
+technical name. The labels are not part of `ms_result-t_filter`: variants,
+the range dialog and the `WHERE` clause keep the technical names
+(`z2ui5_cl_utk_app_smp_55` passes labels for a table of its own):
+
+```abap
+mo_filter = z2ui5_cl_utk_var_filter=>factory_by_data(
+                val     = ls_sel    " jobname TYPE string, user TYPE string
+                t_label = VALUE #( ( name = `JOBNAME` label = `Job Name` )
+                                   ( name = `USER`    label = `User` ) ) ).
+```
+
+`set_output( )` writes one row per field of `ms_result-t_filter` into the
+view (the values stay bound to that table). An app that adds or removes
+fields of the selection itself calls `set_output( )` - its `view_display( )` -
+again. Below the width of a tablet the values move under their row, so a
+phone shows the name, Select and Clear in one line.
+
 The select-options are bound to the view, so `ms_result-t_filter` - field
 names included - comes back from the browser. Keep only the names that are
 fields of your table before they go into the dynamic `WHERE`, as above and as
@@ -935,7 +957,7 @@ ENDIF.
 
 | Class | Purpose |
 |---|---|
-| `z2ui5_cl_utk_var_filter` | select-options for a table name (`factory_by_name`), for data (`factory_by_data`) or for a filter (`factory_by_filter`); renders into your view with `set_output( )`, handles its events in `main( )` |
+| `z2ui5_cl_utk_var_filter` | select-options for a table name (`factory_by_name`), for data (`factory_by_data`) or for a filter (`factory_by_filter`); renders into your view with `set_output( )`, handles its events in `main( )`; the Name column shows a label per field (`t_label`, `set_labels( )`, `labels_by_data( )`, `label( )`) |
 | `z2ui5_cl_utk_pop_filter` | the same as a popup app; returns the filter with `result( )` |
 | `z2ui5_cl_utk_pop_range` | the multiple selection of one field - the lines of a range, F4 on a line (`setting-value_help`, the popup leaves with `result( )-f4`), values pasted from the clipboard, a date or time picker, NO INTERVALS, a check of every value against the range; `rows_to_range( )` and its other helpers are public (opened by the two above as well) |
 | `z2ui5_cl_utk_var_pop_read`, `z2ui5_cl_utk_var_pop_save` | popups to load (and delete) and save a variant |
@@ -1122,7 +1144,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_52` | Filter popup over an internal table |
 | `z2ui5_cl_utk_app_smp_53` | The selection framework: the app is a data source, its variants maintained in the editor, run by variant and by selection key |
 | `z2ui5_cl_utk_app_smp_54` | Variants of the app's own fields with `z2ui5_cl_utk_var_store`: `values_of_object( )` / `values_to_object( )`, `values_of_range( )` and a dynamic date |
-| `z2ui5_cl_utk_app_smp_55` | Select-options for a filter the app keeps (`z2ui5_cl_utk_var_filter=>factory_by_filter( )`), the variant popups called by the app (`z2ui5_cl_utk_var_pop_save`, `z2ui5_cl_utk_var_pop_read`, `read_default( )`) and the same filter as a popup (`z2ui5_cl_utk_pop_filter=>factory( )`) |
+| `z2ui5_cl_utk_app_smp_55` | Select-options for a filter the app keeps (`z2ui5_cl_utk_var_filter=>factory_by_filter( )`), the variant popups called by the app (`z2ui5_cl_utk_var_pop_save`, `z2ui5_cl_utk_var_pop_read`, `read_default( )`) and the same filter as a popup (`z2ui5_cl_utk_pop_filter=>factory( )`); labels for the Name column (`t_label`) |
 | `z2ui5_cl_utk_app_smp_56` | Variants and selection keys by code: the dynamic dates and their values today (`z2ui5_cl_utk_var_store=>dynamic_value( )`), a variant resolved and as a filter per block (`resolve( )`, `filter_of_values( )`), the selection keys of the system (`z2ui5_cl_utk_var_sel=>keys( )`) and the key of the sample deleted and recorded on a transport request with its variant, after a question (`delete( )`, `transport( )` of both classes) |
 
 ## Demo
