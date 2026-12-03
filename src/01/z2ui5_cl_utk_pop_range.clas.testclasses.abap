@@ -2,7 +2,7 @@
 CLASS ltcl_client DEFINITION FINAL FOR TESTING.
 
   PUBLIC SECTION.
-    INTERFACES z2ui5_if_client PARTIALLY IMPLEMENTED.
+    INTERFACES z2ui5_if_client.
 
     DATA mv_init  TYPE abap_bool.
     DATA mv_event TYPE string.
