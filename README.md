@@ -957,7 +957,7 @@ ENDIF.
 
 | Class | Purpose |
 |---|---|
-| `z2ui5_cl_utk_var_filter` | select-options for a table name (`factory_by_name`), for data (`factory_by_data`) or for a filter (`factory_by_filter`); renders into your view with `set_output( )`, handles its events in `main( )`; the Name column shows a label per field (`t_label`, `set_labels( )`, `labels_by_data( )`, `label( )`) |
+| `z2ui5_cl_utk_var_filter` | select-options for a table name (`factory_by_name`), for data (`factory_by_data`) or for a filter (`factory_by_filter`); renders into your view with `set_output( )`, handles its events in `main( )`; the Name column shows a label per field (`t_label`, `set_labels( )`, `labels_by_data( )`, `label( )`), the range popup takes it as its title; `factory_by_filter( )` takes the texts of the select-options (`texts`, `default_texts( )`) and of the range popup (`range_texts`) |
 | `z2ui5_cl_utk_pop_filter` | the same as a popup app; returns the filter with `result( )` |
 | `z2ui5_cl_utk_pop_range` | the multiple selection of one field - the lines of a range, F4 on a line (`setting-value_help`, the popup leaves with `result( )-f4`), values pasted from the clipboard, a date or time picker, NO INTERVALS, a check of every value against the range; `rows_to_range( )` and its other helpers are public (opened by the two above as well) |
 | `z2ui5_cl_utk_var_pop_read`, `z2ui5_cl_utk_var_pop_save` | popups to load (and delete) and save a variant |
