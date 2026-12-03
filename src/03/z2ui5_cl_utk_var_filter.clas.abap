@@ -334,8 +334,10 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
 
     CLEAR temp3.
     INSERT `${NAME}` INTO TABLE temp3.
+    " the tokens are a list inside the row template of the table: a template
+    " of its own per row, not shared (else UI5 logs templateShareable)
     cells->ele( `MultiInput`
-        )->a( n = `tokens` v = `{T_TOKEN}`
+        )->a( n = `tokens` v = `{ path: 'T_TOKEN', templateShareable: false }`
         )->a( n = `enabled` b = abap_false
         )->a( n = `valueHelpRequest` v = client->_event( val   = `LIST_OPEN`
                                                            t_arg = temp3 )
