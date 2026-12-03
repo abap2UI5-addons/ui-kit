@@ -47,15 +47,42 @@ CLASS z2ui5_cl_utk_var_filter DEFINITION
       END OF ty_s_label.
     TYPES ty_t_label TYPE STANDARD TABLE OF ty_s_label WITH EMPTY KEY.
 
-    "! @parameter t_label | labels of the fields - a field without one shows
+    TYPES:
+      "! the texts of the select-options - default_texts( ) has the English
+      "! ones; title empty: the name of the table (ms_result-tab_name)
+      BEGIN OF ty_s_texts,
+        title   TYPE string,
+        name    TYPE string,
+        options TYPE string,
+        select  TYPE string,
+        clear   TYPE string,
+        load    TYPE string,
+        save    TYPE string,
+      END OF ty_s_texts.
+
+    DATA ms_texts       TYPE ty_s_texts.
+    "! the texts of the range popup a field opens - empty: its English ones
+    DATA ms_range_texts TYPE z2ui5_cl_utk_pop_range=>ty_s_texts.
+
+    "! @parameter t_label     | labels of the fields - a field without one shows
     "! its technical name
+    "! @parameter texts       | the texts of the select-options - an empty one
+    "! the English one
+    "! @parameter range_texts | the texts of the range popup of a field
     CLASS-METHODS factory_by_filter
       IMPORTING
         val             TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
         check_popup     TYPE abap_bool OPTIONAL
         t_label         TYPE ty_t_label OPTIONAL
+        texts           TYPE ty_s_texts OPTIONAL
+        range_texts     TYPE z2ui5_cl_utk_pop_range=>ty_s_texts OPTIONAL
       RETURNING
         VALUE(r_result) TYPE REF TO z2ui5_cl_utk_var_filter.
+
+    "! the English texts of the select-options
+    CLASS-METHODS default_texts
+      RETURNING
+        VALUE(result) TYPE ty_s_texts.
 
     "! @parameter t_label | labels that replace the texts of the data elements
     CLASS-METHODS factory_by_name
@@ -141,6 +168,13 @@ CLASS z2ui5_cl_utk_var_filter DEFINITION
       RETURNING
         VALUE(result) TYPE string.
 
+    "! the texts given, an empty one the English one
+    CLASS-METHODS texts_or_default
+      IMPORTING
+        texts         TYPE ty_s_texts
+      RETURNING
+        VALUE(result) TYPE ty_s_texts.
+
     "! the popup this instance called has returned: its result taken over
     METHODS on_nav_back
       IMPORTING
@@ -171,6 +205,39 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
       INSERT temp2 INTO TABLE r_result->mt_component.
     ENDLOOP.
     r_result->set_labels( t_label ).
+    r_result->ms_texts       = texts_or_default( texts ).
+    r_result->ms_range_texts = range_texts.
+
+  ENDMETHOD.
+
+  METHOD default_texts.
+
+    result-name    = `Name`.
+    result-options = `Options`.
+    result-select  = `Select`.
+    result-clear   = `Clear`.
+    result-load    = `Load`.
+    result-save    = `Save`.
+
+  ENDMETHOD.
+
+  METHOD texts_or_default.
+
+    FIELD-SYMBOLS <text>    TYPE any.
+    FIELD-SYMBOLS <default> TYPE any.
+
+    result = texts.
+    DATA(ls_default) = default_texts( ).
+    DO.
+      ASSIGN COMPONENT sy-index OF STRUCTURE result TO <text>.
+      IF sy-subrc <> 0.
+        EXIT.
+      ENDIF.
+      ASSIGN COMPONENT sy-index OF STRUCTURE ls_default TO <default>.
+      IF <text> IS INITIAL.
+        <text> = <default>.
+      ENDIF.
+    ENDDO.
 
   ENDMETHOD.
 
@@ -203,21 +270,23 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
                         )->ele( `OverflowToolbar` ).
 
     toolbar->tag( `Title`
-        )->a( n = `text` t = ms_result-tab_name ).
+        )->a( n = `text` t = COND string( WHEN ms_texts-title IS INITIAL
+                                          THEN ms_result-tab_name
+                                          ELSE ms_texts-title ) ).
     toolbar->tag( `ToolbarSpacer` ).
     toolbar->tag( `Button`
-        )->a( n = `text`  v = `Clear`
+        )->a( n = `text`  t = ms_texts-clear
         )->a( n = `icon`  v = `sap-icon://delete`
         )->a( n = `type`  v = `Transparent`
         )->a( n = `press` v = client->_event( val = `DELETE_ALL` ) ).
 
     IF mv_check_variant = abap_true.
       toolbar->tag( `Button`
-          )->a( n = `text`  v = `Load`
+          )->a( n = `text`  t = ms_texts-load
           )->a( n = `icon`  v = `sap-icon://download-from-cloud`
           )->a( n = `press` v = client->_event( `BUTTON_LOAD` ) ).
       toolbar->tag( `Button`
-          )->a( n = `text`  v = `Save`
+          )->a( n = `text`  t = ms_texts-save
           )->a( n = `icon`  v = `sap-icon://save`
           )->a( n = `press` v = client->_event( `BUTTON_SAVE` ) ).
     ENDIF.
@@ -231,22 +300,22 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
     DATA(columns) = tab->ele( `columns` ).
     columns->ele( `Column`
         )->tag( `Text`
-            )->a( n = `text` v = `Name` ).
+            )->a( n = `text` t = ms_texts-name ).
     columns->ele( `Column`
         )->a( n = `width`          v = `55%`
         )->a( n = `minScreenWidth` v = `Tablet`
         )->a( n = `demandPopin`    v = `true`
         )->a( n = `popinDisplay`   v = `Block`
         )->tag( `Text`
-            )->a( n = `text` v = `Options` ).
+            )->a( n = `text` t = ms_texts-options ).
     columns->ele( `Column`
         )->a( n = `width` v = `5.5rem`
         )->tag( `Text`
-            )->a( n = `text` v = `Select` ).
+            )->a( n = `text` t = ms_texts-select ).
     columns->ele( `Column`
         )->a( n = `width` v = `4rem`
         )->tag( `Text`
-            )->a( n = `text` v = `Clear` ).
+            )->a( n = `text` t = ms_texts-clear ).
 
     " One row per field, written out instead of a row template: the label of
     " a field is not part of ms_result-t_filter - variants keep that table,
@@ -285,14 +354,14 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
                   )->a( n = `editable` v = `{EDITABLE}` ).
 
       cells->tag( `Button`
-          )->a( n = `text`  v = `Select`
+          )->a( n = `text`  t = ms_texts-select
           )->a( n = `press` v = client->_event( val   = `LIST_OPEN`
                                                 t_arg = VALUE #( ( <filter>-name ) ) ) ).
 
       cells->tag( `Button`
           )->a( n = `icon`    v = `sap-icon://delete`
           )->a( n = `type`    v = `Transparent`
-          )->a( n = `tooltip` v = `Clear`
+          )->a( n = `tooltip` t = ms_texts-clear
           )->a( n = `press`   v = client->_event( val   = `LIST_DELETE`
                                                   t_arg = VALUE #( ( <filter>-name ) ) ) ).
     ENDLOOP.
@@ -390,7 +459,11 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
           RETURN.
         ENDIF.
         mv_popup_name = <ls_open>-name.
-        client->nav_app_call( app = z2ui5_cl_utk_pop_range=>factory( <ls_open>-t_range )
+        " the label of the field as the title of the dialog
+        client->nav_app_call( app = z2ui5_cl_utk_pop_range=>factory(
+                                        t_range = <ls_open>-t_range
+                                        setting = VALUE #( title = label( <ls_open>-name ) )
+                                        texts   = ms_range_texts )
                               tag = nav_tag( cs_nav-range ) ).
 
       WHEN `LIST_DELETE`.

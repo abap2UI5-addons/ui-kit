@@ -120,3 +120,55 @@ CLASS ltcl_label IMPLEMENTATION.
   ENDMETHOD.
 
 ENDCLASS.
+
+" the texts of the select-options - no client, no database
+CLASS ltcl_texts DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS english_without_texts FOR TESTING.
+    METHODS texts_completed FOR TESTING.
+    METHODS range_texts_kept FOR TESTING.
+ENDCLASS.
+
+
+CLASS ltcl_texts IMPLEMENTATION.
+
+  METHOD english_without_texts.
+
+    DATA(lo_filter) = z2ui5_cl_utk_var_filter=>factory_by_filter( VALUE #( ( name = `MATNR` ) ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>default_texts( )
+                                        act = lo_filter->ms_texts ).
+    cl_abap_unit_assert=>assert_initial( lo_filter->ms_texts-title ).
+
+  ENDMETHOD.
+
+  METHOD texts_completed.
+
+    DATA(lo_filter) = z2ui5_cl_utk_var_filter=>factory_by_filter(
+                          val   = VALUE #( ( name = `MATNR` ) )
+                          texts = VALUE #( title = `Selection` clear = `Reset` ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `Selection`
+                                        act = lo_filter->ms_texts-title ).
+    cl_abap_unit_assert=>assert_equals( exp = `Reset`
+                                        act = lo_filter->ms_texts-clear ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_var_filter=>default_texts( )-select
+                                        act = lo_filter->ms_texts-select ).
+
+  ENDMETHOD.
+
+  METHOD range_texts_kept.
+
+    DATA(lo_filter) = z2ui5_cl_utk_var_filter=>factory_by_filter(
+                          val         = VALUE #( ( name = `MATNR` ) )
+                          range_texts = VALUE #( ok = `Weiter` ) ).
+
+    cl_abap_unit_assert=>assert_equals( exp = `Weiter`
+                                        act = lo_filter->ms_range_texts-ok ).
+
+  ENDMETHOD.
+
+ENDCLASS.
