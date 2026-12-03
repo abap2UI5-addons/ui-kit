@@ -86,6 +86,8 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
     "!   layout settings button, no search field (i_search_value is ignored);
     "!   i_headertext becomes the headerText of the table instead of a title
     "!   in the toolbar
+    "! @parameter i_no_data_text | the text of the table without rows
+    "!   (noDataText) - UI5's own text when empty
     CLASS-METHODS xml_build_table
       IMPORTING
         i_data             TYPE REF TO data
@@ -105,7 +107,8 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
         i_sub_col_controls TYPE abap_bool         DEFAULT abap_false
         i_t_cell_control   TYPE ty_t_cell_control OPTIONAL
         i_sel_event        TYPE string            OPTIONAL
-        i_toolbar          TYPE abap_bool         DEFAULT abap_true.
+        i_toolbar          TYPE abap_bool         DEFAULT abap_true
+        i_no_data_text     TYPE string            OPTIONAL.
 
     "! The click on a column header of a table rendered with i_col_sort:
     "! switches the sorting of the column in the layout (none -&gt; ascending
@@ -823,6 +826,10 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
                       )->a( n = `mode` v = temp55
                       )->a( n = `items` v = i_client->_bind( <tab> )
                       )->a( n = `selectionChange` v = i_client->_event( temp14 ) ).
+
+    IF i_no_data_text IS NOT INITIAL.
+      table->a( n = `noDataText` v = i_no_data_text ).
+    ENDIF.
 
     " the cells below bind digit sequences with a type their row template
     " inherits from here

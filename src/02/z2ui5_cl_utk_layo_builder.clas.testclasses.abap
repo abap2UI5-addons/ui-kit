@@ -119,6 +119,7 @@ CLASS ltcl_xml_builder DEFINITION FINAL FOR TESTING
     METHODS own_structures FOR TESTING.
     METHODS sub_col_controls FOR TESTING.
     METHODS table_without_toolbar FOR TESTING.
+    METHODS no_data_text FOR TESTING.
     METHODS grid_span_beside_ref_field FOR TESTING.
 
     DATA mo_app    TYPE REF TO ltcl_app.
@@ -926,6 +927,29 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data      = temp46
                                         act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_OBJIDENT` ) ).
     cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-link
                                         act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_LINK` ) ).
+
+  ENDMETHOD.
+
+  METHOD no_data_text.
+
+    DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
+    DATA xml  TYPE string.
+    DATA temp TYPE xsdboolean.
+
+    view = z2ui5_cl_ui5_view_builder=>factory( ).
+    z2ui5_cl_utk_layo_builder=>xml_build_table( i_data         = REF #( mo_app->mt_data )
+                                                i_xml          = view
+                                                i_client       = mi_client
+                                                i_layout       = mo_app->mo_layout
+                                                i_no_data_text = `Nothing here` ).
+    xml = view->stringify( ).
+
+    cl_abap_unit_assert=>assert_char_cp( exp = `*<Table * noDataText="Nothing here"*`
+                                         act = xml ).
+
+    " without it the table has UI5's own text - golden_default( ) is unchanged
+    temp = boolc( render_table( ) CS `noDataText` ).
+    cl_abap_unit_assert=>assert_false( temp ).
 
   ENDMETHOD.
 

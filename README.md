@@ -738,6 +738,8 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
   only, and every subcolumn is text.
 - `i_sel_event` - the event of `selectionChange`, `SELECTION_CHANGE` when it
   is empty.
+- `i_no_data_text` - the text of the table without rows (`noDataText`);
+  UI5's own text when it is empty.
 
 ### Any view - the generic mode
 
