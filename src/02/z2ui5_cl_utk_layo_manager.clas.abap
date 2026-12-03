@@ -1837,6 +1837,18 @@ GET REFERENCE OF <temp111> INTO pos.
 
     result = layout.
 
+    " only a data element has a conversion exit: a structured column (a
+    " cell control) and a type of no data element (a local type, a built-in
+    " one) have none - GET_DDIC_OBJECT would answer no_ddic_type or the
+    " first component of the structure, and the transpiled runtime does not
+    " have it at all
+    IF type IS NOT BOUND.
+      RETURN.
+    ENDIF.
+    IF type->kind <> cl_abap_typedescr=>kind_elem OR type->is_ddic_type( ) = abap_false.
+      RETURN.
+    ENDIF.
+
     TRY.
 
         string = 'DD_X031L_TABLE'.

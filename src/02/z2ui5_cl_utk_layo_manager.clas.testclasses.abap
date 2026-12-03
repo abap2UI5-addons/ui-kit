@@ -1412,6 +1412,7 @@ CLASS ltcl_columns DEFINITION FINAL FOR TESTING
 
   PRIVATE SECTION.
     METHODS defaults_applied FOR TESTING.
+    METHODS no_exit_without_ddic FOR TESTING.
 
     METHODS position
       IMPORTING
@@ -1437,6 +1438,37 @@ CLASS ltcl_columns IMPLEMENTATION.
     result = z2ui5_cl_utk_layo_manager=>apply_column( position = pos
                                                       t_column = t_column ).
     result-tlabel = z2ui5_cl_utk_layo_manager=>set_text( result ).
+
+  ENDMETHOD.
+
+  METHOD no_exit_without_ddic.
+
+    TYPES:
+      BEGIN OF ty_s_cell,
+        text  TYPE string,
+        state TYPE string,
+      END OF ty_s_cell.
+    DATA cell   TYPE ty_s_cell.
+    DATA local  TYPE c LENGTH 10.
+    DATA layout TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+    DATA result TYPE z2ui5_cl_utk_layo_manager=>ty_s_positions.
+    DATA descr  TYPE REF TO cl_abap_datadescr.
+
+    layout-fname = `CELL`.
+
+    " a structured column (a cell control) and a local type have no
+    " conversion exit - the position comes back as it is
+    descr ?= cl_abap_typedescr=>describe_by_data( cell ).
+    result = z2ui5_cl_utk_layo_manager=>get_conversion_exit( type   = descr
+                                                             layout = layout ).
+    cl_abap_unit_assert=>assert_equals( exp = layout
+                                        act = result ).
+
+    descr ?= cl_abap_typedescr=>describe_by_data( local ).
+    result = z2ui5_cl_utk_layo_manager=>get_conversion_exit( type   = descr
+                                                             layout = layout ).
+    cl_abap_unit_assert=>assert_equals( exp = layout
+                                        act = result ).
 
   ENDMETHOD.
 
