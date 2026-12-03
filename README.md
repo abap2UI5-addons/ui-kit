@@ -695,13 +695,17 @@ z2ui5_cl_utk_layo_builder=>xml_build_table(
   | `z2ui5_utk_s_switch` | `sap.m.Switch` | `STATE`, `CUSTOMTEXTON`, `CUSTOMTEXTOFF`, `ENABLED`, `TYPE`, `CHANGE` / `CHANGE_VALUE` |
   | `z2ui5_utk_s_input` | `sap.m.Input` | `VALUE`, `PLACEHOLDER`, `ENABLED`, `EDITABLE`, `VISIBLE` |
   | `z2ui5_utk_s_button` | `sap.m.Button` | `TEXT`, `ICON`, `TYPE`, `PRESS` / `PRESS_VALUE` |
+  | `z2ui5_utk_s_objstatus` | `sap.m.ObjectStatus` | `TEXT`, `STATE`, `ICON` |
+  | `z2ui5_utk_s_objnumber` | `sap.m.ObjectNumber` | `NUMBER`, `UNIT`, `STATE` |
+  | `z2ui5_utk_s_objident` | `sap.m.ObjectIdentifier` | `TITLE`, `TEXT`, `PRESS` / `PRESS_VALUE` - the title is a link while `PRESS` is filled |
+  | `z2ui5_utk_s_link` | `sap.m.Link` | `TEXT`, `PRESS` / `PRESS_VALUE` |
 
   `PRESS` / `CHANGE` hold the **name of the event** of the row and
   `PRESS_VALUE` / `CHANGE_VALUE` its argument - the click sends
   `get( )-event = <PRESS>` and `get_event_arg( ) = <PRESS_VALUE>`. A
   button `TYPE` such as `Critical` or `Success` needs UI5 1.73; on 1.71 the
   value is rejected and the view fails to render. An empty `TYPE` renders
-  `Default`. An `Input` cell is bound to the row, so what
+  `Default`, an empty `STATE` of the object status and number `None`. An `Input` cell is bound to the row, so what
   the user types travels back with the table.
 - **Cell controls of the app** - the controls are found by the rollname
   pattern `*_UTK_S_ICON`, `*_UTK_S_SWITCH`, ... (any namespace). An app with

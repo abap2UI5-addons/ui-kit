@@ -65,6 +65,10 @@ CLASS ltcl_app_cells DEFINITION FINAL FOR TESTING.
         own_radial TYPE ty_s_own_radial,
         icon       TYPE z2ui5_utk_s_icon,
         cell_color TYPE ty_s_own_color,
+        status     TYPE z2ui5_utk_s_objstatus,
+        number     TYPE z2ui5_utk_s_objnumber,
+        ident      TYPE z2ui5_utk_s_objident,
+        link       TYPE z2ui5_utk_s_link,
       END OF ty_s_row.
 
     TYPES temp2_03c362f023 TYPE STANDARD TABLE OF ty_s_row WITH DEFAULT KEY.
@@ -104,6 +108,7 @@ CLASS ltcl_xml_builder DEFINITION FINAL FOR TESTING
     METHODS row_color_path FOR TESTING.
     METHODS sel_event FOR TESTING.
     METHODS switch_input_button FOR TESTING.
+    METHODS object_cells FOR TESTING.
     METHODS own_structures FOR TESTING.
     METHODS sub_col_controls FOR TESTING.
     METHODS table_without_toolbar FOR TESTING.
@@ -542,6 +547,26 @@ DATA temp12 LIKE LINE OF temp11.
     temp21-rollname = `Z2UI5_UTK_S_ICON`.
     temp21-tlabel = `Icon`.
     INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `STATUS`.
+    temp21-rollname = `Z2UI5_UTK_S_OBJSTATUS`.
+    temp21-tlabel = `Status`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `NUMBER`.
+    temp21-rollname = `Z2UI5_UTK_S_OBJNUMBER`.
+    temp21-tlabel = `Number`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `IDENT`.
+    temp21-rollname = `Z2UI5_UTK_S_OBJIDENT`.
+    temp21-tlabel = `Identifier`.
+    INSERT temp21 INTO TABLE temp20.
+    CLEAR temp21.
+    temp21-fname = `LINK`.
+    temp21-rollname = `Z2UI5_UTK_S_LINK`.
+    temp21-tlabel = `Link`.
+    INSERT temp21 INTO TABLE temp20.
     app->mo_layout->ms_layout-t_layout = temp20.
 
     client_for( app ).
@@ -853,6 +878,35 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data      = temp46
 
     temp2 = boolc( xml CS `<VBox` ).
     cl_abap_unit_assert=>assert_false( temp2 ).
+
+  ENDMETHOD.
+
+  METHOD object_cells.
+
+    DATA xml TYPE string.
+    xml = render_cells( ).
+
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ObjectStatus text="{STATUS/TEXT}" state="{= ${STATUS/STATE} || 'None' }" icon="{STATUS/ICON}"/>*`
+        act = xml ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ObjectNumber number="{NUMBER/NUMBER}" unit="{NUMBER/UNIT}" state="{= ${NUMBER/STATE} || 'None' }"/>*`
+        act = xml ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<ObjectIdentifier title="{IDENT/TITLE}" text="{IDENT/TEXT}" titleActive="{= !!${IDENT/PRESS} }" titlePress=".eB([${IDENT/PRESS}], ${IDENT/PRESS_VALUE})"/>*`
+        act = xml ).
+    cl_abap_unit_assert=>assert_char_cp(
+        exp = `*<Link text="{LINK/TEXT}" press=".eB([${LINK/PRESS}], ${LINK/PRESS_VALUE})"/>*`
+        act = xml ).
+
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_status
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_OBJSTATUS` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_number
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `ZMY_UTK_S_OBJNUMBER` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-obj_ident
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_OBJIDENT` ) ).
+    cl_abap_unit_assert=>assert_equals( exp = z2ui5_cl_utk_layo_builder=>cs_cell_control-link
+                                        act = z2ui5_cl_utk_layo_builder=>cell_control( `Z2UI5_UTK_S_LINK` ) ).
 
   ENDMETHOD.
 

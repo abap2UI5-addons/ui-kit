@@ -27,6 +27,14 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
         input        TYPE string VALUE `INPUT`,
         " sap.m.Button (z2ui5_utk_s_button)
         button       TYPE string VALUE `BUTTON`,
+        " sap.m.ObjectStatus (z2ui5_utk_s_objstatus)
+        obj_status   TYPE string VALUE `OBJ_STATUS`,
+        " sap.m.ObjectNumber (z2ui5_utk_s_objnumber)
+        obj_number   TYPE string VALUE `OBJ_NUMBER`,
+        " sap.m.ObjectIdentifier (z2ui5_utk_s_objident)
+        obj_ident    TYPE string VALUE `OBJ_IDENT`,
+        " sap.m.Link (z2ui5_utk_s_link)
+        link         TYPE string VALUE `LINK`,
       END OF cs_cell_control.
 
     TYPES:
@@ -37,7 +45,8 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
       "! passes come first, in their order; behind them the built-in ones:
       "! `*_UTK_S_ICON`, `*_UTK_S_RADIALCHART`, `*_UTK_S_PROGRESSIND`,
       "! `*_UTK_S_STATUSIND`, `*_UTK_S_GENERICTAG`, `*_UTK_S_SWITCH`,
-      "! `*_UTK_S_INPUT`, `*_UTK_S_BUTTON`
+      "! `*_UTK_S_INPUT`, `*_UTK_S_BUTTON`, `*_UTK_S_OBJSTATUS`,
+      "! `*_UTK_S_OBJNUMBER`, `*_UTK_S_OBJIDENT`, `*_UTK_S_LINK`
       BEGIN OF ty_s_cell_control,
         rollname TYPE string,
         control  TYPE string,
@@ -216,6 +225,40 @@ CLASS z2ui5_cl_utk_layo_builder DEFINITION
     "! table case: sap.m.Button over TEXT, ICON, TYPE and the event PRESS /
     "! PRESS_VALUE - each one the structure has
     CLASS-METHODS xml_build_button
+      IMPORTING
+        i_client TYPE REF TO z2ui5_if_client
+        i_layout TYPE REF TO z2ui5_cl_utk_layo_manager=>ty_s_positions
+        i_xml    TYPE REF TO z2ui5_cl_ui5_view_builder
+        i_t_comp TYPE string_table OPTIONAL.
+
+    "! table case: sap.m.ObjectStatus over TEXT, STATE and ICON - each one
+    "! the structure has; an empty STATE is None
+    CLASS-METHODS xml_build_obj_status
+      IMPORTING
+        i_layout TYPE REF TO z2ui5_cl_utk_layo_manager=>ty_s_positions
+        i_xml    TYPE REF TO z2ui5_cl_ui5_view_builder
+        i_t_comp TYPE string_table OPTIONAL.
+
+    "! table case: sap.m.ObjectNumber over NUMBER, UNIT and STATE - each one
+    "! the structure has; an empty STATE is None
+    CLASS-METHODS xml_build_obj_number
+      IMPORTING
+        i_layout TYPE REF TO z2ui5_cl_utk_layo_manager=>ty_s_positions
+        i_xml    TYPE REF TO z2ui5_cl_ui5_view_builder
+        i_t_comp TYPE string_table OPTIONAL.
+
+    "! table case: sap.m.ObjectIdentifier over TITLE and TEXT; with PRESS the
+    "! title is active and raises the event PRESS / PRESS_VALUE
+    CLASS-METHODS xml_build_obj_ident
+      IMPORTING
+        i_client TYPE REF TO z2ui5_if_client
+        i_layout TYPE REF TO z2ui5_cl_utk_layo_manager=>ty_s_positions
+        i_xml    TYPE REF TO z2ui5_cl_ui5_view_builder
+        i_t_comp TYPE string_table OPTIONAL.
+
+    "! table case: sap.m.Link over TEXT and the event PRESS / PRESS_VALUE -
+    "! each one the structure has
+    CLASS-METHODS xml_build_link
       IMPORTING
         i_client TYPE REF TO z2ui5_if_client
         i_layout TYPE REF TO z2ui5_cl_utk_layo_manager=>ty_s_positions
@@ -1054,6 +1097,14 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
       result = cs_cell_control-input.
     ELSEIF rollname CP `*_UTK_S_BUTTON`.
       result = cs_cell_control-button.
+    ELSEIF rollname CP `*_UTK_S_OBJSTATUS`.
+      result = cs_cell_control-obj_status.
+    ELSEIF rollname CP `*_UTK_S_OBJNUMBER`.
+      result = cs_cell_control-obj_number.
+    ELSEIF rollname CP `*_UTK_S_OBJIDENT`.
+      result = cs_cell_control-obj_ident.
+    ELSEIF rollname CP `*_UTK_S_LINK`.
+      result = cs_cell_control-link.
     ELSE.
       result = cs_cell_control-text.
     ENDIF.
@@ -1124,6 +1175,36 @@ CLASS z2ui5_cl_utk_layo_builder IMPLEMENTATION.
                           i_xml    = i_xml
                           i_t_comp = get_t_comp( i_data = i_data
                                                  fname  = i_layout->fname ) ).
+
+      WHEN cs_cell_control-obj_status.
+
+        xml_build_obj_status( i_layout = i_layout
+                              i_xml    = i_xml
+                              i_t_comp = get_t_comp( i_data = i_data
+                                                     fname  = i_layout->fname ) ).
+
+      WHEN cs_cell_control-obj_number.
+
+        xml_build_obj_number( i_layout = i_layout
+                              i_xml    = i_xml
+                              i_t_comp = get_t_comp( i_data = i_data
+                                                     fname  = i_layout->fname ) ).
+
+      WHEN cs_cell_control-obj_ident.
+
+        xml_build_obj_ident( i_client = i_client
+                             i_layout = i_layout
+                             i_xml    = i_xml
+                             i_t_comp = get_t_comp( i_data = i_data
+                                                    fname  = i_layout->fname ) ).
+
+      WHEN cs_cell_control-link.
+
+        xml_build_link( i_client = i_client
+                        i_layout = i_layout
+                        i_xml    = i_xml
+                        i_t_comp = get_t_comp( i_data = i_data
+                                               fname  = i_layout->fname ) ).
 
     ENDCASE.
 
@@ -1475,6 +1556,99 @@ GET REFERENCE OF <temp62> INTO line.
     ENDIF.
     IF has_comp( t_comp = i_t_comp name = `VISIBLE` ) = abap_true.
       input->a( n = `visible` v = |\{{ path }/VISIBLE\}| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD xml_build_obj_status.
+
+    " declared, not inline: the 702 downport needs the type
+    DATA path TYPE string.
+    DATA status TYPE REF TO z2ui5_cl_ui5_view_builder.
+    path = z2ui5_cl_ui5_view_builder=>component_path( i_layout->fname ).
+
+    status = i_xml->ele( `ObjectStatus` ).
+
+    IF has_comp( t_comp = i_t_comp name = `TEXT` ) = abap_true.
+      status->a( n = `text` v = |\{{ path }/TEXT\}| ).
+    ENDIF.
+    IF has_comp( t_comp = i_t_comp name = `STATE` ) = abap_true.
+      " an empty STATE is no value of the enum - UI5 rejects it and the view breaks
+      status->a( n = `state` v = |\{= $\{{ path }/STATE\} \|\| 'None' \}| ).
+    ENDIF.
+    IF has_comp( t_comp = i_t_comp name = `ICON` ) = abap_true.
+      status->a( n = `icon` v = |\{{ path }/ICON\}| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD xml_build_obj_number.
+
+    " declared, not inline: the 702 downport needs the type
+    DATA path TYPE string.
+    DATA number TYPE REF TO z2ui5_cl_ui5_view_builder.
+    path = z2ui5_cl_ui5_view_builder=>component_path( i_layout->fname ).
+
+    number = i_xml->ele( `ObjectNumber` ).
+
+    IF has_comp( t_comp = i_t_comp name = `NUMBER` ) = abap_true.
+      number->a( n = `number` v = |\{{ path }/NUMBER\}| ).
+    ENDIF.
+    IF has_comp( t_comp = i_t_comp name = `UNIT` ) = abap_true.
+      number->a( n = `unit` v = |\{{ path }/UNIT\}| ).
+    ENDIF.
+    IF has_comp( t_comp = i_t_comp name = `STATE` ) = abap_true.
+      " an empty STATE is no value of the enum - UI5 rejects it and the view breaks
+      number->a( n = `state` v = |\{= $\{{ path }/STATE\} \|\| 'None' \}| ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD xml_build_obj_ident.
+
+    " declared, not inline: the 702 downport needs the type
+    DATA path TYPE string.
+    DATA ident TYPE REF TO z2ui5_cl_ui5_view_builder.
+    path = z2ui5_cl_ui5_view_builder=>component_path( i_layout->fname ).
+
+    ident = i_xml->ele( `ObjectIdentifier` ).
+
+    IF has_comp( t_comp = i_t_comp name = `TITLE` ) = abap_true.
+      ident->a( n = `title` v = |\{{ path }/TITLE\}| ).
+    ENDIF.
+    IF has_comp( t_comp = i_t_comp name = `TEXT` ) = abap_true.
+      ident->a( n = `text` v = |\{{ path }/TEXT\}| ).
+    ENDIF.
+    " the title is a link only when the row names an event
+    IF has_comp( t_comp = i_t_comp name = `PRESS` ) = abap_true.
+      ident->a( n = `titleActive` v = |\{= !!$\{{ path }/PRESS\} \}|
+          )->a( n = `titlePress` v = row_event( i_client = i_client
+                                                path     = path
+                                                event    = `PRESS`
+                                                value    = `PRESS_VALUE`
+                                                t_comp   = i_t_comp ) ).
+    ENDIF.
+
+  ENDMETHOD.
+
+  METHOD xml_build_link.
+
+    " declared, not inline: the 702 downport needs the type
+    DATA path TYPE string.
+    DATA link TYPE REF TO z2ui5_cl_ui5_view_builder.
+    path = z2ui5_cl_ui5_view_builder=>component_path( i_layout->fname ).
+
+    link = i_xml->ele( `Link` ).
+
+    IF has_comp( t_comp = i_t_comp name = `TEXT` ) = abap_true.
+      link->a( n = `text` v = |\{{ path }/TEXT\}| ).
+    ENDIF.
+    IF has_comp( t_comp = i_t_comp name = `PRESS` ) = abap_true.
+      link->a( n = `press` v = row_event( i_client = i_client
+                                          path     = path
+                                          event    = `PRESS`
+                                          value    = `PRESS_VALUE`
+                                          t_comp   = i_t_comp ) ).
     ENDIF.
 
   ENDMETHOD.
