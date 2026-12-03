@@ -239,7 +239,7 @@ returned value instead.
 Run `npm run check` before considering changes complete: it runs the same
 abaplint, abap2UI5-linter and rename steps as CI, and all of them must pass.
 CI comes from the shared CI template of abap2UI5-addons (reusable workflows in
-[rap-ext](https://github.com/abap2UI5-addons/rap-ext/blob/main/.github/ci/README.md),
+[rap-runtime](https://github.com/abap2UI5-addons/rap-runtime/blob/main/.github/ci/README.md),
 pinned by commit in the `uses:` lines and moved by `bump-deps`):
 
 * `ci` - one job per check: abaplint v750 (`abaplint.jsonc`) and ABAP Cloud
