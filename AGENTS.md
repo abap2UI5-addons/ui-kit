@@ -23,8 +23,8 @@ lives in:
 | Area | Package | Objects |
 |---|---|---|
 | `pop` | `src/01/` | the popups (`z2ui5_cl_utk_pop_*`) - every one with `check_confirmed( )`, `value( )` and `value_string( )` of its own, no result interface; three hooks an app implements: `z2ui5_if_utk_pop_store` (where `pop_attach` keeps files, default `z2ui5_cl_utk_pop_att_gos`), `z2ui5_if_utk_pop_chat` (where `pop_chat` and the assistance of `pop_textedit` get answers) and `z2ui5_if_utk_pop_import` (the app's check of a row `pop_import` reads from a file). `pop_import` keeps reading, mapping and conversion in static methods without a client and without the database (`file_read( )`, `map_columns( )`, `rows_convert( )`, `cell_to_field( )`) - they are what its unit tests run. `pop_job` schedules a report on Standard ABAP and an application job of a job template on ABAP Cloud (`job_submit`), and keeps the jobs it scheduled per user in `z2ui5_cl_utk_util_db` under one handle, one row per job with the job name and count in HANDLE2 / HANDLE3 (`history_read( )`, `history_drop( )`; never one list per user - a read-modify-write of it lost an entry when two jobs were scheduled at the same time; `history_migrate( )` turns a list of the first version into rows) - ABAP Cloud has no API that lists jobs. Embeddable popups (`pop_attach`, `pop_log`, `pop_chat`, `pop_msg_srch`, `pop_dtelsrch`) take `mo_parent_view` / `mv_view_display` |
-| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the one table of layouts and selection variants `z2ui5_utk1` and its only access `z2ui5_cl_utk_layo_db`, the structure of a layout column `z2ui5_utk_s_layo_pos` and the cell-control structures `z2ui5_utk_s_*` |
-| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) - with `values_of_object( )` / `values_to_object( )`, the values of a variant read from and written into the public attributes of an app (its parameters and select-options), and `values_of_range( )`; a variant is a row of `z2ui5_utk1` with CONTROL `VARIANT`, `z2ui5_utk_s_var_head` its head as `var_db` and the popups take it; the selection framework: data sources `z2ui5_if_utk_var_source`, selection keys and their run `z2ui5_cl_utk_var_sel` (rows with CONTROL `SELECTION`), the variant editor `z2ui5_cl_utk_var_pop_edit`, the maintenance of the keys `z2ui5_cl_utk_var_pop_keys` |
+| `layo` | `src/02/` | the layouts (`z2ui5_cl_utk_layo_*`), the authorization hook `z2ui5_if_utk_layo_auth`, the store of list layouts `z2ui5_cl_utk_layo_store` (CONTROL `ALV`), the one table of layouts and selection variants `z2ui5_utk1` and its only access `z2ui5_cl_utk_layo_db` (with the types of a layout column `ty_s_position` and of a selection variant `ty_s_variant`), the cell-control types `z2ui5_cl_utk_layo_builder=>ty_s_cell_*` |
+| `var` | `src/03/` | the select-options (`z2ui5_cl_utk_var_filter`), the selection variants (`z2ui5_cl_utk_var_pop_read`, `_save`, `_db`), the store of a selection screen's variants `z2ui5_cl_utk_var_store` (HANDLE04 `SELSCREEN`) - with `values_of_object( )` / `values_to_object( )`, the values of a variant read from and written into the public attributes of an app (its parameters and select-options), and `values_of_range( )`; a variant is a row of `z2ui5_utk1` with CONTROL `VARIANT`, `z2ui5_cl_utk_var_db=>ty_s_db` its head as `var_db` and the popups take it; the selection framework: data sources `z2ui5_if_utk_var_source`, selection keys and their run `z2ui5_cl_utk_var_sel` (rows with CONTROL `SELECTION`), the variant editor `z2ui5_cl_utk_var_pop_edit`, the maintenance of the keys `z2ui5_cl_utk_var_pop_keys` |
 | `util` | `src/00/` | the vendored abap-util copies `z2ui5_cl_utk_util_context`, `_xlsx`, `_db` (table `z2ui5_utk4`), `z2ui5_cx_utk_util_error`, ajson (`src/00/01`, `z2ui5_*_utk_ajs*`) and S-RTTI (`src/00/02`, `z2ui5_c*_utk_srt*`) - see "Utility Access". The PDF classes are not here: [abap-util/abap-pdf](https://github.com/abap-util/abap-pdf), which app-pdf-forms installs next to it |
 | samples | `src/99/` | `z2ui5_cl_utk_app_smp_<nn>` - samples are apps, two digits: `00` the start page listing every sample, `01`-`39` popups, `41`-`49` layouts, `51`-`59` select-options and variants. Every public building block has a sample; a new one, or a factory parameter that changes what the user sees, gets one too or extends the fitting sample (`21` collects such parameters of the popups, `14` the embedded mode). `41`-`49` are all taken (2026-12): a layout feature extends one of them. `56` shows the variant and selection-key methods an app calls without a screen. `z2ui5_cl_utk_var_db` has no sample of its own: it is the persistence behind `var_pop_read`, `var_pop_save` and `var_filter`, which are what an app calls (`read_default( )`) - only its type `ty_s_db` appears in an app (`51`). A platform-only feature still has its sample, which shows the error text where the platform lacks it. No sample implements `z2ui5_if_utk_layo_auth` as a global class - the layouts would find it and it would decide for the system (`49` uses a local class and `set_instance( )`) |
 
@@ -35,11 +35,15 @@ lives in:
   `z2ui5_cl_utk_pop_` 8 are left for the name - that is why the popups have
   short names (`confirm`, `val_help`, `dtelsrch`). A transparent table has 11
   (`z2ui5_utk1`).
-- **The tables and structures keep their names** once released - saved
-  layouts and variants live in them.
-- **Cell controls of the layouts** are found by the end of the structure
-  name (`*_UTK_S_ICON`, ...) in `z2ui5_cl_utk_layo_builder` - a pattern, so a
-  renamed installation and an app's own structures match too.
+- **No DDIC structures** - the types of the addon are class types; the
+  only DDIC objects are the tables `z2ui5_utk1` and `z2ui5_utk4`. The tables
+  and their fields keep their names once released - saved layouts and
+  variants live in them.
+- **Cell controls of the layouts** are found by the end of the type name
+  in `z2ui5_cl_utk_layo_builder`: `*_CELL_ICON`, ... (its types
+  `ty_s_cell_*`) and `*_UTK_S_ICON`, ... (the former DDIC structures - a
+  saved layout keeps that rollname, so the pattern stays) - a pattern, so a
+  renamed installation and an app's own types match too.
 - **abap-cloud-gui builds on the popups and stores**: its report runtime
   opens `pop_decide`, `_confirm`, `_values`, `_inform`, `_select`, `_range`,
   `_file_ul` and `_show_tr` and keeps its variants and ALV layouts in
@@ -64,8 +68,8 @@ lives in:
   as sample data): the rules every kind shares - one
   default per scope (`demote_defaults`), who may save over or delete another
   user's row (`check_change`) - are there once. `z2ui5_utk2` and `z2ui5_utk3`
-  were deleted; their structures live on as `z2ui5_utk_s_layo_pos` and
-  `z2ui5_utk_s_var_head`.
+  were deleted; their structures live on as the class types
+  `z2ui5_cl_utk_layo_db=>ty_s_position` and `ty_s_variant`.
 - The old names, for the README's table:
   layout-management `z2ui5_cl_layo_*` / `z2ui5_t_11`, `_12`; popups
   `z2ui5_cl_popup_*`; range-filter `z2ui5_cl_sel_*` / `z2ui5_t_13`.
