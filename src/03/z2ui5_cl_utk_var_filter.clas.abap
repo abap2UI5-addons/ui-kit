@@ -30,15 +30,20 @@ CLASS z2ui5_cl_utk_var_filter DEFINITION
         name             TYPE string,
         visible          TYPE abap_bool,
         check_value_help TYPE abap_bool,
+        "! what the Name column shows for the field - the text of its data
+        "! element or what the caller passed (t_label, set_labels( )); empty:
+        "! the technical name
+        label            TYPE string,
       END OF ty_s_component.
 
     DATA mt_component TYPE STANDARD TABLE OF ty_s_component WITH DEFAULT KEY.
 
     TYPES:
-      "! the label a field is shown with instead of its name
+      "! the label of a select-option: name is the technical field name
+      "! (case does not matter), label what the user reads
       BEGIN OF ty_s_label,
-        name TYPE string,
-        text TYPE string,
+        name  TYPE string,
+        label TYPE string,
       END OF ty_s_label.
     TYPES ty_t_label TYPE STANDARD TABLE OF ty_s_label WITH EMPTY KEY.
 
@@ -55,15 +60,15 @@ CLASS z2ui5_cl_utk_var_filter DEFINITION
         save    TYPE string,
       END OF ty_s_texts.
 
-    "! the labels of the fields - a field without one shows its name
-    DATA mt_label       TYPE ty_t_label.
     DATA ms_texts       TYPE ty_s_texts.
     "! the texts of the range popup a field opens - empty: its English ones
     DATA ms_range_texts TYPE z2ui5_cl_utk_pop_range=>ty_s_texts.
 
-    "! the select-options of a filter the caller keeps itself; t_label the
-    "! labels of its fields, texts and range_texts the texts of the
-    "! select-options and of the range popup - an empty one the English one
+    "! @parameter t_label     | labels of the fields - a field without one shows
+    "! its technical name
+    "! @parameter texts       | the texts of the select-options - an empty one
+    "! the English one
+    "! @parameter range_texts | the texts of the range popup of a field
     CLASS-METHODS factory_by_filter
       IMPORTING
         val             TYPE z2ui5_cl_utk_util_context=>ty_t_filter_multi
@@ -79,35 +84,50 @@ CLASS z2ui5_cl_utk_var_filter DEFINITION
       RETURNING
         VALUE(result) TYPE ty_s_texts.
 
-    "! the binding of the name column: an expression binding that shows the
-    "! label of the field of a row, else its name; {NAME} without labels
-    CLASS-METHODS label_binding
-      IMPORTING
-        t_label       TYPE ty_t_label
-      RETURNING
-        VALUE(result) TYPE string.
-
-    "! the label of a field, else its name
-    METHODS label
-      IMPORTING
-        name          TYPE clike
-      RETURNING
-        VALUE(result) TYPE string.
-
+    "! @parameter t_label | labels that replace the texts of the data elements
     CLASS-METHODS factory_by_name
       IMPORTING
         val             TYPE clike
         s_variant       TYPE z2ui5_cl_utk_var_db=>ty_s_db OPTIONAL
+        t_label         TYPE ty_t_label OPTIONAL
       RETURNING
         VALUE(r_result) TYPE REF TO z2ui5_cl_utk_var_filter.
 
+    "! The fields of val as select-options. A field typed with a data element
+    "! is labelled with its text (labels_by_data( )).
+    "! @parameter t_label | labels that replace those texts, and the labels of
+    "! fields that have no data element
     CLASS-METHODS factory_by_data
       IMPORTING
         val             TYPE any
         s_variant       TYPE z2ui5_cl_utk_var_db=>ty_s_db OPTIONAL
         check_popup     TYPE abap_bool OPTIONAL
+        t_label         TYPE ty_t_label OPTIONAL
       RETURNING
         VALUE(r_result) TYPE REF TO z2ui5_cl_utk_var_filter.
+
+    "! the texts of the data elements of the fields of val (a structure or a
+    "! table) - no row for a field without a data element or without a text
+    CLASS-METHODS labels_by_data
+      IMPORTING
+        val           TYPE any
+      RETURNING
+        VALUE(result) TYPE ty_t_label.
+
+    "! Labels for the Name column: each row sets the label of the field it
+    "! names (case does not matter), a name the selection has not is ignored,
+    "! a field not named keeps its label. Variants and the range dialog go on
+    "! working with the technical name. Shown with the next set_output( ).
+    METHODS set_labels
+      IMPORTING
+        val TYPE ty_t_label.
+
+    "! the label of a field - its technical name when it has none
+    METHODS label
+      IMPORTING
+        name          TYPE clike
+      RETURNING
+        VALUE(result) TYPE string.
 
     METHODS result
       RETURNING
@@ -174,9 +194,6 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
     CREATE OBJECT r_result.
     r_result->mv_check_popup = check_popup.
     r_result->ms_result-t_filter = val.
-    r_result->mt_label = t_label.
-    r_result->ms_texts = texts_or_default( texts ).
-    r_result->ms_range_texts = range_texts.
 
 
 
@@ -187,6 +204,9 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
       temp2-visible = abap_true.
       INSERT temp2 INTO TABLE r_result->mt_component.
     ENDLOOP.
+    r_result->set_labels( t_label ).
+    r_result->ms_texts       = texts_or_default( texts ).
+    r_result->ms_range_texts = range_texts.
 
   ENDMETHOD.
 
@@ -221,45 +241,11 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
 
   ENDMETHOD.
 
-  METHOD label_binding.
-
-    IF t_label IS INITIAL.
-      result = `{NAME}`.
-      RETURN.
-    ENDIF.
-
-    " a chain of conditions in an expression binding (UI5 1.28 on): the
-    " rows are the filter lines, which carry only the name of the field
-    result = `{= `.
-    LOOP AT t_label INTO DATA(ls_label).
-      DATA(lv_text) = replace( val  = ls_label-text
-                               sub  = `\`
-                               with = `\\`
-                               occ  = 0 ).
-      lv_text = replace( val  = lv_text
-                         sub  = `'`
-                         with = `\'`
-                         occ  = 0 ).
-      result = |{ result }$\{NAME\} === '{ ls_label-name }' ? '{ lv_text }' : |.
-    ENDLOOP.
-    result = |{ result }$\{NAME\} \}|.
-
-  ENDMETHOD.
-
-  METHOD label.
-
-    READ TABLE mt_label INTO DATA(ls_label) WITH KEY name = name.
-    IF sy-subrc = 0 AND ls_label-text IS NOT INITIAL.
-      result = ls_label-text.
-    ELSE.
-      result = name.
-    ENDIF.
-
-  ENDMETHOD.
-
   METHOD factory_by_data.
 
     r_result = factory_by_filter( z2ui5_cl_utk_util_context=>filter_get_multi_by_data( val ) ).
+    r_result->set_labels( labels_by_data( val ) ).
+    r_result->set_labels( t_label ).
     r_result->mv_check_popup = check_popup.
     r_result->mv_check_variant = abap_true.
     r_result->ms_variant = s_variant.
@@ -273,97 +259,161 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
 
   METHOD set_output.
 
-    DATA tab TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA toolbar TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA cells TYPE REF TO z2ui5_cl_ui5_view_builder.
-    DATA temp3 TYPE string_table.
-    DATA temp5 TYPE string_table.
-    DATA temp7 TYPE string_table.
-    tab = view->ele( `Table`
-                    )->a( n = `items` v = client->_bind( ms_result-t_filter ) ).
+    DATA lv_label TYPE string.
+    DATA lv_name TYPE string.
+    DATA lv_index TYPE i.
+    FIELD-SYMBOLS <filter> TYPE z2ui5_cl_utk_util_context=>ty_s_filter_multi.
 
+    DATA(tab) = view->ele( `Table` ).
 
-    toolbar = tab->ele( `headerToolbar`
-                      )->ele( `Toolbar` ).
+    DATA(toolbar) = tab->ele( `headerToolbar`
+                        )->ele( `OverflowToolbar` ).
 
     toolbar->tag( `Title`
-        )->a( n = `text` v = COND string( WHEN ms_texts-title IS INITIAL
+        )->a( n = `text` t = COND string( WHEN ms_texts-title IS INITIAL
                                           THEN ms_result-tab_name
                                           ELSE ms_texts-title ) ).
     toolbar->tag( `ToolbarSpacer` ).
     toolbar->tag( `Button`
-        )->a( n = `text` v = ms_texts-clear
-        )->a( n = `icon` v = `sap-icon://delete`
-        )->a( n = `type` v = `Transparent`
+        )->a( n = `text`  t = ms_texts-clear
+        )->a( n = `icon`  v = `sap-icon://delete`
+        )->a( n = `type`  v = `Transparent`
         )->a( n = `press` v = client->_event( val = `DELETE_ALL` ) ).
 
     IF mv_check_variant = abap_true.
       toolbar->tag( `Button`
-          )->a( n = `text` v = ms_texts-load
-          )->a( n = `icon` v = `sap-icon://download-from-cloud`
+          )->a( n = `text`  t = ms_texts-load
+          )->a( n = `icon`  v = `sap-icon://download-from-cloud`
           )->a( n = `press` v = client->_event( `BUTTON_LOAD` ) ).
       toolbar->tag( `Button`
-          )->a( n = `text` v = ms_texts-save
-          )->a( n = `icon` v = `sap-icon://save`
+          )->a( n = `text`  t = ms_texts-save
+          )->a( n = `icon`  v = `sap-icon://save`
           )->a( n = `press` v = client->_event( `BUTTON_SAVE` ) ).
     ENDIF.
 
-    tab->ele( `columns`
-        )->ele( `Column`
+    " The name of a field takes what the others leave: the values have a
+    " share of the width, the two buttons what a button needs. Below a tablet
+    " the values move under their row (demandPopin), so the name is never
+    " squeezed into a few characters
+    DATA(columns) = tab->ele( `columns` ).
+    columns->ele( `Column`
         )->tag( `Text`
-        )->a( n = `text` v = ms_texts-name
-        )->end(
-        )->ele( `Column`
+            )->a( n = `text` t = ms_texts-name ).
+    columns->ele( `Column`
+        )->a( n = `width`          v = `55%`
+        )->a( n = `minScreenWidth` v = `Tablet`
+        )->a( n = `demandPopin`    v = `true`
+        )->a( n = `popinDisplay`   v = `WithoutHeader`
         )->tag( `Text`
-        )->a( n = `text` v = ms_texts-options
-        )->end(
-        )->ele( `Column`
+            )->a( n = `text` t = ms_texts-options ).
+    columns->ele( `Column`
+        )->a( n = `width` v = `5.5rem`
         )->tag( `Text`
-        )->a( n = `text` v = ms_texts-select
-        )->end(
-        )->ele( `Column`
+            )->a( n = `text` t = ms_texts-select ).
+    columns->ele( `Column`
+        )->a( n = `width` v = `4rem`
         )->tag( `Text`
-        )->a( n = `text` v = ms_texts-clear
-        )->end( ).
+            )->a( n = `text` t = ms_texts-clear ).
 
-    cells = tab->ele( `items`
-                      )->ele( `ColumnListItem`
-                      )->ele( `cells` ).
-    cells->tag( `Text`
-        )->a( n = `text` v = label_binding( mt_label ) ).
+    " One row per field, written out instead of a row template: the label of
+    " a field is not part of ms_result-t_filter - variants keep that table,
+    " under the technical names. The tokens stay bound to its rows
+    DATA(items) = tab->ele( `items` ).
+    LOOP AT ms_result-t_filter ASSIGNING <filter>.
+      lv_index = sy-tabix.
+      lv_label = label( <filter>-name ).
+      " the technical name as the second line - it is what a variant and
+      " the WHERE clause name; not twice where the field has no label
+      CLEAR lv_name.
+      IF lv_label <> <filter>-name.
+        lv_name = <filter>-name.
+      ENDIF.
 
-    CLEAR temp3.
-    INSERT `${NAME}` INTO TABLE temp3.
-    " the tokens are a list inside the row template of the table: a template
-    " of its own per row, not shared (else UI5 logs templateShareable)
-    cells->ele( `MultiInput`
-        )->a( n = `tokens` v = `{ path: 'T_TOKEN', templateShareable: false }`
-        )->a( n = `enabled` b = abap_false
-        )->a( n = `valueHelpRequest` v = client->_event( val   = `LIST_OPEN`
-                                                           t_arg = temp3 )
-        )->ele( `tokens`
-        )->tag( `Token`
-        )->a( n = `key` v = `{KEY}`
-        )->a( n = `text` v = `{TEXT}`
-        )->a( n = `visible` v = `{VISIBLE}`
-        )->a( n = `selected` v = `{SELKZ}`
-        )->a( n = `editable` v = `{EDITABLE}` ).
+      DATA(cells) = items->ele( `ColumnListItem`
+                        )->a( n = `vAlign` v = `Middle`
+                        )->ele( `cells` ).
+      cells->tag( `ObjectIdentifier`
+          )->a( n = `title`   t = lv_label
+          )->a( n = `text`    t = lv_name
+          )->a( n = `tooltip` t = <filter>-name ).
 
-    CLEAR temp5.
-    INSERT `${NAME}` INTO TABLE temp5.
-    cells->tag( `Button`
-        )->a( n = `text` v = ms_texts-select
-        )->a( n = `press` v = client->_event( val   = `LIST_OPEN`
-                                           t_arg = temp5 ) ).
+      cells->ele( `MultiInput`
+          )->a( n = `tokens`  v = client->_bind( val       = <filter>-t_token
+                                                 tab       = ms_result-t_filter
+                                                 tab_index = lv_index )
+          )->a( n = `enabled` b = abap_false
+          )->a( n = `width`   v = `100%`
+          )->ele( `tokens`
+              )->tag( `Token`
+                  )->a( n = `key`      v = `{KEY}`
+                  )->a( n = `text`     v = `{TEXT}`
+                  )->a( n = `visible`  v = `{VISIBLE}`
+                  )->a( n = `selected` v = `{SELKZ}`
+                  )->a( n = `editable` v = `{EDITABLE}` ).
 
-    CLEAR temp7.
-    INSERT `${NAME}` INTO TABLE temp7.
-    cells->tag( `Button`
-        )->a( n = `icon` v = `sap-icon://delete`
-        )->a( n = `type` v = `Transparent`
-        )->a( n = `text` v = ms_texts-clear
-        )->a( n = `press` v = client->_event( val   = `LIST_DELETE`
-                                           t_arg = temp7 ) ).
+      cells->tag( `Button`
+          )->a( n = `text`  t = ms_texts-select
+          )->a( n = `press` v = client->_event( val   = `LIST_OPEN`
+                                                t_arg = VALUE #( ( <filter>-name ) ) ) ).
+
+      cells->tag( `Button`
+          )->a( n = `icon`    v = `sap-icon://delete`
+          )->a( n = `type`    v = `Transparent`
+          )->a( n = `tooltip` t = ms_texts-clear
+          )->a( n = `press`   v = client->_event( val   = `LIST_DELETE`
+                                                  t_arg = VALUE #( ( <filter>-name ) ) ) ).
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD labels_by_data.
+
+    TRY.
+        LOOP AT z2ui5_cl_utk_util_context=>rtti_get_t_attri_by_any( val ) REFERENCE INTO DATA(lr_comp).
+          IF lr_comp->type IS NOT BOUND.
+            CONTINUE.
+          ENDIF.
+          DATA(lv_label) = z2ui5_cl_utk_util_context=>rtti_get_label_by_descr( lr_comp->type ).
+          IF lv_label IS NOT INITIAL.
+            INSERT VALUE #( name  = lr_comp->name
+                            label = lv_label ) INTO TABLE result.
+          ENDIF.
+        ENDLOOP.
+      CATCH cx_root ##NO_HANDLER.
+        " no dictionary to read the texts from - the technical names stay
+    ENDTRY.
+
+  ENDMETHOD.
+
+  METHOD set_labels.
+
+    FIELD-SYMBOLS <component> LIKE LINE OF mt_component.
+
+    LOOP AT val INTO DATA(ls_label).
+      IF ls_label-label IS INITIAL.
+        CONTINUE.
+      ENDIF.
+      DATA(lv_name) = to_upper( ls_label-name ).
+      LOOP AT mt_component ASSIGNING <component>.
+        IF to_upper( <component>-name ) = lv_name.
+          <component>-label = ls_label-label.
+        ENDIF.
+      ENDLOOP.
+    ENDLOOP.
+
+  ENDMETHOD.
+
+  METHOD label.
+
+    DATA(lv_name) = to_upper( name ).
+
+    LOOP AT mt_component INTO DATA(ls_component).
+      IF to_upper( ls_component-name ) = lv_name AND ls_component-label IS NOT INITIAL.
+        result = ls_component-label.
+        RETURN.
+      ENDIF.
+    ENDLOOP.
+    result = name.
 
   ENDMETHOD.
 
@@ -407,6 +457,7 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
           RETURN.
         ENDIF.
         mv_popup_name = <ls_open>-name.
+        " the label of the field as the title of the dialog
         client->nav_app_call( app = z2ui5_cl_utk_pop_range=>factory(
                                         t_range = <ls_open>-t_range
                                         setting = VALUE #( title = label( <ls_open>-name ) )
@@ -461,7 +512,8 @@ CLASS z2ui5_cl_utk_var_filter IMPLEMENTATION.
   METHOD factory_by_name.
 
     r_result = factory_by_data( val       = z2ui5_cl_utk_util_context=>rtti_create_tab_by_name( val )
-                                s_variant = s_variant ).
+                                s_variant = s_variant
+                                t_label   = t_label ).
     r_result->ms_result-tab_name = val.
 
   ENDMETHOD.
