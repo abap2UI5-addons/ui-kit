@@ -1,6 +1,6 @@
 {
   "master": "abap-util/technical-api",
-  "commit": "f8f03922261ff785a389cf0bd99b5a9dded440f1",
+  "commit": "c107eb70506d0099abb1934deafa09f0488189b5",
   "rename": [
     [
       "z2ui5_cl_utk_util_context",
@@ -115,13 +115,11 @@
       "settled": {
         "class_constructor": "sets only the attributes this trimmed copy keeps; the master also sets cv_typedescr_typekind_float, which no method here reads",
         "xml_srtti_parse_pair": "refuses a document that names a class other than the S-RTTI ones (xml_srtti_check_classes) before deserializing it, and a document without a type description - the history documents of app-sql-console come back from the database; to be synced back",
-        "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows",
-        "bus_search_help_read": "resolves the defaults of a search help as the SAP F4 does (bus_search_help_default) instead of taking them as literals, keeps a field the caller already restricts, and names the search help in SHLPNAME of the rows it adds (abap2UI5-addons/ui-toolkit#37); to be synced back"
+        "rtti_get_t_fixvalues": "its local table type takes EMPTY KEY, not DEFAULT KEY - this addon's lint forbids a default key (avoid_use); the same rows"
       },
       "own": {
         "xml_srtti_check_classes": "the class allow-list behind xml_srtti_parse_pair; not in the master yet - to be synced back",
-        "db_get_table_name": "checks a bound table name before it reaches a dynamic FROM (a plain DDIC structure name, nothing else); not in the master yet - to be synced back",
-        "bus_search_help_default": "the value a default of a search help parameter stands for: quoted literal, SY- field or the user's parameter ID (USR05) - behind bus_search_help_read; not in the master yet - to be synced back"
+        "db_get_table_name": "checks a bound table name before it reaches a dynamic FROM (a plain DDIC structure name, nothing else); not in the master yet - to be synced back"
       }
     },
     {
