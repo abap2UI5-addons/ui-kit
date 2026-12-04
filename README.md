@@ -280,6 +280,7 @@ app `CASE client->get_nav_tag( ).` (samples 01, 07 and 20).
 | `z2ui5_cl_utk_pop_msg_srch` | a message was chosen | `z2ui5_cl_utk_pop_msg_srch=>ty_s_result`, message class, number and text | empty |
 | `z2ui5_cl_utk_pop_file_ul` (`i_filter` takes a SAP GUI file filter, the events) | OK with a file | `z2ui5_cl_utk_pop_file_ul=>ty_s_result`, the files with name and bytes | the last file as UTF-8 text |
 | `z2ui5_cl_utk_pop_import` (`messages( )` has the messages, `result( )` the counts) | Import with at least one row taken | the rows imported, a standard table of the line type of your table | empty |
+| `z2ui5_cl_utk_pop_export` (`result( )` has the rows and the columns) | Export, the file was handed to the browser | - | the name of the file |
 | `z2ui5_cl_utk_pop_file_dl` | the file was downloaded | - | empty |
 | `z2ui5_cl_utk_pop_attach` | a file was uploaded or deleted | `z2ui5_cl_utk_util_context=>ty_t_gos`, the attachments as last read | empty |
 | `z2ui5_cl_utk_pop_log` | always (only shows) | `z2ui5_cl_utk_util_context=>ty_t_msg`, the messages of the log | empty |
@@ -396,6 +397,48 @@ z2ui5_cl_utk_pop_import=>rows_convert( EXPORTING grid      = grid
                                        IMPORTING t_message = DATA(messages)
                                                  t_status  = DATA(status)
                                        CHANGING  rows      = lt_order ).
+```
+
+### Export to Excel
+
+`z2ui5_cl_utk_pop_export` writes an internal table into an Excel workbook
+(.xlsx) and the browser downloads it: the popup shows the columns of the
+table, the user picks the ones the file gets, changes their headers, names
+the file and the sheet, and chooses a fixed header row and a filter in it.
+
+```abap
+IF client->check_on_event( `EXPORT` ).
+  client->nav_app_call( z2ui5_cl_utk_pop_export=>factory(
+      i_tab        = mt_order
+      i_fields     = VALUE #( ( name = `ID`       label = `Order` )
+                              ( name = `DELIVERY` label = `Delivery date` )
+                              ( name = `PRICE` ) )
+      i_file_name  = `orders.xlsx`
+      i_sheet_name = `Orders` ) ).
+
+ELSEIF client->check_on_nav_back( ).
+  DATA(export) = CAST z2ui5_cl_utk_pop_export( client->get_app_prev( ) ).
+  IF export->check_confirmed( ) = abap_true.
+    client->message_toast_display( |{ export->result( )-rows } rows exported to { export->value_string( ) }| ).
+  ENDIF.
+ENDIF.
+```
+
+* **The columns** are the elementary components of the line, or the ones
+  `i_fields` names, in that order; a column is headed by its `label`, the
+  medium text of its data element or its name.
+* **The file** is written in the backend with `z2ui5_cl_utk_util_xlsx` -
+  no library of the frontend, so it runs on every UI5, OpenUI5 included. A
+  number is a number cell, a date a date, a flag a boolean. `.xlsx` is
+  added to the file name, and what a file name cannot hold is left out.
+
+Without the popup the same file comes from two static methods:
+
+```abap
+DATA(xlsx) = z2ui5_cl_utk_pop_export=>xlsx_by_columns(
+                 tab      = mt_order
+                 t_column = z2ui5_cl_utk_pop_export=>columns_by_tab( mt_order )
+                 sheet    = `Orders` ).
 ```
 
 ### Execute in background
@@ -1062,6 +1105,7 @@ compares the two.
 * Decide and Get Values - the classic POPUP_TO_DECIDE (a button per option) and POPUP_GET_VALUES (inputs, dates, checkboxes, listboxes, required fields) (`z2ui5_cl_utk_pop_decide`, `z2ui5_cl_utk_pop_values`)
 * File Download & Upload (`z2ui5_cl_utk_pop_file_dl`, `z2ui5_cl_utk_pop_file_ul` - the upload hands over the file's name and bytes, binary files too, several files with `i_multiple` and limited to types with `i_file_type`)
 * Import a spreadsheet into an internal table - an .xlsx or .csv file, the columns mapped to the fields by the header row and corrected by the user, every cell converted to the type of its field, a preview with the state and the messages of every row, your own check of a row through `z2ui5_if_utk_pop_import`, the good rows handed back (`z2ui5_cl_utk_pop_import`)
+* Export an internal table to Excel - the columns, their headers, the file and the sheet chosen by the user, the .xlsx written in the backend and downloaded (`z2ui5_cl_utk_pop_export`)
 * Table, Data & Demo Output (`z2ui5_cl_utk_pop_table`, `z2ui5_cl_utk_pop_data`, `z2ui5_cl_utk_pop_demo_out`)
 * Text Editor, HTML & PDF display (`z2ui5_cl_utk_pop_textedit`, `z2ui5_cl_utk_pop_html`, `z2ui5_cl_utk_pop_pdf`)
 * Messages, Error & Input Validation (`z2ui5_cl_utk_pop_messages`, `z2ui5_cl_utk_pop_error`, `z2ui5_cl_utk_pop_input`)
@@ -1138,6 +1182,7 @@ Every sample starts like any abap2UI5 app, `?app_start=<class>`.
 | `z2ui5_cl_utk_app_smp_36` | Transport request (`z2ui5_cl_utk_pop_show_tr`), and table rows recorded on the request chosen - the layouts the samples saved - with `add_data_to_transport( )`, after a question |
 | `z2ui5_cl_utk_app_smp_37` | Get values (`z2ui5_cl_utk_pop_values`) |
 | `z2ui5_cl_utk_app_smp_38` | Import a spreadsheet into a table, with a sample file and a check of the rows (`z2ui5_cl_utk_pop_import`); the order of day and month (`i_date_order`) and the rows of the preview (`i_preview_rows`) chosen on the page |
+| `z2ui5_cl_utk_app_smp_39` | Export a table to Excel with the popup, and the same file without it (`z2ui5_cl_utk_pop_export`, `columns_by_tab( )`, `xlsx_by_columns( )`) |
 | `z2ui5_cl_utk_app_smp_41` | Table with every cell control - icons, tags, progress indicators, radial charts and status indicators, and an input, a switch and a button per row with their events - sorted by a click on a column header. Check boxes switch the other options of `xml_build_table( )`: a selection bound to the rows (`i_sel_mode`, `i_sel_bind_to`), a colour per row (`i_row_color`), subcolumns in the cell of a control (`i_sub_col_controls`), no toolbar (`i_toolbar`); a search field (`i_search_value`) and a structure of the app drawn as an icon (`i_t_cell_control`) |
 | `z2ui5_cl_utk_app_smp_42` | Simple form with the same field types |
 | `z2ui5_cl_utk_app_smp_43` | Table from a database table, and its layouts handled by code: the layout popup on its Select or Delete tab (`z2ui5_cl_utk_layo_pop=>factory( )` with `open_layout` / `delete_layout`), a saved layout chosen from a list and loaded by its guid (`choose_layout( )`, `factory_by_guid( )`), the user's layouts copied to other handles after a question (`copy_layouts( )`) |
