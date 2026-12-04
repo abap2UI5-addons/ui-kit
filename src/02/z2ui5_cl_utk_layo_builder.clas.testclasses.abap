@@ -942,9 +942,11 @@ z2ui5_cl_utk_layo_builder=>xml_build_table( i_data      = temp46
     DATA view TYPE REF TO z2ui5_cl_ui5_view_builder.
     DATA xml  TYPE string.
     DATA temp TYPE xsdboolean.
+    DATA temp1 LIKE REF TO mo_app->mt_data.
 
     view = z2ui5_cl_ui5_view_builder=>factory( ).
-    z2ui5_cl_utk_layo_builder=>xml_build_table( i_data         = REF #( mo_app->mt_data )
+    GET REFERENCE OF mo_app->mt_data INTO temp1.
+z2ui5_cl_utk_layo_builder=>xml_build_table( i_data         = temp1
                                                 i_xml          = view
                                                 i_client       = mi_client
                                                 i_layout       = mo_app->mo_layout
